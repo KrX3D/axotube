@@ -488,6 +488,8 @@ function start() {
   loaderStarted = true;
   var shippedMeta = readJson(SHIPPED_META);
   var shippedVersion = shippedMeta && isVersion(shippedMeta.version) ? shippedMeta.version : "0.0.0";
+  // Builds made with AXOTUBE_DISABLE_UPDATES=1 always run the shipped core.
+  var updatesDisabled = !!shippedMeta && shippedMeta.updates === false;
   var safeMode = isSafeModeFlagSet(process.argv, process.env);
 
   var dataDir = chooseDataDir();
@@ -497,7 +499,9 @@ function start() {
   try {
     cacheDir = chooseCacheDir(dataDir);
     if (cacheDir) state = loadState(cacheDir);
-    choice = decide(shippedVersion, cacheDir, state);
+    choice = updatesDisabled
+      ? { version: shippedVersion, file: SHIPPED_CORE, cached: false }
+      : decide(shippedVersion, cacheDir, state);
     state.activeFile = path.basename(choice.file);
     if (cacheDir) saveState(cacheDir, state);
   } catch (err) {
@@ -524,6 +528,7 @@ function start() {
   global.axotubeServiceActiveFile = path.basename(choice.file);
   global.axotubeServiceShippedVersion = shippedVersion;
   global.axotubeServiceCacheDir = cacheDir;
+  global.axotubeServiceUpdatesDisabled = updatesDisabled;
   global.axotubeServiceIsRejected = function (version) {
     if (!cacheDir) return false;
     return loadState(cacheDir).bad.indexOf(version) !== -1;
