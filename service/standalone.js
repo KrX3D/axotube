@@ -40,7 +40,8 @@ function initServiceUpdater() {
   }
 
   updaterInstance = serviceUpdater.createServiceUpdater({
-    cacheDir: global.axotubeServiceCacheDir || null,
+    // No cache dir puts the updater in its "disabled" state: no checks, no downloads.
+    cacheDir: global.axotubeServiceUpdatesDisabled ? null : global.axotubeServiceCacheDir || null,
     shippedVersion: global.axotubeServiceShippedVersion,
     runningVersion: global.axotubeServiceVersion || global.axotubeServiceShippedVersion,
     isRejected: function (version) {

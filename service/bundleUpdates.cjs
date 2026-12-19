@@ -111,6 +111,13 @@ function createBundleUpdater(options) {
         return meta && meta.version ? String(meta.version) : "0.0.0";
     }
 
+    // A WGT built with AXOTUBE_DISABLE_UPDATES=1 ships "updates": false: it never
+    // checks the CDN and never serves a cached bundle, only its own.
+    function updatesDisabled() {
+        var meta = readJson(path.join(bundledDir, "version.json"));
+        return !!meta && meta.updates === false;
+    }
+
     function resolveCachedRoot(meta) {
         if (meta && typeof meta.dir === "string" && RELEASE_DIR_RE.test(meta.dir)) {
             return path.join(cacheDir, meta.dir);
@@ -119,6 +126,7 @@ function createBundleUpdater(options) {
     }
 
     function cachedMeta() {
+        if (updatesDisabled()) return null;
         var meta = readJson(path.join(cacheDir, "meta.json"));
         if (!meta || !meta.version) return null;
         if (meta.dir !== undefined && (typeof meta.dir !== "string" || !RELEASE_DIR_RE.test(meta.dir))) {
@@ -292,6 +300,10 @@ function createBundleUpdater(options) {
     // unless nothing is cached yet: the very first check installs the latest, so a
     // first-time user gets the current version without a popup.
     function runCheck(applyNow) {
+        if (updatesDisabled()) {
+            lastError = null;
+            return Promise.resolve(latest);
+        }
         var current = activeVersion();
         var install = applyNow || !cachedMeta();
         return fetchText(CDN + packageName + "@latest/package.json")
@@ -358,7 +370,8 @@ function createBundleUpdater(options) {
             current: current,
             latest: remote || null,
             available: !!remote && compareSemver(remote, current) > 0,
-            error: lastError
+            error: lastError,
+            disabled: updatesDisabled()
         };
     }
 

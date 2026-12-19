@@ -20,6 +20,10 @@ const STANDALONE = path.join(ROOT, "standalone");
 const SERVICE_DIST = path.join(STANDALONE, "service", "dist");
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
 const MIN_CORE_BYTES = 80 * 1000;
+// AXOTUBE_DISABLE_UPDATES=1 (fork/test builds): the WGT always runs what it ships.
+// The loader, the service updater and the bundle updater read "updates": false
+// from the version.json files below and never fetch or use a newer copy.
+const UPDATES_FIELD = process.env.AXOTUBE_DISABLE_UPDATES === "1" ? { updates: false } : {};
 
 function parsePlatformArg(argv, defaultPlatform) {
   for (let i = 0; i < argv.length; i++) {
@@ -103,7 +107,7 @@ for (const chunkName of EXPECTED_CHUNKS) {
 }
 fs.writeFileSync(
   path.join(STANDALONE, "userscript", "version.json"),
-  JSON.stringify({ version: VERSION, platform: TARGET_PLATFORM }, null, 2) + "\n",
+  JSON.stringify(Object.assign({ version: VERSION, platform: TARGET_PLATFORM }, UPDATES_FIELD), null, 2) + "\n",
 );
 console.log("copied " + TARGET_PLATFORM + " page bundles " + VERSION + " -> standalone/userscript/");
 
@@ -140,7 +144,7 @@ for (const helperName of fs.readdirSync(serviceSharedSrc)) {
 // 4. The version this WGT ships, read by the loader to compare with downloads.
 fs.writeFileSync(
   path.join(SERVICE_DIST, "version.json"),
-  JSON.stringify({ version: VERSION }, null, 2) + "\n",
+  JSON.stringify(Object.assign({ version: VERSION }, UPDATES_FIELD), null, 2) + "\n",
 );
 
 // 5. The checksum manifest published beside service-core.js.

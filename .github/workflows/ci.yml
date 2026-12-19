@@ -267,7 +267,8 @@ jobs:
           retention-days: 30
 
       - name: Publish main-branch prerelease
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        # Forks publish their test builds with fork-release.yml instead.
+        if: github.repository == 'TizenDroid/axotube' && github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-v${{ steps.names.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -292,7 +293,8 @@ jobs:
     # Publishes the page bundles the WGT and APK read through jsDelivr. Only a new
     # version is published; re-running for an existing version does nothing.
     needs: build-and-test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Forks have no NPM_TOKEN and must not publish the axotube package.
+    if: github.repository == 'TizenDroid/axotube' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
