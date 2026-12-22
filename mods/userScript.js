@@ -150,6 +150,7 @@ import {
   initPlaybackTweaksLazy,
   destroyPlaybackTweaksLazy,
 } from "./chunks/watchPlaybackLazy.js";
+import { initPlaybackLog, destroyPlaybackLog } from "./features/playbackLog.js";
 import { initPreferredVideoQuality, seedYtPlayerQuality } from "./features/preferredVideoQuality.js";
 import { initVideoQueuing } from "./features/videoQueuing.js";
 import { initAudioModeLazy, destroyAudioModeLazy, initSleepTimerLazy, destroySleepTimerLazy } from "./chunks/audioModeLazy.js";
@@ -408,6 +409,13 @@ registerFeature({
   destroy: destroyCaptionStylePersistenceLazy,
 });
 registerFeature({ id: "playbackRecovery", stage: "player", init: initPlaybackRecoveryLazy });
+registerFeature({
+  id: "playbackLog",
+  stage: "player",
+  enabledWhen: "enableDebugLogs",
+  init: initPlaybackLog,
+  destroy: destroyPlaybackLog,
+});
 registerFeature({
   id: "preferredVideoQuality",
   stage: "player",
