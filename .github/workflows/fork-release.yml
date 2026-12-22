@@ -45,9 +45,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: |
-            mods/package-lock.json
-            service/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -55,16 +53,7 @@ jobs:
           python-version: '3.x'
 
       - name: Install dependencies
-        run: |
-          npm ci &
-          pid_root=$!
-          npm ci --prefix mods &
-          pid_mods=$!
-          npm ci --prefix service &
-          pid_service=$!
-          wait "$pid_root"
-          wait "$pid_mods"
-          wait "$pid_service"
+        run: npm ci
 
       - name: Resolve version and tag
         id: meta
