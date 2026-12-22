@@ -1,0 +1,121 @@
+name: Fork Release
+
+# Test builds for forks (never runs in TizenDroid/axotube): every push to main
+# publishes a GitHub Release with the unsigned Samsung .wgt only, so
+# TizenAppManager can install it.
+#   - Updates are off (AXOTUBE_DISABLE_UPDATES=1): the WGT runs exactly the
+#     code it was built from, never the axotube npm package from jsDelivr.
+#   - The phone dashboard loads its CSS/JS from this repo at the built commit
+#     (AXOTUBE_WEB_ASSET_BASE), so the SRI hashes always match.
+#   - No npm publish, no APK, no webOS IPK.
+# "Run workflow" builds any branch of this repo (input "ref") the same way.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch, tag or commit to build (defaults to main)'
+        required: false
+        default: 'main'
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fork-release
+  cancel-in-progress: false
+
+jobs:
+  wgt:
+    if: github.repository != 'TizenDroid/axotube'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Resolve version and tag
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          sha="$(git rev-parse HEAD)"
+          # No dots after the version: TizenAppManager compares tags numerically
+          # per dot, so "-fork-N" keeps the tag equal to the installed 1.2.3.
+          tag="v${version}-fork-${GITHUB_RUN_NUMBER}"
+          {
+            echo "version=${version}"
+            echo "sha=${sha}"
+            echo "tag=${tag}"
+            echo "branch=${{ inputs.ref || github.ref_name }}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build page bundles, service and standalone app (updates off)
+        env:
+          AXOTUBE_DISABLE_UPDATES: '1'
+          AXOTUBE_WEB_ASSET_BASE: https://cdn.jsdelivr.net/gh/${{ github.repository }}@${{ steps.meta.outputs.sha }}/service/web
+        run: |
+          npm run build
+          node scripts/build-standalone.js
+
+      - name: Check the build is a fork build
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -e '
+            const fs = require("fs");
+            for (const f of ["standalone/service/dist/version.json", "standalone/userscript/version.json"]) {
+              const meta = JSON.parse(fs.readFileSync(f, "utf8"));
+              if (meta.updates !== false) { console.error(f + " lacks \"updates\": false"); process.exit(1); }
+            }
+          '
+          grep -q "cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${{ steps.meta.outputs.sha }}/service/web" standalone/service/dist/core.js \
+            || { echo "::error::core.js does not load the dashboard assets from ${GITHUB_REPOSITORY}"; exit 1; }
+
+      - name: Package Tizen WGT
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          python3 scripts/package-wgt-unsigned.py --output "release/AxoTube-${{ steps.meta.outputs.version }}.wgt"
+          test -s "release/AxoTube-${{ steps.meta.outputs.version }}.wgt"
+          (cd release && sha256sum "AxoTube-${{ steps.meta.outputs.version }}.wgt")
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          target_commitish: ${{ steps.meta.outputs.sha }}
+          name: AxoTube ${{ steps.meta.outputs.version }} (fork build ${{ github.run_number }}, ${{ steps.meta.outputs.branch }})
+          prerelease: false
+          make_latest: true
+          fail_on_unmatched_files: true
+          files: release/AxoTube-${{ steps.meta.outputs.version }}.wgt
+          body: |
+            TBI_METADATA: {"appId":"axotubeapp.AxoTubeStandalone","appName":"AxoTube"}
+
+            Fork test build of `${{ steps.meta.outputs.branch }}` at ${{ steps.meta.outputs.sha }}.
+            Unsigned Samsung TV package; install with TizenAppManager, which signs it on the TV.
+            Updates are off: this build never downloads the service or page bundles from npm.

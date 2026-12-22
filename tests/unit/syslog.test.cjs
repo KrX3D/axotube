@@ -52,6 +52,7 @@ test("formatFrame: RFC 5424 header, local0 severities, one line, capped length",
   assert.match(frame, /^<131>1 \d{4}-\d\d-\d\dT[^ ]+Z 192\.168\.1\.5 AxoTube - page - a b$/);
   assert.match(formatFrame({ level: "log", message: "x" }, "h"), /^<134>1 /);
   assert.match(formatFrame({ level: "warn", message: "x" }, "h"), /^<132>1 /);
+  assert.match(formatFrame({ level: "log", message: "x" }, " Living room TV "), /Z Living-room-TV AxoTube /);
   const long = formatFrame({ level: "info", message: "y".repeat(5000) }, "h");
   assert.ok(long.length < 1100, "long lines are cut");
 });

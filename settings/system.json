@@ -108,8 +108,10 @@
     "group": "Experimental",
     "order": 44,
     "label": "Syslog server",
-    "description": "IP address or host name of the syslog server, for example 192.168.1.10.",
+    "description": "IP address or host name of the syslog server.",
     "control": "text",
+    "placeholder": "192.168.1.10",
+    "format": "host",
     "dependsOn": [
       "syslogEnabled"
     ],
@@ -138,6 +140,25 @@
       "syslog",
       "port",
       "udp"
+    ]
+  },
+  "syslogName": {
+    "type": "string",
+    "default": "",
+    "section": "system",
+    "group": "Experimental",
+    "order": 46,
+    "label": "Name in syslog",
+    "description": "Name this TV uses in the log. Leave empty for AxoTube with the Tizen version.",
+    "control": "text",
+    "placeholder": "AxoTube-Tizen-6.5",
+    "dependsOn": [
+      "syslogEnabled"
+    ],
+    "searchAliases": [
+      "syslog",
+      "name",
+      "hostname"
     ]
   },
   "stripTrackingParams": {

@@ -416,6 +416,26 @@ step("page log lines are accepted and dropped while syslog is off", function () 
   });
 });
 
+step("turning syslog on without a name stores the default name; a chosen name is kept", function () {
+  var before;
+  function save(extra) {
+    return loopback("POST", "/api/config", {}, Object.assign({}, before, extra)).then(function (res) {
+      expectStatus(res, 200, "syslog config");
+      return loopback("GET", "/api/config");
+    });
+  }
+  return loopback("GET", "/api/config").then(function (res) {
+    before = res.json.config;
+    return save({ syslogEnabled: true, syslogHost: "127.0.0.1", syslogPort: 9, syslogName: "" });
+  }).then(function (res) {
+    expect(/^AxoTube/.test(res.json.config.syslogName), "syslog name: default not stored");
+    return save({ syslogEnabled: true, syslogHost: "127.0.0.1", syslogPort: 9, syslogName: "Bedroom" });
+  }).then(function (res) {
+    expect(res.json.config.syslogName === "Bedroom", "syslog name: chosen name lost");
+    return save({ syslogEnabled: false });
+  });
+});
+
 // ── LAN: the phone, which must pair and then send the token ─────────────────────────────────
 step("the LAN address is reported by the service", function () {
   expect(LAN, "no LAN address: the driver cannot check pairing from a phone");
