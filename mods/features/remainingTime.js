@@ -135,20 +135,33 @@ function syncDomObserver() {
   }
 
   if (!domObserver && typeof subscribeDom === "function") {
-    domObserver = subscribeDom(function () {
-      if (!initialized || !configRead("enableRemainingTime")) {
-        disconnectDomObserver();
-        return;
-      }
-      if (!label || !label.parentNode || !hasVisibleText(label)) {
-        const next = findLabel();
-        if (next) {
-          render();
+    domObserver = subscribeDom(
+      function (mutations) {
+        if (!initialized || !configRead("enableRemainingTime")) {
+          disconnectDomObserver();
+          return;
         }
-      } else {
-        disconnectDomObserver();
-      }
-    });
+        if (mutations && mutations.length) {
+          var hasChild = false;
+          for (var i = 0; i < mutations.length; i++) {
+            if (mutations[i] && mutations[i].type === "childList") {
+              hasChild = true;
+              break;
+            }
+          }
+          if (!hasChild) return;
+        }
+        if (!label || !label.parentNode || !hasVisibleText(label)) {
+          const next = findLabel();
+          if (next) {
+            render();
+          }
+        } else {
+          disconnectDomObserver();
+        }
+      },
+      { debounceMs: 250, ignoreFocusClass: true },
+    );
   }
 }
 
@@ -173,6 +186,17 @@ function setLabel(next) {
       { characterData: true, childList: true, subtree: true },
     );
   }
+}
+
+export function formatEndingTime(remainingSeconds, nowMsOverride) {
+  var base = typeof nowMsOverride === "number" && isFinite(nowMsOverride) ? nowMsOverride : Date.now();
+  var finish = new Date(base + Math.max(0, remainingSeconds) * 1000);
+  var h = finish.getHours();
+  var m = finish.getMinutes();
+  var suffix = h >= 12 ? "PM" : "AM";
+  var h12 = h % 12;
+  if (h12 === 0) h12 = 12;
+  return h12 + ":" + pad(m) + " " + suffix;
 }
 
 function render() {
@@ -210,7 +234,10 @@ function render() {
   const elapsed = Math.floor(getCurrentTime({ player: player }));
   const rate = getPlaybackRate({ player: player }) || 1;
   const remaining = Math.round(Math.max(0, (duration - elapsed) / rate)); // speed-adjusted
-  const text = "-" + secondsToTime(remaining);
+  var text = "-" + secondsToTime(remaining);
+  if (configRead("showEndingTime") === true) {
+    text = text + " \u00b7 ends " + formatEndingTime(remaining);
+  }
 
   showing = true;
   writeTimeText(node, text);
@@ -235,7 +262,7 @@ export function initRemainingTime() {
     typeof configChangeEmitter.addEventListener === "function"
   ) {
     configListener = function (event) {
-      if (event && event.detail && event.detail.key === "enableRemainingTime") render();
+      if (event && event.detail && (event.detail.key === "enableRemainingTime" || event.detail.key === "showEndingTime")) render();
     };
     configChangeEmitter.addEventListener("configChange", configListener);
   }

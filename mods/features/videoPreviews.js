@@ -141,9 +141,11 @@ export function isTizenPreviewTeardownTarget(win, opts) {
   try {
     ua = String((w && w.navigator && w.navigator.userAgent) || "");
   } catch (e) {}
-  if (/Tizen/i.test(ua)) return true;
+  if (/Tizen|Web0S|webOS|NetCast/i.test(ua)) return true;
   try {
     if (w && typeof w.tizen !== "undefined" && w.tizen) return true;
+    if (w && typeof w.webOS !== "undefined" && w.webOS) return true;
+    if (w && typeof w.PalmSystem !== "undefined" && w.PalmSystem) return true;
   } catch (e2) {}
   return false;
 }
@@ -189,19 +191,19 @@ function hasPreviewAncestor(node) {
   return false;
 }
 
-function isMainWatchVideo(video, win) {
-  if (!video) return false;
-  if (hasPreviewAncestor(video)) return false;
-  if (!onWatchPage(win)) return false;
-  var cur = video;
+function hasMainPlayerAncestor(node) {
+  var cur = node;
   var guard = 0;
-  while (cur && guard < 20) {
+  while (cur && guard < 25) {
     var id = String(cur.id || "");
     var tag = String(cur.tagName || "").toUpperCase();
     var cls = String(cur.className || "");
     if (
       id === "movie_player" ||
+      cls.indexOf("html5-main-video") !== -1 ||
       cls.indexOf("html5-video-player") !== -1 ||
+      cls.indexOf("html5-video-container") !== -1 ||
+      tag === "YTLR-PLAYER" ||
       tag === "YTLR-WATCH-PAGE" ||
       tag === "YTLR-PLAYER-MICROFORMAT-RENDERER"
     ) {
@@ -210,7 +212,18 @@ function isMainWatchVideo(video, win) {
     cur = cur.parentNode || cur.parentElement || null;
     guard++;
   }
-  return true;
+  return false;
+}
+
+function isMainWatchVideo(video, win) {
+  if (!video) return false;
+  // Never tear down YouTube TV's persistent main player <video> element on ANY
+  // route (including while leaving #/watch or browsing Home): detaching it
+  // causes audio-only playback with a black screen on subsequent videos.
+  if (hasMainPlayerAncestor(video)) return true;
+  // Only allow teardown for <video> nodes explicitly inside a preview container.
+  if (!hasPreviewAncestor(video)) return true;
+  return false;
 }
 
 function findTileRoot(node) {
@@ -397,6 +410,7 @@ export function initPreviewTeardown(opts) {
 
   onFocusOutHandler = function (event) {
     if (!teardownInitialized) return;
+    if (!previewsEnabled() && trackedPreviewVideos.length === 0) return;
     var target = event && event.target;
     var related = event && event.relatedTarget;
     var leavingTile = findTileRoot(target) || lastFocusedTile;
@@ -415,6 +429,7 @@ export function initPreviewTeardown(opts) {
 
   onFocusInHandler = function (event) {
     if (!teardownInitialized) return;
+    if (!previewsEnabled() && trackedPreviewVideos.length === 0) return;
     var target = event && event.target;
     var nextTile = findTileRoot(target);
     if (lastFocusedTile && lastFocusedTile !== nextTile) {

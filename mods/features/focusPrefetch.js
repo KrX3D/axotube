@@ -12,9 +12,11 @@ import { configChangeEmitter } from "../config.js";
 import { subscribeDom } from "../shared/domBus.js";
 import { isPerformanceMode, shouldAllowFocusPrefetch } from "../shared/performanceMode.js";
 import { extractVideoIdFromThumbnailUrl } from "../shared/hqThumbnails.js";
+import { isWatchPageActive, hasOpenOverlayInDom } from "../shared/ytSelectors.js";
 import { prefetchSponsorBlock, prefetchReturnDislike } from "../chunks/watchLazy.js";
 
 import { scheduleTimeout } from "../shared/scheduler.js";
+import { isBotCheckCircuitOpen } from "./continuationPrefetch.js";
 export var FOCUS_DWELL_MS = 400;
 
 var VIDEO_ID_RE = /^[a-zA-Z0-9_-]{11}$/;
@@ -89,6 +91,12 @@ export function createFocusPrefetcher(deps) {
   var d = deps || {};
   var doc = d.document || (typeof document !== "undefined" ? document : null);
   var isPrefetchBlocked = function () {
+    var circuitFn = typeof d.isBotCheckCircuitOpen === "function"
+      ? d.isBotCheckCircuitOpen
+      : (typeof isBotCheckCircuitOpen === "function" ? isBotCheckCircuitOpen : null);
+    try {
+      if (circuitFn && circuitFn()) return true;
+    } catch (e) {}
     if (typeof d.shouldAllowFocusPrefetch === "function") {
       return !d.shouldAllowFocusPrefetch();
     }
@@ -101,6 +109,14 @@ export function createFocusPrefetcher(deps) {
     if (typeof isPerformanceMode === "function") {
       return !!isPerformanceMode();
     }
+    return false;
+  };
+  var isBlockedPage = function () {
+    var win = d.window !== undefined ? d.window : (doc && doc.defaultView ? doc.defaultView : (typeof window !== "undefined" ? window : null));
+    var watchFn = typeof d.isWatchPageActive === "function" ? d.isWatchPageActive : (typeof isWatchPageActive === "function" ? isWatchPageActive : null);
+    var overlayFn = typeof d.hasOpenOverlayInDom === "function" ? d.hasOpenOverlayInDom : (typeof hasOpenOverlayInDom === "function" ? hasOpenOverlayInDom : null);
+    try { if (watchFn && watchFn(win, doc)) return true; } catch (e) {}
+    try { if (overlayFn && overlayFn(doc, win)) return true; } catch (e) {}
     return false;
   };
   var doSponsorBlock =
@@ -171,7 +187,7 @@ export function createFocusPrefetcher(deps) {
   }
 
   function onFocusIn(event) {
-    if (!active || isPrefetchBlocked()) {
+    if (!active || isPrefetchBlocked() || isBlockedPage()) {
       cancelPending();
       return;
     }
@@ -201,7 +217,7 @@ export function createFocusPrefetcher(deps) {
   }
 
   function processMutations(mutations) {
-    if (!active || isPrefetchBlocked()) return;
+    if (!active || isPrefetchBlocked() || isBlockedPage()) return;
     for (var i = 0; i < mutations.length; i++) {
       var m = mutations[i];
       if (m.type === "attributes" && m.attributeName === "class") {

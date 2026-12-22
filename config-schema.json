@@ -124,6 +124,8 @@
     "enableTizenSmartHubPreview": true,
     "enableSponsorBlockUndoSkip": true,
     "enableSponsorBlockFullBadge": false,
+    "enableDesktopLiveChat": true,
+    "enableGifComments": true,
     "enableCompactLiveChat": false,
     "hideLiveSuperChats": false,
     "hideLivePolls": false,
@@ -183,7 +185,30 @@
     "enableAndroidVp9RedTintFix": false,
     "enableAndroidAmbilight": false,
     "enableAndroidWatchNext": true,
-    "enableAndroidVoiceSearch": true
+    "enableAndroidVoiceSearch": true,
+    "scrollSpeed": "1",
+    "enableRapidDpadQueue": true,
+    "enableExitLifecycleFix": true,
+    "enableCleanWatchOverlay": false,
+    "enableDetachedMediaGuard": true,
+    "enableVoiceCapabilityFix": true,
+    "enableCreatorHearts": true,
+    "enableCdnResilience": true,
+    "enableDeviceBudget": true,
+    "disableEnlargingThumbnails": false,
+    "enableShrinkingThumbnails": false,
+    "enableCommentsPanelFix": true,
+    "blockAiSuperResolution": false,
+    "preferRedirectEnd": true,
+    "enableSpeedPerChannel": false,
+    "showEndingTime": false,
+    "enableLiveEdgeAutoSnap": false,
+    "sponsorBlockMinDurationSec": 0,
+    "sponsorBlockExcludedChannels": [],
+    "enableSponsorBlockHook": false,
+    "enableCaptionStylePersistence": true,
+    "enableLongPressFeedbackFallback": false,
+    "enableLongPressPlayFromStart": false
   },
   "ranges": {
     "videoSpeed": [
@@ -229,6 +254,10 @@
     "fcastPort": [
       1024,
       65535
+    ],
+    "sponsorBlockMinDurationSec": [
+      0,
+      30
     ]
   },
   "enums": {
@@ -524,6 +553,14 @@
       "off",
       "progressive360p",
       "guestHandoff"
+    ],
+    "scrollSpeed": [
+      "1",
+      "1.25",
+      "1.5",
+      "2",
+      "2.5",
+      "3"
     ]
   },
   "themePresetColors": {

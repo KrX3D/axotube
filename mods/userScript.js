@@ -85,17 +85,41 @@ import {
   initSponsorBlockSubmitterLazy,
   destroySponsorBlockSubmitterLazy,
 } from "./chunks/watchLazy.js";
-import { initNoTranslationLazy, destroyNoTranslationLazy } from "./chunks/noTranslationLazy.js";
+import {
+  initNoTranslationLazy,
+  destroyNoTranslationLazy,
+  initScrollBoostLazy,
+  destroyScrollBoostLazy,
+  initExitLifecycleLazy,
+  destroyExitLifecycleLazy,
+  initVoiceCapabilityLazy,
+  destroyVoiceCapabilityLazy,
+} from "./chunks/noTranslationLazy.js";
+import { initDesktopLiveChatLazy, destroyDesktopLiveChatLazy } from "./chunks/liveChatLazy.js";
+import {
+  initGifCommentsLazy,
+  destroyGifCommentsLazy,
+  initCleanWatchOverlayLazy,
+  destroyCleanWatchOverlayLazy,
+  initDetachedMediaGuardLazy,
+  destroyDetachedMediaGuardLazy,
+  initCreatorHeartsLazy,
+  destroyCreatorHeartsLazy,
+  initCdnResilienceLazy,
+  destroyCdnResilienceLazy,
+  initMostReplayedHeatmapLazy,
+  destroyMostReplayedHeatmapLazy,
+} from "./chunks/gifCommentsLazy.js";
 import { initPauseOnBlur, destroyPauseOnBlur } from "./features/pauseOnBlur.js";
 import { initOnePressMode, destroyOnePressMode } from "./features/onePressMode.js";
 import { initAutoSubtitles, destroyAutoSubtitles } from "./features/autoSubtitles.js";
+import { initCaptionStylePersistence, destroyCaptionStylePersistence } from "./features/captionStylePersistence.js";
 import { initPlaybackRecovery } from "./features/playbackRecovery.js";
-import { initPreferredVideoQuality } from "./features/preferredVideoQuality.js";
+import { initPreferredVideoQuality, seedYtPlayerQuality } from "./features/preferredVideoQuality.js";
 import { initVideoQueuing } from "./features/videoQueuing.js";
 import { initAutoFrameRate, destroyAutoFrameRate } from "./features/autoFrameRate.js";
 import { initAudioModeLazy, destroyAudioModeLazy, initSleepTimerLazy, destroySleepTimerLazy } from "./chunks/audioModeLazy.js";
 import { initPlaybackTweaks, destroyPlaybackTweaks } from "./features/playbackTweaks.js";
-import { initMostReplayedHeatmap, destroyMostReplayedHeatmap } from "./features/mostReplayedHeatmap.js";
 import { initWebosNoReloadSpeed, destroyWebosNoReloadSpeed } from "./features/webosNoReloadSpeed.js";
 
 // Idle-stage modules
@@ -135,6 +159,26 @@ registerFeature({
   id: "codecPreference",
   stage: "pre-boot",
   init: initCodecPreference
+});
+registerFeature({
+  id: "preStreamQualitySeed",
+  stage: "pre-boot",
+  init: function () {
+    seedYtPlayerQuality();
+  }
+});
+registerFeature({
+  id: "scrollBoost",
+  stage: "pre-boot",
+  init: initScrollBoostLazy,
+  destroy: destroyScrollBoostLazy
+});
+registerFeature({
+  id: "voiceCapability",
+  stage: "pre-boot",
+  enabledWhen: "enableVoiceCapabilityFix",
+  init: initVoiceCapabilityLazy,
+  destroy: destroyVoiceCapabilityLazy
 });
 
 // 2. Boot stage
@@ -245,6 +289,34 @@ registerFeature({
   init: initPreviewTeardown,
   destroy: destroyPreviewTeardown,
 });
+registerFeature({
+  id: "exitLifecycle",
+  stage: "boot",
+  enabledWhen: "enableExitLifecycleFix",
+  init: initExitLifecycleLazy,
+  destroy: destroyExitLifecycleLazy,
+});
+registerFeature({
+  id: "cleanWatchOverlay",
+  stage: "boot",
+  enabledWhen: "enableCleanWatchOverlay",
+  init: initCleanWatchOverlayLazy,
+  destroy: destroyCleanWatchOverlayLazy,
+});
+registerFeature({
+  id: "detachedMediaGuard",
+  stage: "boot",
+  enabledWhen: "enableDetachedMediaGuard",
+  init: initDetachedMediaGuardLazy,
+  destroy: destroyDetachedMediaGuardLazy,
+});
+registerFeature({
+  id: "cdnResilience",
+  stage: "boot",
+  enabledWhen: "enableCdnResilience",
+  init: initCdnResilienceLazy,
+  destroy: destroyCdnResilienceLazy,
+});
 
 // 3. Player stage
 registerFeature({
@@ -289,6 +361,13 @@ registerFeature({
   init: initAutoSubtitles,
   destroy: destroyAutoSubtitles,
 });
+registerFeature({
+  id: "captionStylePersistence",
+  stage: "player",
+  enabledWhen: "enableCaptionStylePersistence",
+  init: initCaptionStylePersistence,
+  destroy: destroyCaptionStylePersistence,
+});
 registerFeature({ id: "playbackRecovery", stage: "player", init: initPlaybackRecovery });
 registerFeature({
   id: "preferredVideoQuality",
@@ -329,11 +408,26 @@ registerFeature({
     return !!(
       ctx.configRead("enableCompactLiveChat") ||
       ctx.configRead("hideLiveSuperChats") ||
-      ctx.configRead("hideLivePolls")
+      ctx.configRead("hideLivePolls") ||
+      ctx.configRead("enableLiveEdgeAutoSnap")
     );
   },
   init: initLiveTweaksLazy,
   destroy: destroyLiveTweaksLazy,
+});
+registerFeature({
+  id: "desktopLiveChat",
+  stage: "player",
+  enabledWhen: "enableDesktopLiveChat",
+  init: initDesktopLiveChatLazy,
+  destroy: destroyDesktopLiveChatLazy,
+});
+registerFeature({
+  id: "gifComments",
+  stage: "player",
+  enabledWhen: "enableGifComments",
+  init: initGifCommentsLazy,
+  destroy: destroyGifCommentsLazy,
 });
 registerFeature({
   id: "cinemaZoom",
@@ -404,8 +498,8 @@ registerFeature({
       ctx.configRead("hidePremiumJumpAheadPrompt")
     );
   },
-  init: initMostReplayedHeatmap,
-  destroy: destroyMostReplayedHeatmap,
+  init: initMostReplayedHeatmapLazy,
+  destroy: destroyMostReplayedHeatmapLazy,
 });
 registerFeature({
   id: "webosNoReloadSpeed",
@@ -413,6 +507,13 @@ registerFeature({
   enabledWhen: "enableWebosNoReloadSpeed",
   init: initWebosNoReloadSpeed,
   destroy: destroyWebosNoReloadSpeed,
+});
+registerFeature({
+  id: "creatorHearts",
+  stage: "player",
+  enabledWhen: "enableCreatorHearts",
+  init: initCreatorHeartsLazy,
+  destroy: destroyCreatorHeartsLazy,
 });
 
 // 4. Idle stage (deferred via requestIdleCallback / setTimeout 150ms)

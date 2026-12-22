@@ -39,3 +39,6 @@ android/app/build/
 android/build/
 android/.gradle/
 android/.kotlin/
+"*.patch" 
+"*.patch" 
+*.patch

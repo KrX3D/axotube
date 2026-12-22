@@ -50,6 +50,47 @@ function setRotationIndex(idx) {
   }
 }
 
+function isModernTizenNativeUa(ua) {
+  var s = String(ua || "");
+  if (!/Tizen/i.test(s)) return false;
+  var tizenMatch = /Tizen[\s\/]+(\d+(?:\.\d+)?)/i.exec(s);
+  if (tizenMatch) {
+    var tizenVer = parseFloat(tizenMatch[1]);
+    if (isFinite(tizenVer) && tizenVer >= 5.5) return true;
+  }
+  var chromeMatch = /Chrome\/(\d+(?:\.\d+)?)/i.exec(s);
+  if (chromeMatch) {
+    var chromeVer = parseFloat(chromeMatch[1]);
+    if (isFinite(chromeVer) && chromeVer >= 60) return true;
+  }
+  return false;
+}
+
+function isModernTizenRuntime() {
+  if (!onTizen()) return false;
+  try {
+    var sys = window.tizen && window.tizen.systeminfo;
+    if (sys && typeof sys.getCapability === "function") {
+      var raw = sys.getCapability("http://tizen.org/feature/platform.version");
+      var m = /(\d+(?:\.\d+)?)/.exec(String(raw || ""));
+      if (m) {
+        var ver = parseFloat(m[1]);
+        if (isFinite(ver)) return ver >= 5.5;
+      }
+    }
+  } catch (e) {}
+  try {
+    var polyfills = window.__axotubePolyfills;
+    if (polyfills && typeof polyfills === "object") {
+      return polyfills.AbortController === "native";
+    }
+    if (typeof window.AbortController === "function") {
+      return /\[native code\]/.test(String(window.AbortController));
+    }
+  } catch (e) {}
+  return false;
+}
+
 export function agentFor(profile) {
   if (profile === "samsung") return TV_USER_AGENT;
   if (profile === "ps4") return PS4_USER_AGENT;
@@ -63,6 +104,11 @@ export function agentFor(profile) {
     return ANDROID_TV_USER_AGENT;
   }
   if (profile === "android") return PHONE_USER_AGENT;
+  // Keep native UA on Tizen 5.5+ (or Tizen with Chromium 60+) so the engine version
+  // matches the UA (prevents degraded BotGuard tokens and legacy TLS agent swapping).
+  if (isModernTizenNativeUa(navigator && navigator.userAgent)) {
+    return String(navigator.userAgent);
+  }
   return TV_USER_AGENT;
 }
 
@@ -133,6 +179,21 @@ export function rotateToNextTvUserAgent() {
 
 function applyUserAgentProfile() {
   const profile = configRead("userAgentProfile");
+  const isAuto = !profile || profile === "auto";
+  if (isAuto && onTizen() && isModernTizenRuntime() && !isModernTizenNativeUa(navigator && navigator.userAgent)) {
+    if (!setWebviewUserAgent("")) {
+      record("", "unavailable");
+      return;
+    }
+    if (triedBefore("__native_reset__")) {
+      record("", "not-applied");
+      return;
+    }
+    markTried("__native_reset__");
+    record("", "reset");
+    location.reload();
+    return;
+  }
   const wanted = agentFor(profile);
   if (navigator.userAgent === wanted) {
     record(wanted, "applied");
