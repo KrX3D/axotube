@@ -39,7 +39,7 @@ function normalizeTarget(cfg) {
 
 // PRINTUSASCII without spaces; anything else would break the header for the receiver.
 function headerField(value, max) {
-  var out = String(value == null ? "" : value).replace(/[^\x21-\x7E]/g, "");
+  var out = String(value == null ? "" : value).trim().replace(/\s+/g, "-").replace(/[^\x21-\x7E]/g, "");
   return out ? out.slice(0, max) : "-";
 }
 

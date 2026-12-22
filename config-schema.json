@@ -173,6 +173,7 @@
     "syslogEnabled": false,
     "syslogHost": "",
     "syslogPort": 514,
+    "syslogName": "",
     "stripTrackingParams": true,
     "prefetchContinuations": false,
     "blockEventLogging": false,

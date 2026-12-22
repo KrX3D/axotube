@@ -135,6 +135,7 @@ var configStore = configRoutes.createConfigStore({
 if (configStore && typeof configStore.commitConfig === "function") {
   var baseCommitConfig = configStore.commitConfig;
   configStore.commitConfig = function (nextConfig) {
+    fillSyslogName(nextConfig);
     var result = baseCommitConfig(nextConfig);
     if (result && result.ok && result.changed && !serviceStopped) {
       syncSyslog();
@@ -144,6 +145,17 @@ if (configStore && typeof configStore.commitConfig === "function") {
   };
 }
 var previewStore = previewRoutes.createPreviewStore(STORE_DIR);
+
+// Two TVs are easier to tell apart by Tizen version than by address.
+function defaultSyslogName() {
+  var match = /\d+(\.\d+)?/.exec(String(tizenGetCapability("http://tizen.org/feature/platform.version") || ""));
+  return match ? "AxoTube-Tizen-" + match[0] : "AxoTube";
+}
+
+// Stored rather than only used, so the settings show the name and it can be edited.
+function fillSyslogName(cfg) {
+  if (cfg && cfg.syslogEnabled === true && !String(cfg.syslogName || "").trim()) cfg.syslogName = defaultSyslogName();
+}
 
 function syncSyslog() {
   var cfg = configStore && typeof configStore.getConfig === "function" ? configStore.getConfig() : {};
@@ -159,7 +171,7 @@ function syncSyslog() {
     if (!syslogInstance) {
       syslogInstance = syslogLib.createSyslog({
         getHostname: function () {
-          return diagnostics.lanAddress() || "AxoTube";
+          return configStore.getConfig().syslogName || defaultSyslogName();
         }
       });
     }
@@ -171,6 +183,13 @@ function syncSyslog() {
 }
 // Started at once, not with the deferred boot, so the boot lines reach syslog too.
 syncSyslog();
+// Syslog was on before the name setting existed: store the default name now. The
+// unwrapped commit, because the wrapped one would also start the FCast receiver.
+if (syslogInstance && !configStore.getConfig().syslogName) {
+  var namedConfig = Object.assign({}, configStore.getConfig());
+  fillSyslogName(namedConfig);
+  baseCommitConfig(namedConfig);
+}
 
 var app = httpRouter();
 app.use(httpRouter.cors({
