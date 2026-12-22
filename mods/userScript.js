@@ -119,6 +119,7 @@ import { initOnePressMode, destroyOnePressMode } from "./features/onePressMode.j
 import { initAutoSubtitles, destroyAutoSubtitles } from "./features/autoSubtitles.js";
 import { initCaptionStylePersistence, destroyCaptionStylePersistence } from "./features/captionStylePersistence.js";
 import { initPlaybackRecovery } from "./features/playbackRecovery.js";
+import { initPlaybackLog, destroyPlaybackLog } from "./features/playbackLog.js";
 import { initPreferredVideoQuality, seedYtPlayerQuality } from "./features/preferredVideoQuality.js";
 import { initVideoQueuing } from "./features/videoQueuing.js";
 import { initAutoFrameRate, destroyAutoFrameRate } from "./features/autoFrameRate.js";
@@ -382,6 +383,13 @@ registerFeature({
   destroy: destroyCaptionStylePersistence,
 });
 registerFeature({ id: "playbackRecovery", stage: "player", init: initPlaybackRecovery });
+registerFeature({
+  id: "playbackLog",
+  stage: "player",
+  enabledWhen: "enableDebugLogs",
+  init: initPlaybackLog,
+  destroy: destroyPlaybackLog,
+});
 registerFeature({
   id: "preferredVideoQuality",
   stage: "player",
