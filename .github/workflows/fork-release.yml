@@ -69,12 +69,14 @@ jobs:
             echo "version=${version}"
             echo "sha=${sha}"
             echo "tag=${tag}"
+            echo "label=fork-${GITHUB_RUN_NUMBER}"
             echo "branch=${{ inputs.ref || github.ref_name }}"
           } >> "$GITHUB_OUTPUT"
 
       - name: Build page bundles, service and standalone app (updates off)
         env:
           AXOTUBE_DISABLE_UPDATES: '1'
+          AXOTUBE_BUILD_LABEL: ${{ steps.meta.outputs.label }}
           AXOTUBE_WEB_ASSET_BASE: https://cdn.jsdelivr.net/gh/${{ github.repository }}@${{ steps.meta.outputs.sha }}/service/web
         run: |
           npm run build

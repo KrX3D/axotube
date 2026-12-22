@@ -28,6 +28,7 @@ function loadTreeBuilderWithGenerated(generatedSource, initialConfig = {}, capsO
   const ctx = chrome47.createContext({
     t: (k) => k,
     AXOTUBE_VERSION: "test",
+    AXOTUBE_BUILD_LABEL: "",
     configSchema: SCHEMA,
     configRead: (k) => config[k],
     writeClientSetting: () => true,

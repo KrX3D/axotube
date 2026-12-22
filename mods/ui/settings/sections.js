@@ -2,6 +2,7 @@
 // Strictly ES5 / Chromium 38-47 safe.
 import { nativeHost } from "../../shared/nativeHost.js";
 import AXOTUBE_VERSION from "../../version.js";
+import AXOTUBE_BUILD_LABEL from "../../buildLabel.js";
 import { isSafeModeActive } from "../bootLoader.js";
 import { t } from "../../translations/t.js";
 import { configRead } from "../../config.js";
@@ -101,9 +102,14 @@ function webConfigLines() {
 function phoneSyncRow(caps) {
   return !caps.hasControlServer ? null : withHint(livePanel(t("settings.webConfig.title"), "PHONELINK", t("settings.webConfig.title"), t("settings.webConfig.subtitle"), webConfigLines, refreshStatus, [phoneQrPanel()]), t("settings.webConfig.rowHint"));
 }
+// Fork builds ship page, service and proxy in one WGT, so the label belongs to every
+// part that reports this build's version. A part on another version is shown as is.
+function withBuildLabel(version) {
+  return AXOTUBE_BUILD_LABEL && version === AXOTUBE_VERSION ? version + "-" + AXOTUBE_BUILD_LABEL : version;
+}
 function aboutLines() {
   var lines = [t("settings.about.userscript", {
-    version: AXOTUBE_VERSION
+    version: withBuildLabel(AXOTUBE_VERSION)
   })];
   var caps = platformCaps();
   if (!caps.hasControlServer && !caps.hasLocalProxy) return lines;
@@ -113,17 +119,17 @@ function aboutLines() {
     return lines;
   }
   lines.push(st.service ? t("settings.about.serviceOnline", {
-    version: st.service.version
+    version: withBuildLabel(st.service.version)
   }) : t("settings.about.serviceOffline"));
   lines.push(st.proxy ? t("settings.about.proxyOnline", {
-    version: st.proxy.version
+    version: withBuildLabel(st.proxy.version)
   }) : t("settings.about.proxyOffline"));
   var b = st.service && st.service.bundle;
   lines.push(!b || !b.current ? t("settings.about.bundleUnknown") : b.available && b.latest ? t("settings.about.bundleUpdate", {
-    current: b.current,
+    current: withBuildLabel(b.current),
     latest: b.latest
   }) : t("settings.about.bundleCurrent", {
-    version: b.current
+    version: withBuildLabel(b.current)
   }));
   lines.push(!st.service ? t("settings.about.launchUnknown") : t("settings.about.launchMode", {
     mode: st.service.launchDebugger ? t("settings.advanced.launch.debuggerShort") : t("settings.advanced.launch.proxyShort")

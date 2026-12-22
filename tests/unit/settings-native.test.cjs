@@ -43,6 +43,7 @@ function harness(initial = {}, pairing = null, status = { checked: true, service
   const ctx = chrome47.createContext({
     t: (k) => k,
     AXOTUBE_VERSION: "test-version",
+    AXOTUBE_BUILD_LABEL: "",
     configSchema: SCHEMA,
     configRead: (k) => config[k],
     writeClientSetting: (k, valName, value) => {
@@ -355,6 +356,32 @@ test("About lists the userscript, service, proxy, bundle and launch mode, with S
   assert.ok(socials.some((r) => r.title === "Discord"), "Socials lists Discord");
   const github = open(h, "GitHub");
   assert.ok(github.some((r) => r.qr === "https://github.com/TizenDroid/axotube"), "GitHub opens its QR code");
+});
+
+test("About appends the fork build label to parts on this build's version only", () => {
+  const status = {
+    checked: true,
+    service: { version: "test-version", launchDebugger: false, bundle: { current: "test-version" } },
+    proxy: { version: "1.0.0" },
+  };
+  const versionsFor = (label) => {
+    const seen = {};
+    const t = (key, vars) => {
+      if (key.startsWith("settings.about.") && vars && vars.version) seen[key.slice(15)] = vars.version;
+      return key;
+    };
+    const h = harness({}, null, status, { AXOTUBE_BUILD_LABEL: label, t });
+    h.api.modernUI();
+    open(h, "settings.about.title");
+    return seen;
+  };
+  assert.deepEqual(versionsFor("fork-12"), {
+    userscript: "test-version-fork-12",
+    serviceOnline: "test-version-fork-12",
+    proxyOnline: "1.0.0",
+    bundleCurrent: "test-version-fork-12",
+  });
+  assert.equal(versionsFor("").userscript, "test-version", "normal builds are unchanged");
 });
 
 test("About says what is not running when the service and proxy do not answer", () => {

@@ -15,6 +15,7 @@ const ROOT_DIR = path.resolve(MODS_DIR, "..");
 
 const rootPackage = JSON.parse(readFileSync(path.join(ROOT_DIR, "package.json"), "utf8"));
 const AXOTUBE_VERSION = String(rootPackage.version);
+const AXOTUBE_BUILD_LABEL = String(process.env.AXOTUBE_BUILD_LABEL || "").replace(/[^A-Za-z0-9.-]/g, "");
 const CHUNK_MANIFEST = JSON.parse(
   readFileSync(path.join(ROOT_DIR, "shared", "chunks.json"), "utf8"),
 );
@@ -234,6 +235,7 @@ const makePostReplacePlugin = () =>
     preventAssignment: true,
     "\uFFFF": "\\ufffd",
     __AXOTUBE_VERSION__: AXOTUBE_VERSION,
+    __AXOTUBE_BUILD_LABEL__: AXOTUBE_BUILD_LABEL,
   });
 
 const makeLegacyPlugins = (extraPlugins = [], prePlugins = []) => [
