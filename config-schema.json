@@ -38,6 +38,9 @@
     "enableHqThumbnails": true,
     "hqThumbnailQuality": "max",
     "enableDebugLogs": false,
+    "syslogEnabled": false,
+    "syslogHost": "",
+    "syslogPort": 514,
     "previewMaxQuality": "480p",
     "previewSound": false,
     "stripTrackingParams": true,
@@ -214,6 +217,10 @@
     "videoSpeed": [
       0.05,
       5
+    ],
+    "syslogPort": [
+      1,
+      65535
     ],
     "dontCheckUpdateUntil": [
       0,

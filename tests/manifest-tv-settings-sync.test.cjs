@@ -127,6 +127,7 @@ test("treeBuilder.js automatically renders every standard non-hidden manifest se
     enableWhoIsWatchingMenu: true,
     enableExperimentalResolution: true,
     autoFrameRate: true,
+    syslogEnabled: true,
   }, allCaps);
   const renderedKeys = collectRenderedKeys(h.api.buildSettingsTree());
 

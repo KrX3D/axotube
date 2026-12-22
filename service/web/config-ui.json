@@ -601,6 +601,53 @@
         "console"
       ]
     },
+    "syslogEnabled": {
+      "label": "Send logs to syslog",
+      "description": "Send AxoTube's app and service logs to a syslog server on your network (UDP). Turn on Detailed logs as well for the full log.",
+      "section": "system",
+      "group": "Experimental",
+      "order": 43,
+      "control": "switch",
+      "searchAliases": [
+        "syslog",
+        "logs",
+        "remote log",
+        "debug"
+      ]
+    },
+    "syslogHost": {
+      "label": "Syslog server",
+      "description": "IP address or host name of the syslog server, for example 192.168.1.10.",
+      "section": "system",
+      "group": "Experimental",
+      "order": 44,
+      "control": "text",
+      "dependencies": [
+        "syslogEnabled"
+      ],
+      "searchAliases": [
+        "syslog",
+        "server",
+        "host"
+      ]
+    },
+    "syslogPort": {
+      "label": "Syslog port",
+      "description": "UDP port of the syslog server (default 514).",
+      "section": "system",
+      "group": "Experimental",
+      "order": 45,
+      "control": "range",
+      "step": 1,
+      "dependencies": [
+        "syslogEnabled"
+      ],
+      "searchAliases": [
+        "syslog",
+        "port",
+        "udp"
+      ]
+    },
     "previewMaxQuality": {
       "label": "Max preview quality",
       "description": "Limit hover preview quality to keep browsing smooth. Full videos are not affected.",
