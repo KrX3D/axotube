@@ -219,3 +219,24 @@ test("enableAutoUnstall is declared in manifest (default true) and dist/chunks/s
     "dist/chunks/settings.js must parse as strict ES5",
   );
 });
+
+test("syslog sits in the Experimental menu, with its server shown while it is on", () => {
+  const genSrc = read("mods/ui/settings/manifestSettings.generated.js");
+  const experimental = (config, caps = { hasControlServer: true }) => {
+    const h = loadTreeBuilderWithGenerated(genSrc, config, caps);
+    const system = h.api.buildSettingsTree().find((n) => n && n.name === "settings.sections.system.title");
+    const menu = system.options.find((n) => n && n.name === "settings.submenus.experimental.title");
+    assert.ok(!system.options.some((n) => n && n.value === "syslogEnabled"), "not repeated at the end of System");
+    return { keys: collectRenderedKeys(menu.options), texts: Array.from(menu.options).filter((n) => n && n.text).map((n) => n.text) };
+  };
+
+  const off = experimental({ syslogEnabled: false });
+  assert.ok(off.keys.has("syslogEnabled"));
+  assert.ok(!off.keys.has("syslogPort"));
+  assert.deepEqual(off.texts, []);
+
+  const on = experimental({ syslogEnabled: true, syslogHost: "192.168.1.10", syslogPort: 514 });
+  assert.ok(on.keys.has("syslogPort"));
+  assert.deepEqual(on.texts, ["settings.syslog.target"]);
+  assert.deepEqual(experimental({ syslogEnabled: true, syslogHost: "" }).texts, ["settings.syslog.noServer"]);
+});
