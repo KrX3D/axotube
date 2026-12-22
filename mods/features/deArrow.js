@@ -7,6 +7,7 @@
 // live rendered tile DOM nodes are retroactively patched via patchLiveDomForVideo
 // and domBus (no raw MutationObserver).
 import { configRead, configChangeEmitter } from "../config.js";
+import { getDeviceBudget } from "../core/deviceBudget.js";
 import { fetchWithTimeout } from "../shared/fetch.js";
 import { requestJsonWithRetry } from "../shared/apiClient.js";
 import { createBoundedCache } from "../shared/boundedCache.js";
@@ -23,8 +24,57 @@ import {
 } from "../shared/lockupHelper.js";
 
 export var MAX_DEARROW_CACHE_ENTRIES = 256;
-var deArrowCache = createBoundedCache(MAX_DEARROW_CACHE_ENTRIES);
-var originalByVideoId = createBoundedCache(MAX_DEARROW_CACHE_ENTRIES);
+
+function getDeArrowCacheLimit() {
+  if (typeof getDeviceBudget === "function") {
+    try {
+      var budget = getDeviceBudget();
+      if (budget && typeof budget.deArrowCacheMax === "number" && budget.deArrowCacheMax > 0) {
+        return budget.deArrowCacheMax;
+      }
+    } catch (e) {}
+  }
+  return MAX_DEARROW_CACHE_ENTRIES;
+}
+
+function getDeArrowConcurrencyLimit() {
+  if (typeof getDeviceBudget === "function") {
+    try {
+      var budget = getDeviceBudget();
+      if (budget && typeof budget.deArrowConcurrency === "number" && budget.deArrowConcurrency > 0) {
+        return budget.deArrowConcurrency;
+      }
+    } catch (e) {}
+  }
+  return 4;
+}
+
+function createBudgetedCache(getLimit) {
+  if (typeof Map === "function") {
+    var map = new Map();
+    return {
+      get: function (key) { return map.get(key); },
+      has: function (key) { return map.has(key); },
+      set: function (key, value) {
+        var max = getLimit();
+        map.set(key, value);
+        while (map.size > max) {
+          map.delete(map.keys().next().value);
+        }
+        return value;
+      },
+      delete: function (key) { return map.delete(key); },
+      clear: function () { map.clear(); },
+      size: function () { return map.size; },
+    };
+  }
+  return createBoundedCache(getLimit());
+}
+
+var deArrowCache = createBudgetedCache(getDeArrowCacheLimit);
+var originalByVideoId = createBudgetedCache(getDeArrowCacheLimit);
+var activeDeArrowFetches = 0;
+var deArrowFetchQueue = [];
 
 var THUMB_ID_RE = /\/vi(?:_webp)?\/([a-zA-Z0-9_-]{11})\//;
 var DEARROW_VID_RE = /[?&]videoID=([a-zA-Z0-9_-]{11})(?:&|$)/;
@@ -74,29 +124,58 @@ function removeNodeData(el, datasetKey, attrName) {
   }
 }
 
-export function deArrowTitleFor(data) {
-  if (!data || !data.titles || data.titles.length === 0) return null;
-  var best = data.titles[0];
-  for (var i = 1; i < data.titles.length; i++) {
-    if (data.titles[i].votes > best.votes) best = data.titles[i];
+function selectBestDeArrowEntry(entries, isValid) {
+  if (!Array.isArray(entries) || entries.length === 0) return null;
+  var best = null;
+  for (var i = 0; i < entries.length; i++) {
+    var entry = entries[i];
+    if (!entry || typeof entry !== "object") continue;
+    if (entry.original === true) continue;
+    if (typeof entry.votes === "number" && entry.votes < 0) continue;
+    if (isValid && !isValid(entry)) continue;
+    if (!best) {
+      best = entry;
+      continue;
+    }
+    var entryLocked = entry.locked === true;
+    var bestLocked = best.locked === true;
+    if (entryLocked && !bestLocked) {
+      best = entry;
+    } else if (entryLocked === bestLocked) {
+      var entryVotes = typeof entry.votes === "number" ? entry.votes : 0;
+      var bestVotes = typeof best.votes === "number" ? best.votes : 0;
+      if (entryVotes > bestVotes) best = entry;
+    }
   }
-  return best ? best.title : null;
+  return best;
+}
+
+export function deArrowTitleFor(data) {
+  if (!data || !Array.isArray(data.titles) || data.titles.length === 0) return null;
+  var best = selectBestDeArrowEntry(data.titles, function (entry) {
+    return typeof entry.title === "string" && entry.title.length > 0;
+  });
+  if (!best) return null;
+  var cleaned = best.title.replace(/>/g, "");
+  return cleaned.length > 0 ? cleaned : null;
 }
 
 // Returns the thumbnail array DeArrow would show, or null.
 export function deArrowThumbnailsFor(videoId, data) {
-  if (!data || !data.thumbnails || data.thumbnails.length === 0) return null;
-  var best = data.thumbnails[0];
-  for (var i = 1; i < data.thumbnails.length; i++) {
-    if (data.thumbnails[i].votes > best.votes) best = data.thumbnails[i];
-  }
-  if (!best || best.timestamp === undefined || best.timestamp === null) return null;
-  if (!isFinite(Number(best.timestamp))) return null;
+  if (!data || !Array.isArray(data.thumbnails) || data.thumbnails.length === 0) return null;
+  var best = selectBestDeArrowEntry(data.thumbnails, function (entry) {
+    return (
+      entry.timestamp !== undefined &&
+      entry.timestamp !== null &&
+      isFinite(Number(entry.timestamp))
+    );
+  });
+  if (!best) return null;
   return [
     {
       url: "https://dearrow-thumb.ajay.app/api/v1/getThumbnail?videoID=" + encodeURIComponent(videoId) + "&time=" + best.timestamp,
       width: 1280,
-      height: 640,
+      height: 720,
     },
   ];
 }
@@ -475,7 +554,23 @@ function scheduleLiveDomPatch(videoId, data, titlesEnabled, thumbnailsEnabled) {
     expiresAt: now + PENDING_DOM_TTL_MS,
   };
   if (!domBusUnsub && typeof subscribeDom === "function") {
-    domBusUnsub = subscribeDom(flushPendingDomPatches, { debounceMs: 80 });
+    domBusUnsub = subscribeDom(
+      function (mutations) {
+        if (mutations && mutations.length) {
+          var relevant = false;
+          for (var i = 0; i < mutations.length; i++) {
+            var m = mutations[i];
+            if (m && (m.type === "childList" || (m.type === "attributes" && (m.attributeName === "src" || m.attributeName === "srcset")))) {
+              relevant = true;
+              break;
+            }
+          }
+          if (!relevant) return;
+        }
+        flushPendingDomPatches();
+      },
+      { debounceMs: 80, ignoreFocusClass: true }
+    );
   }
 }
 
@@ -602,6 +697,51 @@ function recordOriginal(item, videoId) {
   });
 }
 
+function drainDeArrowQueue() {
+  var limit = getDeArrowConcurrencyLimit();
+  while (activeDeArrowFetches < limit && deArrowFetchQueue.length > 0) {
+    var job = deArrowFetchQueue.shift();
+    activeDeArrowFetches += 1;
+    job();
+  }
+}
+
+function runDeArrowFetchQueued(videoId, onSuccess, onError) {
+  function start() {
+    var finished = false;
+    function done() {
+      if (finished) return;
+      finished = true;
+      activeDeArrowFetches = Math.max(0, activeDeArrowFetches - 1);
+      drainDeArrowQueue();
+    }
+    var req;
+    try {
+      req = fetchDeArrowJson(videoId);
+    } catch (e) {
+      done();
+      if (onError) onError(e);
+      return;
+    }
+    req.then(
+      function (data) {
+        done();
+        if (onSuccess) onSuccess(data);
+      },
+      function (err) {
+        done();
+        if (onError) onError(err);
+      }
+    );
+  }
+  if (activeDeArrowFetches < getDeArrowConcurrencyLimit()) {
+    activeDeArrowFetches += 1;
+    start();
+  } else {
+    deArrowFetchQueue.push(start);
+  }
+}
+
 function processDeArrowItem(item, titlesEnabled, thumbnailsEnabled) {
   if (!unwrapCard(item)) return;
   var videoId = extractVideoIdFromItem(item);
@@ -630,8 +770,9 @@ function processDeArrowItem(item, titlesEnabled, thumbnailsEnabled) {
   var entry = { data: null, waiters: [waiter] };
   deArrowCache.set(videoId, entry);
 
-  fetchDeArrowJson(videoId)
-    .then(function (data) {
+  runDeArrowFetchQueued(
+    videoId,
+    function (data) {
       if (!data) {
         if (deArrowCache.get(videoId) === entry) deArrowCache.delete(videoId);
         return;
@@ -660,10 +801,11 @@ function processDeArrowItem(item, titlesEnabled, thumbnailsEnabled) {
       if (anyTitles || anyThumbs) {
         scheduleLiveDomPatch(videoId, data, anyTitles, anyThumbs);
       }
-    })
-    .catch(function () {
+    },
+    function () {
       if (deArrowCache.get(videoId) === entry) deArrowCache.delete(videoId);
-    });
+    }
+  );
 }
 
 export function deArrowify(items) {
