@@ -1,4 +1,4 @@
-// The playback log (mods/features/playbackLog.js) with a fake player and page.
+// The navigation and playback logs (mods/features/youtubeLog.js) with a fake player and page.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -28,6 +28,7 @@ function load() {
       querySelector: () => h.overlay,
       querySelectorAll: () => h.nodes,
     },
+    debugLog: (category, text) => lines.push("log [" + category + "] " + text),
     getPlayer: () => player,
     getVideo: () => video,
     getPlayerState: () => 1,
@@ -41,9 +42,10 @@ function load() {
     scheduleInterval: (ms, fn) => ((h.tick = fn), () => (h.tick = null)),
   };
   vm.runInNewContext(
-    read("mods/features/playbackRecovery/detectors.js") + read("mods/features/playbackLog.js") + "\nthis.api = { initPlaybackLog, destroyPlaybackLog };",
+    read("mods/features/playbackRecovery/detectors.js") + read("mods/features/youtubeLog.js") + "\nthis.api = { initNavigationLog, destroyNavigationLog, initPlaybackLog, destroyPlaybackLog };",
     sandbox
   );
+  h.sandbox = sandbox;
   h.api = sandbox.api;
   h.ticks = (n) => { for (let i = 0; i < n; i++) h.tick(); };
   return h;
@@ -85,5 +87,17 @@ test("playback log: a frozen video is reported, a playing one is not, and off re
   h.api.destroyPlaybackLog();
   assert.deepEqual(Object.keys(h.listeners), []);
   assert.equal(h.tick, null);
+  assert.equal(h.route, null);
+});
+
+test("navigation log: page and channel or feed id, without the rest of the query", () => {
+  const h = load();
+  h.api.initNavigationLog();
+  assert.equal(h.lines[0], "log [navigation] page #/watch v=abcdefghijk");
+  h.sandbox.window.location.hash = "#/browse?c=FEsubscriptions&secret=1";
+  h.sandbox.extractVideoId = () => null;
+  h.route();
+  assert.equal(h.lines[1], "log [navigation] page #/browse c=FEsubscriptions");
+  h.api.destroyNavigationLog();
   assert.equal(h.route, null);
 });

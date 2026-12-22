@@ -1,12 +1,14 @@
-// What the player does, as console lines. Runs only while "Detailed logs" is on
-// (enableDebugLogs), so a normal start adds no listener and no timer.
+// What YouTube itself does, as console lines: page changes (category "navigation") and the
+// player (category "playback"). No AxoTube feature owns these, so they live here; a feature
+// logs its own work with debugLog() in its own file. Each half runs only while its category
+// is on, so a normal start adds no listener and no timer.
 //
-// Written for playback that stops with YouTube's error screen: it records page
-// changes, media events, stalls, a line every 10 s while a video is open, and one
-// full report when playback fails or stands still. No media or page URLs are logged: they carry
-// session data.
+// The player half is written for playback that stops with YouTube's error screen: media
+// events, stalls, a line every 10 s while a video is open, and one full report when playback
+// fails or stands still. No media or page URLs are logged: they carry session data.
 import { getPlayer, getVideo, getPlayerState, getPlayerStateObject, isAdPlaying, getPlaybackQuality } from "../shared/player/controller.js";
 import { isWatchPageActive, extractVideoId } from "../shared/ytSelectors.js";
+import { debugLog } from "../shared/debugLog.js";
 import { subscribeRoute } from "../shared/eventBus.js";
 import { scheduleInterval } from "../shared/scheduler.js";
 import { TV_ERROR_OVERLAY_SELECTOR, parseSabrDebugInfo, getBufferedAhead } from "./playbackRecovery/detectors.js";
@@ -22,6 +24,7 @@ var MAX_TEXT = 200;
 var active = false;
 var stopTimer = null;
 var stopRoute = null;
+var stopNavigation = null;
 var checks = 0;
 var lastPosition = -1;
 var frozenBeats = 0;
@@ -29,7 +32,7 @@ var waitingSince = 0;
 var reported = false;
 
 function log(text) {
-  console.log("[AxoTube:playback] " + text);
+  debugLog("playback", text);
 }
 
 function shorten(value) {
@@ -75,7 +78,8 @@ function currentRoute() {
   // The path only: the query can hold tracking parameters.
   var hash = String(window.location.hash || "");
   var id = extractVideoId(hash);
-  return (hash.split("?")[0] || "#/") + (id ? " v=" + id : "");
+  var browse = /[?&]c=([\w-]+)/.exec(hash);
+  return (hash.split("?")[0] || "#/") + (id ? " v=" + id : "") + (browse ? " c=" + browse[1] : "");
 }
 
 function resetVideo() {
@@ -86,9 +90,8 @@ function resetVideo() {
   reported = false;
 }
 
-function onRoute() {
-  resetVideo();
-  log("page " + currentRoute());
+function logRoute() {
+  debugLog("navigation", "page " + currentRoute());
 }
 
 // Which YouTube dialogs or error screens are in the page, with their text. When
@@ -149,6 +152,19 @@ function check() {
   lastPosition = position;
 }
 
+export function initNavigationLog() {
+  if (stopNavigation) return true;
+  stopNavigation = subscribeRoute(logRoute);
+  logRoute();
+  return true;
+}
+
+export function destroyNavigationLog() {
+  if (stopNavigation) stopNavigation();
+  stopNavigation = null;
+  return true;
+}
+
 export function initPlaybackLog() {
   if (active) return true;
   active = true;
@@ -158,7 +174,7 @@ export function initPlaybackLog() {
   MEDIA_EVENTS.forEach(function (name) {
     document.addEventListener(name, onMediaEvent, true);
   });
-  stopRoute = subscribeRoute(onRoute);
+  stopRoute = subscribeRoute(resetVideo);
   stopTimer = scheduleInterval(CHECK_MS, check, { runWhenHidden: true });
   // The host tells the launch path: localhost is the proxy, www.youtube.com the debugger.
   log("on, path=" + (window.location.hostname === "www.youtube.com" ? "debugger" : "proxy") + " page " + currentRoute() + " UA " + navigator.userAgent);
