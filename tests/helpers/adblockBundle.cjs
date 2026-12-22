@@ -58,6 +58,7 @@ function loadBundle(settings, win) {
     deArrowify() {},
     addLongPress() {},
     addPreviews() {},
+    scheduleTimeout: setTimeout,
     hideVideo: identity,
     applySeparateWatchedShelf() {},
     filterGuideItems: (r) => r,

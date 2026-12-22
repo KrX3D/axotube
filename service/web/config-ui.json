@@ -2977,7 +2977,7 @@
     },
     "logCategories": {
       "label": "What to log",
-      "description": "Parts of AxoTube that write detailed logs. Warnings and errors are always logged. More parts mean more work for the TV.",
+      "description": "Parts of AxoTube that write detailed logs. To read them, turn on Send logs to syslog. Warnings and errors are always logged. More parts mean more work for the TV.",
       "section": "system",
       "group": "Experimental",
       "order": 42.5,
