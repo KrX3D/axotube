@@ -85,6 +85,61 @@
       "console"
     ]
   },
+  "syslogEnabled": {
+    "type": "boolean",
+    "default": false,
+    "section": "system",
+    "group": "Experimental",
+    "order": 43,
+    "label": "Send logs to syslog",
+    "description": "Send AxoTube's app and service logs to a syslog server on your network (UDP). Turn on Detailed logs as well for the full log.",
+    "control": "switch",
+    "searchAliases": [
+      "syslog",
+      "logs",
+      "remote log",
+      "debug"
+    ]
+  },
+  "syslogHost": {
+    "type": "string",
+    "default": "",
+    "section": "system",
+    "group": "Experimental",
+    "order": 44,
+    "label": "Syslog server",
+    "description": "IP address or host name of the syslog server, for example 192.168.1.10.",
+    "control": "text",
+    "dependsOn": [
+      "syslogEnabled"
+    ],
+    "searchAliases": [
+      "syslog",
+      "server",
+      "host"
+    ]
+  },
+  "syslogPort": {
+    "type": "number",
+    "default": 514,
+    "section": "system",
+    "group": "Experimental",
+    "order": 45,
+    "label": "Syslog port",
+    "description": "UDP port of the syslog server (default 514).",
+    "control": "range",
+    "min": 1,
+    "max": 65535,
+    "step": 1,
+    "dependsOn": [
+      "syslogEnabled"
+    ],
+    "searchAliases": [
+      "syslog",
+      "port",
+      "udp"
+    ]
+  },
   "stripTrackingParams": {
     "type": "boolean",
     "default": true,

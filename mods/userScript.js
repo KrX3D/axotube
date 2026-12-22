@@ -128,6 +128,7 @@ import { initWebosNoReloadSpeed, destroyWebosNoReloadSpeed } from "./features/we
 
 // Idle-stage modules
 import { initWebConfig } from "./features/webConfig.js";
+import { initSyslogRelay, destroySyslogRelay } from "./features/syslogRelay.js";
 import { initStandaloneDiagnostics, destroyStandaloneDiagnostics } from "./features/standaloneDiagnostics.js";
 import { initPictureInPicture } from "./features/pictureInPicture.js";
 import { initMoreSubtitlesLazy, destroyMoreSubtitlesLazy } from "./chunks/subtitlesLazy.js";
@@ -186,6 +187,14 @@ registerFeature({
 });
 
 // 2. Boot stage
+registerFeature({
+  id: "syslogRelay",
+  stage: "boot",
+  enabledWhen: "syslogEnabled",
+  requiresCapability: "hasControlServer",
+  init: initSyslogRelay,
+  destroy: destroySyslogRelay,
+});
 registerFeature({
   id: "performanceMode",
   stage: "boot",

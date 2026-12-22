@@ -409,9 +409,22 @@ step("cast restart is accepted and reports restarted", function () {
   });
 });
 
+step("page log lines are accepted and dropped while syslog is off", function () {
+  return loopback("POST", "/api/log", {}, { lines: [{ level: "info", message: "[AxoTube] route check" }] }).then(function (res) {
+    expectStatus(res, 200, "page log");
+    expect(res.json.ok === true && res.json.enabled === false && res.json.accepted === 0, "page log: unexpected answer");
+  });
+});
+
 // ── LAN: the phone, which must pair and then send the token ─────────────────────────────────
 step("the LAN address is reported by the service", function () {
   expect(LAN, "no LAN address: the driver cannot check pairing from a phone");
+});
+
+step("a phone cannot post page log lines", function () {
+  return send(LAN, "POST", "/api/log", {}, { lines: [] }).then(function (res) {
+    expectError(res, 401, "Pairing required", "lan page log");
+  });
 });
 
 step("a phone without a token is refused", function () {
