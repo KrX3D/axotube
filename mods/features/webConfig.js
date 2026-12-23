@@ -21,6 +21,7 @@ import {
   isLocalMediaOverlayActive,
 } from "./localMediaOverlay.js";
 
+import { handleDevAccessStatus } from "./devAccess.js";
 import { scheduleTimeout } from "../shared/scheduler.js";
 import { debugLog } from "../shared/debugLog.js";
 const WEB_CONFIG_URL = "http://127.0.0.1:8090";
@@ -414,6 +415,7 @@ function consumeCommand() {
       return res.json();
     })
     .then((data) => {
+      handleDevAccessStatus(serviceBaseUrl(), data && data.devAccess);
       if (!data || !data.command || !data.id) return;
       noteCompanionActivity();
       const id = data.id;
@@ -639,6 +641,7 @@ export function destroyWebConfig() {
     if (typeof webConfigPollTimer === "function") webConfigPollTimer();
     webConfigPollTimer = null;
   }
+  handleDevAccessStatus(null, null);
   if (pushTimer) {
     if (typeof pushTimer === "function") pushTimer();
     pushTimer = null;

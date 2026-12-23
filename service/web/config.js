@@ -30,6 +30,8 @@
   var query = "";
   var rows = [];          // rendered setting rows, updated in place on each change
   var launch = { saved: null, draft: false, note: "", error: "" };
+  var devAccess = { state: "", remainingMs: 0, note: "" }; // state stays "" when the TV has no developer access
+  var devAccessTimer = null;
   var diag = { summary: "", log: "" };
   var nowPlayingState = null;
   var sbSubmit = { videoId: "", startTime: "", endTime: "", category: "sponsor", note: "", error: "", busy: false };
@@ -310,6 +312,7 @@
     conflicts = null;
     fieldErrors = {};
     launch = { saved: null, draft: false, note: "", error: "" };
+    showDevAccess({ state: "" });
     main.textContent = "";
     showPairing();
   }
@@ -335,6 +338,7 @@
       setConn("ok", "Connected · revision " + revision);
       refreshAll();
       if (activePlatform !== "webos") loadLaunch();
+      loadDevAccess();
       loadDiagnostics();
       loadNowPlaying();
     }).catch(function (err) { failure(err, "Could not load settings"); });
@@ -458,6 +462,49 @@
     var note = $("launchNote");
     note.textContent = launch.error || launch.note;
     $("launchSave").disabled = launch.saved === null || launch.draft === launch.saved;
+  }
+
+  // ---- developer access ----------------------------------------------------
+
+  // Draws the state and reads it again later: the TV can change it at any time.
+  function showDevAccess(data) {
+    var before = devAccess.state;
+    devAccess.state = data.state || "";
+    devAccess.remainingMs = data.remainingMs || 0;
+    if (before !== devAccess.state) {
+      devAccess.note = before === "pending" && devAccess.state === "off" ? "Not accepted on the TV." : "";
+    }
+    if (devAccessTimer) clearTimeout(devAccessTimer);
+    devAccessTimer = null;
+    if (devAccess.state) devAccessTimer = setTimeout(loadDevAccess, devAccess.state === "pending" ? 2000 : 30000);
+    renderDevAccessUi();
+  }
+
+  function loadDevAccess() {
+    if (!token) return;
+    request("/api/dev-access").then(showDevAccess).catch(function (err) {
+      if (err && err.status === 401) { failure(err, "Developer access"); return; }
+      showDevAccess({ state: "" });
+    });
+  }
+
+  function toggleDevAccess() {
+    var action = devAccess.state === "off" ? "request" : "off";
+    request("/api/dev-access", "POST", { action: action }).then(function (data) {
+      showDevAccess(data);
+      if (action === "off") { devAccess.note = ""; renderDevAccessUi(); }
+    }).catch(function (err) { failure(err, "Developer access"); });
+  }
+
+  function renderDevAccessUi() {
+    var card = $("devAccessCard");
+    if (!card) return;
+    card.hidden = !devAccess.state;
+    var text = devAccess.note || "Off.";
+    if (devAccess.state === "pending") text = "Accept it on the TV now. The question can take 15 seconds to appear.";
+    if (devAccess.state === "on") text = "On. " + Math.ceil(devAccess.remainingMs / 60000) + " minutes left.";
+    $("devAccessNote").textContent = text;
+    $("devAccessBtn").textContent = devAccess.state === "pending" ? "Cancel" : (devAccess.state === "on" ? "Turn off" : "Turn on");
   }
 
   function loadDiagnostics() {
@@ -1518,6 +1565,21 @@
       cards.appendChild(launchCard);
     }
 
+    var devCard = el("section", "card");
+    devCard.id = "devAccessCard";
+    devCard.hidden = true;
+    devCard.appendChild(el("h2", null, "Developer access"));
+    devCard.appendChild(el("p", null, "Lets a paired computer run code in YouTube on the TV, with your signed-in account. You have to accept it on the TV. Turns off after 2 hours or when AxoTube restarts."));
+    var devNote = el("p", "muted");
+    devNote.id = "devAccessNote";
+    devCard.appendChild(devNote);
+    var devActions = el("div", "card-actions");
+    var devBtn = button("Turn on", "btn", toggleDevAccess);
+    devBtn.id = "devAccessBtn";
+    devActions.appendChild(devBtn);
+    devCard.appendChild(devActions);
+    cards.appendChild(devCard);
+
     var diagCard = el("section", "card");
     diagCard.appendChild(el("h2", null, "Diagnostics"));
     var summary = el("p", null, "Loading...");
@@ -1666,6 +1728,7 @@
     else renderSection(section);
     // Tools panels are in the DOM now, so fill them from the last known state.
     renderLaunchUi();
+    renderDevAccessUi();
     renderDiagnosticsUi();
     renderSbSubmitUi();
   }

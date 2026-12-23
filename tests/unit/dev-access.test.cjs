@@ -1,0 +1,223 @@
+// Developer access: service/devAccess.js over real HTTP with a fake clock, and the TV
+// side (mods/features/devAccess.js) against that same server.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const ROOT = path.resolve(__dirname, "..", "..");
+const httpRouter = require("../../service/httpRouter.js");
+const { createDevAccess, isTvPage } = require("../../service/devAccess.js");
+
+const TOKEN = "a".repeat(64);
+const PROXY_PAGE = "http://127.0.0.1:8081";
+const HOURS_2 = 2 * 60 * 60 * 1000;
+
+async function server(t, options) {
+  const clock = { t: 0 };
+  const access = createDevAccess({ now: () => clock.t, ...options });
+  const app = httpRouter();
+  app.use(httpRouter.json({ limit: "1mb" }));
+  access.mount(app, () => TOKEN);
+  const listener = await new Promise((resolve) => {
+    const s = app.listen(0, "127.0.0.1", () => resolve(s));
+  });
+  t.after(() => {
+    access.turnOff("test ended");
+    listener.close();
+    listener.closeAllConnections();
+  });
+  const base = `http://127.0.0.1:${listener.address().port}`;
+  async function call(method, url, body, headers) {
+    const res = await fetch(base + url, {
+      method,
+      headers: { "Content-Type": "application/json", ...headers },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return { status: res.status, json: await res.json() };
+  }
+  return {
+    access,
+    clock,
+    base,
+    set: (body, origin) => call("POST", "/api/dev-access", body, origin ? { Origin: origin } : {}),
+    status: async () => (await call("GET", "/api/dev-access")).json,
+    run: (code, token = TOKEN) => call("POST", "/api/dev-access/run", { code }, token ? { "x-axotube-token": token } : {}),
+    call,
+  };
+}
+
+test("only the YouTube page on this TV counts as the TV page", () => {
+  const from = (remoteAddress, origin) => isTvPage({ socket: { remoteAddress }, headers: origin ? { origin } : {}, get(name) { return this.headers[name]; } });
+  assert.equal(from("127.0.0.1", "https://www.youtube.com"), true);
+  assert.equal(from("::ffff:127.0.0.1", "http://localhost:8081"), true);
+  assert.equal(from("127.0.0.1", PROXY_PAGE), true);
+  assert.equal(from("192.168.1.9", "https://www.youtube.com"), false, "another device can fake an Origin");
+  assert.equal(from("127.0.0.1", undefined), false);
+  assert.equal(from("127.0.0.1", "null"), false);
+  assert.equal(from("127.0.0.1", "https://evil.example"), false, "another site in the TV's browser");
+  assert.equal(from("127.0.0.1", "http://evil.example:8081"), false);
+  assert.equal(from("127.0.0.1", "http://127.0.0.1:9000"), false);
+  assert.equal(from("127.0.0.1", "https://www.youtube.com.evil.example"), false);
+});
+
+test("off by default; a request alone never turns it on", async (t) => {
+  const s = await server(t);
+  assert.deepEqual(await s.status(), { state: "off", remainingMs: 0 });
+  assert.equal((await s.run("1")).status, 403);
+  assert.equal((await s.set({ action: "request" })).json.state, "pending");
+  assert.equal((await s.run("1")).status, 403);
+  assert.equal((await s.set({ action: "on" })).status, 403, "a phone cannot accept for the TV");
+  assert.equal((await s.set({ action: "on" }, "https://evil.example")).status, 403);
+  assert.equal((await s.status()).state, "pending");
+});
+
+test("without an answer the request ends after a minute, and a late yes is refused", async (t) => {
+  const s = await server(t);
+  const { id } = (await s.set({ action: "request" })).json;
+  s.clock.t = 60 * 1000;
+  assert.equal((await s.status()).state, "off");
+  assert.equal((await s.set({ action: "on", id }, PROXY_PAGE)).status, 409);
+  await s.set({ action: "request" });
+  assert.equal((await s.set({ action: "on", id }, PROXY_PAGE)).status, 409, "the answer to an older question");
+  assert.equal((await s.status()).state, "pending");
+});
+
+test("accepted on the TV it runs for two hours, then turns off", async (t) => {
+  const s = await server(t);
+  const { id } = (await s.set({ action: "request" })).json;
+  assert.equal((await s.set({ action: "on", id }, PROXY_PAGE)).json.state, "on");
+  s.clock.t = HOURS_2 - 1;
+  assert.equal((await s.status()).state, "on");
+  s.clock.t = HOURS_2;
+  assert.equal((await s.status()).state, "off");
+  assert.equal((await s.run("1")).status, 403);
+});
+
+test("running code needs the token, also over loopback", async (t) => {
+  const s = await server(t);
+  await s.set({ action: "on" }, PROXY_PAGE);
+  assert.equal((await s.run("1", null)).status, 401);
+  assert.equal((await s.run("1", "b".repeat(64))).status, 401);
+  assert.equal((await s.run("  ")).status, 400);
+});
+
+test("the debugger path: answers, errors, one run at a time, size and time limits", async (t) => {
+  const s = await server(t, { runTimeoutMs: 150 });
+  let reply = null;
+  const seen = [];
+  s.access.setLauncher({
+    isAttached: () => true,
+    evaluate(code, timeoutMs, cb) {
+      seen.push(code);
+      if (reply) cb(reply);
+    },
+  });
+  await s.set({ action: "on" }, PROXY_PAGE);
+  assert.equal((await s.status()).viaPage, false);
+
+  reply = { ok: true, type: "object", json: '{"a":1}' };
+  assert.deepEqual((await s.run("x")).json, { ok: true, type: "object", value: { a: 1 } });
+  reply = { ok: false, error: "ReferenceError: x" };
+  assert.deepEqual((await s.run("x")).json, { ok: false, error: "ReferenceError: x" });
+  reply = { ok: true, type: "string", json: JSON.stringify("y".repeat(256 * 1024)) };
+  assert.match((await s.run("x")).json.error, /larger than 256 KB/);
+
+  reply = null;
+  const slow = s.run("slow");
+  while (!seen.includes("slow")) await new Promise((r) => setTimeout(r, 5));
+  assert.equal((await s.run("second")).status, 409);
+  assert.equal((await slow).status, 504);
+  assert.equal(seen.includes("second"), false);
+  const job = await s.call("GET", "/api/dev-access/job", undefined, { Origin: PROXY_PAGE });
+  assert.deepEqual(job.json, { active: true }, "the page never gets a debugger run");
+});
+
+test("turning it off ends a waiting run", async (t) => {
+  const s = await server(t);
+  await s.set({ action: "on" }, PROXY_PAGE);
+  const waiting = s.run("1");
+  await new Promise((r) => setTimeout(r, 50));
+  await s.set({ action: "off" });
+  assert.equal((await waiting).status, 403);
+});
+
+test("the log names neither the code nor the answer", async (t) => {
+  const s = await server(t);
+  s.access.setLauncher({ isAttached: () => true, evaluate: (c, ms, cb) => cb({ ok: true, type: "string", json: '"secret-answer"' }) });
+  await s.set({ action: "on" }, PROXY_PAGE);
+  const lines = [];
+  t.mock.method(console, "log", (...args) => lines.push(args.join(" ")));
+  await s.run("secretCode()");
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /run of 12 characters: ok/);
+  assert.doesNotMatch(lines[0], /secret/);
+});
+
+// The page module in a sandbox; its fetch carries the Origin a browser would send.
+function page(base) {
+  const src = fs
+    .readFileSync(path.join(ROOT, "mods", "features", "devAccess.js"), "utf8")
+    .replace(/^import .*$/gm, "")
+    .replace(/^export function /gm, "function ");
+  const modals = [];
+  const toasts = [];
+  const sandbox = vm.createContext({
+    getServiceUrl: () => base,
+    nativeJSONStringify: JSON.stringify,
+    fetchWithTimeout: (url, opts) => fetch(url, { ...opts, headers: { ...(opts && opts.headers), Origin: PROXY_PAGE } }),
+    hasNativeResolver: () => true,
+    scheduleTimeout: (fn, ms) => {
+      const timer = setTimeout(fn, Math.min(ms, 10));
+      return () => clearTimeout(timer);
+    },
+    t: (key) => key,
+    buttonItem: (title, icon, commands) => ({ title: title.title, commands }),
+    overlayPanelItemListRenderer: (items, selected) => ({ items, selected }),
+    showModal: (header, content) => modals.push({ header, ...content }),
+    showToast: (title, text) => toasts.push(text),
+  });
+  vm.runInContext(src + "\nthis.api = { handleDevAccessStatus, setDevAccess, showDevAccess };", sandbox);
+  return { api: sandbox.api, modals, toasts };
+}
+
+test("the TV asks once per request, with the safe answer selected, and accepting turns it on", async (t) => {
+  const s = await server(t);
+  const p = page(s.base);
+  t.after(() => p.api.handleDevAccessStatus(null, null));
+  const pending = (await s.set({ action: "request" })).json;
+  p.api.handleDevAccessStatus(s.base, pending);
+  p.api.handleDevAccessStatus(s.base, pending);
+  assert.equal(p.modals.length, 1);
+  assert.equal(p.modals[0].items[p.modals[0].selected].title, "devAccess.deny");
+  const allow = p.modals[0].items.find((item) => item.title === "devAccess.allow");
+  await p.api.setDevAccess(allow.commands[0].customAction.parameters);
+  assert.equal((await s.status()).state, "on");
+  assert.deepEqual(p.toasts, ["devAccess.on"]);
+});
+
+test("declining keeps it off, and an expired question says so", async (t) => {
+  const s = await server(t);
+  const p = page(s.base);
+  p.api.handleDevAccessStatus(s.base, (await s.set({ action: "request" })).json);
+  const [deny, allow] = p.modals[0].items.map((item) => item.commands[0].customAction.parameters);
+  await p.api.setDevAccess(deny);
+  assert.equal((await s.status()).state, "off");
+  await p.api.setDevAccess(allow);
+  assert.equal((await s.status()).state, "off");
+  assert.deepEqual(p.toasts, ["devAccess.off", "devAccess.ended"]);
+});
+
+test("the proxy path: the page runs the code and posts values, promises and errors back", async (t) => {
+  const s = await server(t);
+  const p = page(s.base);
+  t.after(() => p.api.handleDevAccessStatus(null, null));
+  await p.api.setDevAccess({ action: "on" });
+  assert.deepEqual((await s.run("var a = 20; a + 1")).json, { ok: true, type: "number", value: 21 });
+  assert.deepEqual((await s.run("Promise.resolve({ b: [1] })")).json, { ok: true, type: "object", value: { b: [1] } });
+  assert.deepEqual((await s.run("undefined")).json, { ok: true, type: "undefined", value: null });
+  assert.match((await s.run("missing.value")).json.error, /ReferenceError/);
+  assert.match((await s.run("'z'.repeat(300000)")).json.error, /larger than 256 KB/);
+  assert.match((await s.run("var c = {}; c.c = c; c")).json.error, /circular/i);
+});
