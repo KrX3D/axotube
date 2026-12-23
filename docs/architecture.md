@@ -195,7 +195,8 @@ All non-vendor `service/**/*.js` files are strictly **Node 4 ES5** (verified by
   Smart Hub preview cache), and `updates.js` (bundle & service self-updater status).
 - **`service/devAccess.js`** — Developer access: a paired computer runs JavaScript in
   the YouTube page and gets the answer back (`scripts/tv-eval.cjs`). Off by default,
-  in memory only, and off again after two hours and at every app start. The phone page
+  in memory only, and off again after two hours, after standby and at every start of
+  the standalone app (a TizenBrew module start is not noticed). The phone page
   can only ask; the TV page turns it on (loopback plus its `Origin`), and a run always
   needs the pairing token. Runs use the launcher's debugger session, or the page
   itself (`mods/features/devAccess.js`) when there is none.

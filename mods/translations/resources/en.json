@@ -440,7 +440,7 @@
   },
   "devAccess": {
     "requestTitle": "Allow developer access?",
-    "requestSubtitle": "A paired phone or computer wants to run code in YouTube on this TV, with your signed-in account. Without an answer it stays off.",
+    "requestSubtitle": "A paired phone or computer wants to run code in YouTube on this TV, with your signed-in account. The code can stay active until YouTube is closed. Without an answer it stays off.",
     "menuSubtitle": "Lets a paired computer run code in YouTube on this TV, with your signed-in account. Turns off after 2 hours or when AxoTube restarts.",
     "allow": "Allow for 2 hours",
     "deny": "Do not allow",

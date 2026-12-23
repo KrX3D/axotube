@@ -5,21 +5,26 @@
 //
 //   off     -> pending  a paired phone or computer asks (POST /api/dev-access)
 //   pending -> on       the viewer accepts on the TV within a minute
-//   on      -> off      after two hours, at every app start, or when turned off
+//   on      -> off      after two hours, at every start of the standalone app, when the
+//                       TV wakes from standby, or when turned off
 //
 // Only the page on the TV can turn it on. Running code always needs the pairing token,
-// even from the TV itself. The code runs through the debugger when the launcher holds a
+// even from the TV itself. Two limits of this: other apps on the TV are trusted, since
+// they can fake the page's Origin, and code that ran can stay active in the page (and
+// turn this on again) until YouTube is closed. The code runs through the debugger when the launcher holds a
 // session, and otherwise in the page, which fetches it from here.
 //
 // Strictly Node 4 ES5.
 
+var crypto = require("crypto");
 var auth = require("./routes/auth.js");
 
 var PENDING_MS = 60 * 1000;
+// After a question ended without a yes, so a client cannot ask over and over.
+var ASK_AGAIN_MS = 30 * 1000;
 var ON_MS = 2 * 60 * 60 * 1000;
 var RUN_TIMEOUT_MS = 30 * 1000;
 var MAX_ANSWER_CHARS = 256 * 1024;
-var PROXY_PORT = "8081";
 var RESULT_PATH = "/api/dev-access/result";
 
 // Not Date.now(): a TV sets its clock after boot, which would move the two hours.
@@ -31,24 +36,14 @@ function log(message) {
   console.log("[AxoTube:dev-access] " + message);
 }
 
-// The YouTube page on this TV. Any other web page open on the TV also arrives over
-// loopback, but it cannot fake its Origin.
-function isTvPage(req) {
-  if (!auth.isLoopback(req)) return false;
-  var origin = String((req.headers && req.headers.origin) || "");
-  if (origin === "https://www.youtube.com") return true;
-  var match = /^http:\/\/([^/:]+):(\d+)$/.exec(origin);
-  if (!match || match[2] !== PROXY_PORT) return false;
-  return match[1] === "127.0.0.1" || match[1] === "localhost" || auth.getLanAddresses().indexOf(match[1]) !== -1;
-}
-
 function createDevAccess(options) {
   var opts = options || {};
   var now = opts.now || uptimeMs;
   var runTimeoutMs = opts.runTimeoutMs || RUN_TIMEOUT_MS;
   var state = "off";
   var until = 0;
-  var requestId = 0;
+  var requestId = "";
+  var askAgainAt = 0;
   var launcher = null;
   var run = null;
   var nextRunId = 1;
@@ -71,6 +66,7 @@ function createDevAccess(options) {
   function turnOff(why) {
     if (state === "off") return;
     log((state === "pending" ? "request ended: " : "off: ") + why);
+    if (state === "pending") askAgainAt = now() + ASK_AGAIN_MS;
     state = "off";
     until = 0;
     finishRun(403, { ok: false, error: "Developer access was turned off" });
@@ -90,11 +86,14 @@ function createDevAccess(options) {
 
   function request() {
     expire();
-    if (state !== "off") return;
+    if (state !== "off") return true;
+    if (now() < askAgainAt) return false;
     state = "pending";
-    requestId += 1;
+    // Random, not counted: a question left open over a service restart must not fit a new request.
+    requestId = crypto.randomBytes(8).toString("hex");
     until = now() + PENDING_MS;
     log("requested; waiting for the TV");
+    return true;
   }
 
   // id is the request the viewer answered. The TV menu turns it on without one.
@@ -126,9 +125,14 @@ function createDevAccess(options) {
 
   function start(code, respond) {
     expire();
-    if (state !== "on") return respond(403, { ok: false, error: "Developer access is off" });
-    if (typeof code !== "string" || !code.trim()) return respond(400, { ok: false, error: "code is missing" });
-    if (run) return respond(409, { ok: false, error: "Another run is still active" });
+    var refused = null;
+    if (state !== "on") refused = [403, "Developer access is off"];
+    else if (typeof code !== "string" || !code.trim()) refused = [400, "code is missing"];
+    else if (run) refused = [409, "Another run is still active"];
+    if (refused) {
+      respond(refused[0], { ok: false, error: refused[1] });
+      return null;
+    }
     var id = nextRunId++;
     var started = { id: id, code: code, respond: respond, startedAt: now(), taken: false, timer: null };
     run = started;
@@ -136,11 +140,12 @@ function createDevAccess(options) {
       finishRun(504, { ok: false, error: "No answer after " + runTimeoutMs / 1000 + " seconds" });
     }, runTimeoutMs);
     // Without a debugger session the page takes the code from takeJob().
-    if (viaPage()) return;
+    if (viaPage()) return started;
     started.taken = true;
     launcher.evaluate(code, runTimeoutMs, function (answer) {
       if (run === started) finishWithAnswer(answer);
     });
+    return started;
   }
 
   // Each job is handed out once, so a page reload never runs it again.
@@ -153,18 +158,25 @@ function createDevAccess(options) {
   }
 
   function mount(app, getAuthToken) {
+    function hasToken(req) {
+      var expected = getAuthToken();
+      return !!expected && auth.safeTokenEqual(auth.suppliedToken(req), expected);
+    }
+
     app.get("/api/dev-access", function (req, res) {
       res.json(status());
     });
 
     app.post("/api/dev-access", function (req, res) {
+      // Loopback alone is not enough: any website open on the TV has that.
+      if (!hasToken(req) && !auth.isTvPage(req)) return res.status(401).json({ ok: false, error: "Pairing required" });
       var body = req.body || {};
       if (body.action === "request") {
-        request();
+        if (!request()) return res.status(429).json({ ok: false, error: "Wait 30 seconds before you ask the TV again" });
       } else if (body.action === "off") {
         turnOff("turned off by hand");
       } else if (body.action === "on") {
-        if (!isTvPage(req)) return res.status(403).json({ ok: false, error: "Accept it on the TV" });
+        if (!auth.isTvPage(req)) return res.status(403).json({ ok: false, error: "Accept it on the TV" });
         if (!turnOn(body.id)) return res.status(409).json({ ok: false, error: "The request has ended" });
       } else {
         return res.status(400).json({ ok: false, error: "Unknown action" });
@@ -173,22 +185,23 @@ function createDevAccess(options) {
     });
 
     app.post("/api/dev-access/run", function (req, res) {
-      var expected = getAuthToken();
-      if (!expected || !auth.safeTokenEqual(auth.suppliedToken(req), expected)) {
-        return res.status(401).json({ ok: false, error: "Pairing required" });
-      }
-      start(req.body && req.body.code, function (code, body) {
+      if (!hasToken(req)) return res.status(401).json({ ok: false, error: "Pairing required" });
+      var started = start(req.body && req.body.code, function (code, body) {
         res.status(code).json(body);
+      });
+      // The client went away: let the next run start.
+      res.on("close", function () {
+        if (started && run === started) finishRun(499, { ok: false, error: "The client disconnected" });
       });
     });
 
     app.get("/api/dev-access/job", function (req, res) {
-      if (!isTvPage(req)) return res.status(403).json({ ok: false, error: "TV page only" });
+      if (!auth.isTvPage(req)) return res.status(403).json({ ok: false, error: "TV page only" });
       res.json(takeJob());
     });
 
     app.post(RESULT_PATH, function (req, res) {
-      if (!isTvPage(req)) return res.status(403).json({ ok: false, error: "TV page only" });
+      if (!auth.isTvPage(req)) return res.status(403).json({ ok: false, error: "TV page only" });
       var body = req.body || {};
       if (!run || run.id !== body.id) return res.status(409).json({ ok: false, error: "This run has ended" });
       finishWithAnswer(body);
@@ -210,9 +223,8 @@ function createDevAccess(options) {
 
 module.exports = {
   createDevAccess: createDevAccess,
-  isTvPage: isTvPage,
   // An answer is larger than the 64 KB other requests may have.
-  isResultRequest: function (req) { return req.path === RESULT_PATH && isTvPage(req); },
+  isResultRequest: function (req) { return req.path === RESULT_PATH && auth.isTvPage(req); },
   // The launcher (port 8081) and the control server (port 8090) share this one.
   shared: createDevAccess()
 };

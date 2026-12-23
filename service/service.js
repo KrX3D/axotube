@@ -571,7 +571,11 @@ function startBackgroundWatchers() {
       var now = Date.now();
       var gap = now - lastWakeTick;
       lastWakeTick = now;
-      if (gap > WAKE_GAP_MS) restartCastDiscovery("wake");
+      if (gap > WAKE_GAP_MS) {
+        // Standby stops the two-hour clock of developer access.
+        devAccess.shared.turnOff("the TV was in standby");
+        restartCastDiscovery("wake");
+      }
     }, WAKE_TICK_MS);
     if (wakeTimer && typeof wakeTimer.unref === "function") wakeTimer.unref();
   }

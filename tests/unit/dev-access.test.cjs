@@ -8,7 +8,9 @@ const vm = require("node:vm");
 
 const ROOT = path.resolve(__dirname, "..", "..");
 const httpRouter = require("../../service/httpRouter.js");
-const { createDevAccess, isTvPage } = require("../../service/devAccess.js");
+const auth = require("../../service/routes/auth.js");
+const { createDevAccess } = require("../../service/devAccess.js");
+const { isTvPage } = auth;
 
 const TOKEN = "a".repeat(64);
 const PROXY_PAGE = "http://127.0.0.1:8081";
@@ -41,7 +43,7 @@ async function server(t, options) {
     access,
     clock,
     base,
-    set: (body, origin) => call("POST", "/api/dev-access", body, origin ? { Origin: origin } : {}),
+    set: (body, origin) => call("POST", "/api/dev-access", body, origin ? { Origin: origin } : { "x-axotube-token": TOKEN }),
     status: async () => (await call("GET", "/api/dev-access")).json,
     run: (code, token = TOKEN) => call("POST", "/api/dev-access/run", { code }, token ? { "x-axotube-token": token } : {}),
     call,
@@ -69,7 +71,7 @@ test("off by default; a request alone never turns it on", async (t) => {
   assert.equal((await s.set({ action: "request" })).json.state, "pending");
   assert.equal((await s.run("1")).status, 403);
   assert.equal((await s.set({ action: "on" })).status, 403, "a phone cannot accept for the TV");
-  assert.equal((await s.set({ action: "on" }, "https://evil.example")).status, 403);
+  assert.equal((await s.set({ action: "on" }, "https://evil.example")).status, 401);
   assert.equal((await s.status()).state, "pending");
 });
 
@@ -79,7 +81,9 @@ test("without an answer the request ends after a minute, and a late yes is refus
   s.clock.t = 60 * 1000;
   assert.equal((await s.status()).state, "off");
   assert.equal((await s.set({ action: "on", id }, PROXY_PAGE)).status, 409);
-  await s.set({ action: "request" });
+  assert.equal((await s.set({ action: "request" })).status, 429, "asking again at once");
+  s.clock.t += 30 * 1000;
+  assert.equal((await s.set({ action: "request" })).status, 200);
   assert.equal((await s.set({ action: "on", id }, PROXY_PAGE)).status, 409, "the answer to an older question");
   assert.equal((await s.status()).state, "pending");
 });
@@ -153,6 +157,56 @@ test("the log names neither the code nor the answer", async (t) => {
   assert.equal(lines.length, 1);
   assert.match(lines[0], /run of 12 characters: ok/);
   assert.doesNotMatch(lines[0], /secret/);
+});
+
+test("a question left open over a service restart does not fit a new request", async (t) => {
+  const before = await server(t);
+  const after = await server(t);
+  const { id } = (await before.set({ action: "request" })).json;
+  await after.set({ action: "request" });
+  assert.equal((await after.set({ action: "on", id }, PROXY_PAGE)).status, 409);
+  assert.equal((await after.status()).state, "pending");
+});
+
+test("another website on the TV can neither ask nor read the pairing code", async (t) => {
+  const s = await server(t);
+  assert.equal((await s.set({ action: "request" }, "https://evil.example")).status, 401);
+  assert.equal((await s.call("POST", "/api/dev-access", { action: "request" })).status, 401);
+  const app = httpRouter();
+  auth.mountAuthRoutes(app, { getAuthToken: () => TOKEN });
+  const listener = await new Promise((resolve) => {
+    const l = app.listen(0, "127.0.0.1", () => resolve(l));
+  });
+  t.after(() => {
+    listener.close();
+    listener.closeAllConnections();
+  });
+  const code = async (headers) => (await fetch(`http://127.0.0.1:${listener.address().port}/api/pairing-code`, { headers })).status;
+  assert.equal(await code({ Origin: "https://evil.example" }), 403);
+  assert.equal(await code({ Origin: PROXY_PAGE }), 200);
+  assert.equal(await code({ Origin: "https://www.youtube.com" }), 200);
+  assert.equal(await code({}), 200, "local tools");
+});
+
+test("a client that disconnects frees the slot", async (t) => {
+  const s = await server(t);
+  await s.set({ action: "on" }, PROXY_PAGE);
+  const gone = new AbortController();
+  const first = fetch(`${s.base}/api/dev-access/run`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-axotube-token": TOKEN },
+    body: '{"code":"1"}',
+    signal: gone.signal,
+  }).catch(() => {});
+  await new Promise((r) => setTimeout(r, 50));
+  gone.abort();
+  await first;
+  await new Promise((r) => setTimeout(r, 50));
+  const second = s.run("2");
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal((await s.call("GET", "/api/dev-access/job", undefined, { Origin: PROXY_PAGE })).json.code, "2");
+  await s.set({ action: "off" });
+  await second;
 });
 
 // The page module in a sandbox; its fetch carries the Origin a browser would send.

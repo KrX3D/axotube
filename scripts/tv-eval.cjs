@@ -32,6 +32,7 @@ function readTokens() {
 function saveToken(tv, token) {
   fs.mkdirSync(path.dirname(TOKEN_FILE), { recursive: true, mode: 0o700 });
   fs.writeFileSync(TOKEN_FILE, JSON.stringify({ ...readTokens(), [tv]: token }, null, 2) + "\n", { mode: 0o600 });
+  fs.chmodSync(TOKEN_FILE, 0o600); // mode only counts for a new file
 }
 
 function call(tv, port, method, urlPath, body, token) {
