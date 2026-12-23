@@ -56,6 +56,7 @@ let idlePolls = 0;
 let circuitOpen = false;
 let onlineListener = null;
 let userActivityListener = null;
+let pollNowListener = null;
 
 function serviceBaseUrl() {
   const url = getServiceUrl();
@@ -622,6 +623,12 @@ export function initWebConfig() {
     userActivityListener = () => {
       if (idlePolls > 0) noteCompanionActivity();
     };
+    // Sent by the service through the debugger (service/devAccess.js).
+    pollNowListener = () => {
+      if (typeof webConfigPollTimer === "function") webConfigPollTimer();
+      pollOnce();
+    };
+    window.addEventListener("axotube-poll-now", pollNowListener);
     window.addEventListener("online", onlineListener);
     window.addEventListener("keydown", userActivityListener, true);
   }
@@ -651,6 +658,10 @@ export function destroyWebConfig() {
     webConfigListener = null;
   }
   if (typeof window !== "undefined" && typeof window.removeEventListener === "function") {
+    if (pollNowListener) {
+      window.removeEventListener("axotube-poll-now", pollNowListener);
+      pollNowListener = null;
+    }
     if (onlineListener) {
       window.removeEventListener("online", onlineListener);
       onlineListener = null;

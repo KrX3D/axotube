@@ -548,7 +548,25 @@ function renderSearch() {
     wrap.appendChild(body);
     main.appendChild(wrap);
   });
+  if (renderToolHits()) found += 1;
   if (!found) main.appendChild(el("div", "empty", "No settings match \"" + search.value.trim() + "\". Try another word."));
+}
+
+// The cards under Tools are not settings, so the search looks at their title and text.
+function renderToolHits() {
+  var tools = toolsSection();
+  var cards = tools.querySelectorAll(".card");
+  var hits = 0;
+  for (var i = 0; i < cards.length; i++) {
+    var text = "";
+    var parts = cards[i].querySelectorAll("h2, p");
+    for (var j = 0; j < parts.length; j++) text += parts[j].textContent + " ";
+    var available = cards[i].id !== "devAccessCard" || devAccess.state;
+    if (available && text.toLowerCase().indexOf(query) !== -1) hits += 1;
+    else cards[i].parentNode.removeChild(cards[i]);
+  }
+  if (hits) main.appendChild(tools);
+  return hits > 0;
 }
 
 function renderOverview() {
@@ -652,6 +670,11 @@ function toolsSection() {
   devCard.hidden = true;
   devCard.appendChild(el("h2", null, "Developer access"));
   devCard.appendChild(el("p", null, "Lets a paired computer run code in YouTube on the TV, with your signed-in account. You have to accept it on the TV. Turns off after 2 hours or when AxoTube restarts."));
+  var devCode = el("p", null, "Pairing code for the computer: ");
+  var devCodeValue = el("strong", null, "-");
+  devCodeValue.id = "devAccessCode";
+  devCode.appendChild(devCodeValue);
+  devCard.appendChild(devCode);
   var devNote = el("p", "muted");
   devNote.id = "devAccessNote";
   devCard.appendChild(devNote);

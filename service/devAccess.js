@@ -25,6 +25,8 @@ var ASK_AGAIN_MS = 30 * 1000;
 var ON_MS = 2 * 60 * 60 * 1000;
 var RUN_TIMEOUT_MS = 30 * 1000;
 var MAX_ANSWER_CHARS = 256 * 1024;
+// The page listens for this event (mods/features/webConfig.js).
+var POLL_NOW = "window.dispatchEvent(new Event('axotube-poll-now'))";
 var RESULT_PATH = "/api/dev-access/result";
 
 // Not Date.now(): a TV sets its clock after boot, which would move the two hours.
@@ -93,6 +95,8 @@ function createDevAccess(options) {
     requestId = crypto.randomBytes(8).toString("hex");
     until = now() + PENDING_MS;
     log("requested; waiting for the TV");
+    // The page asks for news every 5 to 15 seconds. With the debugger, tell it now.
+    if (!viaPage()) launcher.evaluate(POLL_NOW, runTimeoutMs, function () {});
     return true;
   }
 
@@ -157,14 +161,17 @@ function createDevAccess(options) {
     return { active: true, id: run.id, code: run.code };
   }
 
-  function mount(app, getAuthToken) {
+  function mount(app, getAuthToken, pairingCode) {
     function hasToken(req) {
       var expected = getAuthToken();
       return !!expected && auth.safeTokenEqual(auth.suppliedToken(req), expected);
     }
 
     app.get("/api/dev-access", function (req, res) {
-      res.json(status());
+      var answer = status();
+      // For the phone page, so another computer can be paired without going to the TV.
+      if (hasToken(req)) answer.pairingCode = pairingCode;
+      res.json(answer);
     });
 
     app.post("/api/dev-access", function (req, res) {

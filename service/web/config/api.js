@@ -265,6 +265,7 @@ function showDevAccess(data) {
   var before = devAccess.state;
   devAccess.state = data.state || "";
   devAccess.remainingMs = data.remainingMs || 0;
+  if (data.pairingCode) devAccess.code = data.pairingCode;
   if (before !== devAccess.state) {
     devAccess.note = before === "pending" && devAccess.state === "off" ? "Not accepted on the TV." : "";
   }
@@ -295,9 +296,10 @@ function renderDevAccessUi() {
   if (!card) return;
   card.hidden = !devAccess.state;
   var text = devAccess.note || "Off.";
-  if (devAccess.state === "pending") text = "Accept it on the TV now. The question can take 15 seconds to appear.";
+  if (devAccess.state === "pending") text = "Accept it on the TV now. The question can take up to 15 seconds to appear.";
   if (devAccess.state === "on") text = "On. " + Math.ceil(devAccess.remainingMs / 60000) + " minutes left.";
   $("devAccessNote").textContent = text;
+  $("devAccessCode").textContent = devAccess.code || "-";
   $("devAccessBtn").textContent = devAccess.state === "pending" ? "Cancel" : (devAccess.state === "on" ? "Turn off" : "Turn on");
 }
 

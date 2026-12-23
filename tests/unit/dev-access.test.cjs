@@ -21,7 +21,7 @@ async function server(t, options) {
   const access = createDevAccess({ now: () => clock.t, ...options });
   const app = httpRouter();
   app.use(httpRouter.json({ limit: "1mb" }));
-  access.mount(app, () => TOKEN);
+  access.mount(app, () => TOKEN, "123456");
   const listener = await new Promise((resolve) => {
     const s = app.listen(0, "127.0.0.1", () => resolve(s));
   });
@@ -229,7 +229,7 @@ function page(base) {
     t: (key) => key,
     buttonItem: (title, icon, commands) => ({ title: title.title, commands }),
     overlayPanelItemListRenderer: (items, selected) => ({ items, selected }),
-    showModal: (header, content) => modals.push({ header, ...content }),
+    showModal: (header, content, id) => modals.push({ header, id, ...content }),
     showToast: (title, text) => toasts.push(text),
   });
   vm.runInContext(src + "\nthis.api = { handleDevAccessStatus, setDevAccess, showDevAccess };", sandbox);
@@ -249,6 +249,36 @@ test("the TV asks once per request, with the safe answer selected, and accepting
   await p.api.setDevAccess(allow.commands[0].customAction.parameters);
   assert.equal((await s.status()).state, "on");
   assert.deepEqual(p.toasts, ["devAccess.on"]);
+});
+
+test("a second question gets its own window, not the id of one left open", async (t) => {
+  const s = await server(t);
+  const p = page(s.base);
+  p.api.handleDevAccessStatus(s.base, (await s.set({ action: "request" })).json);
+  s.clock.t = 2 * 60 * 1000;
+  await s.status();
+  s.clock.t += 30 * 1000;
+  p.api.handleDevAccessStatus(s.base, (await s.set({ action: "request" })).json);
+  assert.equal(p.modals.length, 2);
+  assert.notEqual(p.modals[0].id, p.modals[1].id);
+});
+
+test("with the debugger the page is told about a request at once", async (t) => {
+  const s = await server(t);
+  const seen = [];
+  s.access.setLauncher({ isAttached: () => true, evaluate: (code) => seen.push(code) });
+  await s.set({ action: "request" });
+  await s.set({ action: "request" });
+  assert.equal(seen.length, 1);
+  const name = /new Event\('([^']+)'\)/.exec(seen[0])[1];
+  const webConfig = fs.readFileSync(path.join(ROOT, "mods", "features", "webConfig.js"), "utf8");
+  assert.ok(webConfig.includes(`window.addEventListener("${name}"`), "the page listens for the same event");
+});
+
+test("the pairing code is only in the answer for a paired client", async (t) => {
+  const s = await server(t);
+  assert.equal((await s.status()).pairingCode, undefined);
+  assert.equal((await s.call("GET", "/api/dev-access", undefined, { "x-axotube-token": TOKEN })).json.pairingCode, "123456");
 });
 
 test("declining keeps it off, and an expired question says so", async (t) => {
