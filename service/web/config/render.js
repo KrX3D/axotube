@@ -669,7 +669,7 @@ function toolsSection() {
   devCard.id = "devAccessCard";
   devCard.hidden = true;
   devCard.appendChild(el("h2", null, "Developer access"));
-  devCard.appendChild(el("p", null, "Lets a paired computer run code in YouTube on the TV, with your signed-in account. You have to accept it on the TV. Turns off after 2 hours or when AxoTube restarts."));
+  devCard.appendChild(el("p", null, "Lets a paired computer run code in YouTube on the TV, with your signed-in account. You have to accept it on the TV; the question can take up to 15 seconds to appear there. Turns off after 2 hours or when AxoTube restarts."));
   var devCode = el("p", null, "Pairing code for the computer: ");
   var devCodeValue = el("strong", null, "-");
   devCodeValue.id = "devAccessCode";

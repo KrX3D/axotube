@@ -502,7 +502,7 @@
     if (!card) return;
     card.hidden = !devAccess.state;
     var text = devAccess.note || "Off.";
-    if (devAccess.state === "pending") text = "Accept it on the TV now. The question can take up to 15 seconds to appear.";
+    if (devAccess.state === "pending") text = "Waiting for the TV. Accept the question there; it can take up to 15 seconds to appear.";
     if (devAccess.state === "on") text = "On. " + Math.ceil(devAccess.remainingMs / 60000) + " minutes left.";
     $("devAccessNote").textContent = text;
     $("devAccessCode").textContent = devAccess.code || "-";
@@ -1589,7 +1589,7 @@
     devCard.id = "devAccessCard";
     devCard.hidden = true;
     devCard.appendChild(el("h2", null, "Developer access"));
-    devCard.appendChild(el("p", null, "Lets a paired computer run code in YouTube on the TV, with your signed-in account. You have to accept it on the TV. Turns off after 2 hours or when AxoTube restarts."));
+    devCard.appendChild(el("p", null, "Lets a paired computer run code in YouTube on the TV, with your signed-in account. You have to accept it on the TV; the question can take up to 15 seconds to appear there. Turns off after 2 hours or when AxoTube restarts."));
     var devCode = el("p", null, "Pairing code for the computer: ");
     var devCodeValue = el("strong", null, "-");
     devCodeValue.id = "devAccessCode";

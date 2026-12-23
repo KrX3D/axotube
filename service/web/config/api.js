@@ -296,7 +296,7 @@ function renderDevAccessUi() {
   if (!card) return;
   card.hidden = !devAccess.state;
   var text = devAccess.note || "Off.";
-  if (devAccess.state === "pending") text = "Accept it on the TV now. The question can take up to 15 seconds to appear.";
+  if (devAccess.state === "pending") text = "Waiting for the TV. Accept the question there; it can take up to 15 seconds to appear.";
   if (devAccess.state === "on") text = "On. " + Math.ceil(devAccess.remainingMs / 60000) + " minutes left.";
   $("devAccessNote").textContent = text;
   $("devAccessCode").textContent = devAccess.code || "-";
