@@ -344,6 +344,7 @@ function createLauncher(deps) {
   function launchDebug() {
     state = "launching";
     publish();
+    log("the app is closed; asking the TV for a debug launch");
     var appId = deps.appId();
     var sdbStarted = deps.now();
     deps.debugLaunch(appId, function (err, port, meta) {
@@ -356,6 +357,7 @@ function createLauncher(deps) {
         return fail("debug launch: " + err.message, err);
       }
       telemetry.debugPort = port;
+      log("debug port " + port + " after " + telemetry.sdbLatencyMs + " ms; connecting");
       state = "attaching";
       publish();
       attachUntil(port, deps.now() + ATTACH_DEADLINE_MS, 0);
@@ -665,6 +667,8 @@ function createLauncher(deps) {
           fail(developerModeMessage(err, info), err, info);
           return respond({ action: "proxy", mode: "debugger", state: state, reason: reason });
         }
+        // One line per step: when a launch gets stuck, the last line tells where.
+        log("developer mode is on; closing the app to start it under the debugger");
         deviceIp = info.ip || null;
         developerIp = info.developerIP || null;
         state = "exiting";
