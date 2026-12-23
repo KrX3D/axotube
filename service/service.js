@@ -407,7 +407,7 @@ diagnosticsRoutes.mountControlDiagnosticsRoutes(app, { diagnostics: diagnostics,
 configRoutes.mountConfigRoutes(app, configStore);
 previewRoutes.mountPreviewRoutes(app, previewStore, auth.requireApiAuth);
 qrRoutes.mountQrRoutes(app);
-devAccess.shared.mount(app, configStore.getAuthToken);
+devAccess.shared.mount(app, configStore.getAuthToken, auth.pairingCode);
 
 var MAX_COMMAND_QUEUE = 50;
 var commandQueue = [];

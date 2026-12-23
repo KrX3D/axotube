@@ -45,7 +45,9 @@ function askViewer(id) {
       ],
       0,
     ),
-    "axo-dev-access",
+    // An own id per question: YouTube keeps a window with a known id where it is, so a
+    // question left open under the settings would hide the next one.
+    `axo-dev-access-${id}`,
   );
 }
 
@@ -69,7 +71,7 @@ export function showDevAccess() {
             : [choice(t("devAccess.keepOff"), "CLOSE"), choice(t("devAccess.allow"), "CHECK_BOX", { action: "on" })],
           0,
         ),
-        "axo-dev-access",
+        `axo-dev-access-menu-${Date.now()}`,
       );
     })
     .catch(() => showToast(t("app.name"), t("devAccess.unavailable")));
