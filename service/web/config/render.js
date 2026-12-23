@@ -647,6 +647,21 @@ function toolsSection() {
     cards.appendChild(launchCard);
   }
 
+  var devCard = el("section", "card");
+  devCard.id = "devAccessCard";
+  devCard.hidden = true;
+  devCard.appendChild(el("h2", null, "Developer access"));
+  devCard.appendChild(el("p", null, "Lets a paired computer run code in YouTube on the TV, with your signed-in account. You have to accept it on the TV. Turns off after 2 hours or when AxoTube restarts."));
+  var devNote = el("p", "muted");
+  devNote.id = "devAccessNote";
+  devCard.appendChild(devNote);
+  var devActions = el("div", "card-actions");
+  var devBtn = button("Turn on", "btn", toggleDevAccess);
+  devBtn.id = "devAccessBtn";
+  devActions.appendChild(devBtn);
+  devCard.appendChild(devActions);
+  cards.appendChild(devCard);
+
   var diagCard = el("section", "card");
   diagCard.appendChild(el("h2", null, "Diagnostics"));
   var summary = el("p", null, "Loading...");
@@ -795,6 +810,7 @@ function renderMain() {
   else renderSection(section);
   // Tools panels are in the DOM now, so fill them from the last known state.
   renderLaunchUi();
+  renderDevAccessUi();
   renderDiagnosticsUi();
   renderSbSubmitUi();
 }
