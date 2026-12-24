@@ -4,6 +4,11 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+### Keep Watched Videos Visible for Chosen Playlists and Channels
+- **Exceptions to hide and dim (`hideWatchedExemptions.js`):** Chosen playlists, channel pages and channels keep their watched videos. Switch them with a long press on a video, or under **Settings > Home & Browsing > Watched Videos > Exceptions**, which lists and removes them and can add the page that is open. New settings `hideWatchedExemptPlaylists`, `hideWatchedExemptChannelPages` and `hideWatchedExemptChannelNames`, all empty by default.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes

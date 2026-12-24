@@ -22,6 +22,7 @@ import {
   jumpNextChapter,
   jumpPrevChapter,
 } from "./chunks/watchLazy.js";
+import { setWatchedException } from "./features/hideWatchedExemptions.js";
 import { refreshFeedAction } from "./platforms/shared/remoteShortcuts.js";
 import { clearSafeMode } from "./ui/bootLoader.js";
 import modernUI, { handleSettingsAction } from "./chunks/settingsLazy.js";
@@ -713,6 +714,9 @@ function customAction(action, parameters) {
       break;
     case "AXO_EXIT_SAFE_MODE":
       clearSafeMode({ reload: true });
+      break;
+    case "AXO_WATCHED_EXCEPTION":
+      setWatchedException(parameters);
       break;
     case "AXO_VIDEO_DETAILS":
       showVideoDetailsModal(parameters);

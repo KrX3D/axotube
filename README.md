@@ -46,7 +46,7 @@ Features built into AxoTube that you won't find in any other YouTube TV client:
 - **Live streams & smart pause** — Live-edge indicator with one-click jump back to live, compact live chat, options to hide SuperChats or polls, auto-pause on switch, auto-resume on menu close, and Picture-in-Picture / Previous & Next buttons.
 
 ### Browsing & Discovery
-- **Continue Watching & Watched Videos** — Dedicated Continue Watching shelf on Home, plus leave, dim, or hide watched videos past your chosen percentage—with an optional separate **Watched / Rewatch** row.
+- **Continue Watching & Watched Videos** — Dedicated Continue Watching shelf on Home, plus leave, dim, or hide watched videos past your chosen percentage—with an optional separate **Watched / Rewatch** row. Chosen playlists and channels can keep their watched videos.
 - **Snappier browsing** — Fidelity Mode with focus dwell prefetch and thumbnail-over-spinner cover, sharper thumbnails, customizable hover previews (toggle, length, quality, and preview sound), and long-press menu to queue videos up next.
 - **Tidy navigation & search** — Sort Subscriptions A–Z, hide sidebar sections or channels, pick a startup page, refresh Home with one press, and type faster with the optional QWERTY on-screen keyboard or a hardware keyboard.
 

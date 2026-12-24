@@ -211,9 +211,23 @@ All non-vendor `service/**/*.js` files are strictly **Node 4 ES5** (verified by
   `service/diagnostics.js`. See [docs/sdb-injection.md](sdb-injection.md) for the
   full protocol and state-machine details.
 
+## Watched Video Exceptions
+
+`mods/features/hideWatchedExemptions.js` decides which watched videos `hideWatchedVideos.js`
+leaves alone, in both hide and dim mode. It lives in the main bundle and reaches the
+`browse-feeds` and `settings` chunks through the runtime bridge.
+
+- Playlists and channel pages are matched by the id in the page's hash, and only on that page.
+  Entries are stored as `<id> | <title>`.
+- Channels are matched by the name on the tile, on every page. Tiles on a channel's own page
+  usually show no name, so that page has its own exception.
+- A page whose videos are all hidden has nothing to long-press, so the settings list offers
+  the open page as well.
+- With empty lists nothing is compared.
+
 ## Settings Manifest, Config Policy & Host Protocol
 
-- `settings/*.json` (assembled into `settings-manifest.json` by `scripts/assemble-settings.cjs`) is the single source of truth for all **213 settings**
+- `settings/*.json` (assembled into `settings-manifest.json` by `scripts/assemble-settings.cjs`) is the single source of truth for all **216 settings**
   (defaults, types, enums, ranges, UI sections/groups, capability gates, and
   migrations). `scripts/build-web-pages.cjs` generates `config-schema.json`
   and `service/web/config-ui.json` from it, and `scripts/build-web-pages.cjs`
@@ -249,7 +263,7 @@ The control server treats config revisions as compare-and-swap tokens:
 
 | Store | Key / File | Purpose |
 | --- | --- | --- |
-| `localStorage` | `axotube:config:v2` | Revisioned user settings envelope (213 settings, migrated by `shared/configPolicy.js`). |
+| `localStorage` | `axotube:config:v2` | Revisioned user settings envelope (216 settings, migrated by `shared/configPolicy.js`). |
 | `localStorage` / `sessionStorage` | `axotube:boot:watchdog` | Consecutive boot-failure counter used by `mods/ui/bootLoader.js` to trigger Crash-Loop Safe Mode. |
 | `localStorage` | `yt-player-quality` | Pre-stream preferred resolution seed read by YouTube's player at boot (`preferredVideoQuality.js`). |
 | `localStorage` | `tt-problem-cdns-v1` | Persistent journal of failing `*.googlevideo.com` CDN hosts (`cdnResilience.js`). |

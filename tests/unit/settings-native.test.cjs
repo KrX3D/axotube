@@ -619,3 +619,27 @@ test("Reset all settings opens a 2-option confirmation submenu and SETTINGS_RESE
   assert.equal(last(h).id, "axo-settings", "refreshed back to root panel");
   assert.equal(last(h).update, true, "root updated in place");
 });
+
+test("the watched exceptions list adds the open page and removes an exception", () => {
+  const entries = (stored) => [
+    { kind: "playlist", key: "hideWatchedExemptPlaylists", value: "PL2", title: "PL2", stored: stored.includes("PL2") },
+    ...stored.filter((v) => v !== "PL2").map((v) => ({ kind: "playlist", key: "hideWatchedExemptPlaylists", value: v, title: v, stored: true })),
+  ];
+  const lists = { hideWatchedExemptPlaylists: ["PL1"] };
+  let h = null;
+  h = harness({ settingsMode: "advanced", watchedVideosMode: "hide", ...lists }, null, undefined, {
+    listWatchedExceptions: () => entries((h && h.config.hideWatchedExemptPlaylists) || []),
+  });
+  h.api.modernUI();
+  open(h, "settings.sections.browse.title");
+  open(h, "settings.browsing.hideWatched.title");
+  const rows = open(h, "settings.browsing.hideWatched.exceptions.title");
+  assert.deepEqual(Array.from(rows, (r) => r.title), ["settings.browsing.hideWatched.exceptions.add", "PL1"]);
+  for (const row of [rows[0], rows[1]]) {
+    const cmd = action(row);
+    h.api.handleSettingsAction(cmd.action, cmd.parameters);
+  }
+  assert.deepEqual(Array.from(h.config.hideWatchedExemptPlaylists), ["PL2"]);
+  assert.equal(last(h).update, true, "the list refreshed in place");
+  assert.deepEqual(Array.from(last(h).rows, (r) => r.title), ["PL2"]);
+});

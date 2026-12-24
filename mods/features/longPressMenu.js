@@ -11,6 +11,7 @@ import {
   getLockupThumbnails,
   getLockupMetadataLines,
 } from "../shared/lockupHelper.js";
+import { appendWatchedExceptionItems, noteWatchedExceptionTitle } from "./hideWatchedExemptions.js";
 import {
   longPressData,
   queueMenuItem,
@@ -784,6 +785,7 @@ function appendAxoActionsToMenu(existingItems, item) {
   ) {
     existingItems.push(audioModeMenuItem());
   }
+  if (typeof appendWatchedExceptionItems === "function") appendWatchedExceptionItems(existingItems, item);
   appendWave2Actions(existingItems);
 }
 
@@ -796,6 +798,7 @@ export function addLongPress(items) {
     try {
       var card = unwrapCard(item);
       if (!card) continue;
+      if (typeof noteWatchedExceptionTitle === "function") noteWatchedExceptionTitle(card.node);
 
       if (card.type === "lockupViewModel") {
         var lockup = card.node;
@@ -830,6 +833,7 @@ export function addLongPress(items) {
           lvData.showMenuCommand.menu &&
           lvData.showMenuCommand.menu.menuRenderer &&
           lvData.showMenuCommand.menu.menuRenderer.items;
+        if (typeof appendWatchedExceptionItems === "function") appendWatchedExceptionItems(lvBuiltItems, item);
         appendWave2Actions(lvBuiltItems);
         if (!lockup.rendererContext || typeof lockup.rendererContext !== "object") {
           lockup.rendererContext = {};
@@ -892,6 +896,7 @@ export function addLongPress(items) {
         data.showMenuCommand.menu &&
         data.showMenuCommand.menu.menuRenderer &&
         data.showMenuCommand.menu.menuRenderer.items;
+      if (typeof appendWatchedExceptionItems === "function") appendWatchedExceptionItems(builtItems, item);
       appendWave2Actions(builtItems);
       item.tileRenderer.onLongPressCommand = data;
     } catch (err) {
