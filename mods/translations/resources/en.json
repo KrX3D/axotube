@@ -419,7 +419,10 @@
     "sbUndoSkip": "Undo Last Skip",
     "sbUpvote": "Upvote Last Skip",
     "sbDownvote": "Downvote Last Skip",
-    "jumpToLiveEdge": "Jump to Live Edge"
+    "jumpToLiveEdge": "Jump to Live Edge",
+    "playlist": "Playlist",
+    "playPlaylist": "Play playlist",
+    "openPlaylist": "Open playlist"
   },
   "player": {
     "miniPlayer": "Mini Player",

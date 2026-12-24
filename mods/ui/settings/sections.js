@@ -309,7 +309,7 @@ export function buildSettingsTree() {
   // 5. Remote & Controls
   var remoteButtonItems = picks(["remoteKeyRed", "remoteKeyGreen", "remoteKeyYellow", "remoteKeyBlue", "remoteKeyInfo", "remoteKeyChannelUp", "remoteKeyChannelDown"]);
   var magicRemoteItems = picks(["webosWheelAction", "enableWebosPointerAutoHide"]);
-  var remoteSection = sec("settings.sections.remote", "SETTINGS_REMOTE", [].concat(picks(["enableOnePressMode", "enableLongPress", "enableLongPressFeedbackFallback", "enableLongPressPlayFromStart", "numberKeyMode", "enableQwertyKeyboard", "enableSystemKeyboard"]), [remoteButtonItems.some(Boolean) ? sec("settings.submenus.remoteButtons", "GAMEPAD", remoteButtonItems) : null, magicRemoteItems.some(Boolean) ? sec("settings.submenus.lgMagicRemote", "SETTINGS_REMOTE", magicRemoteItems) : null], renderSection("remote"), [resetSectionRow("remote")]));
+  var remoteSection = sec("settings.sections.remote", "SETTINGS_REMOTE", [].concat(picks(["enableOnePressMode", "enableLongPress", "enableLongPressPlaylists", "enableLongPressFeedbackFallback", "enableLongPressPlayFromStart", "numberKeyMode", "enableQwertyKeyboard", "enableSystemKeyboard"]), [remoteButtonItems.some(Boolean) ? sec("settings.submenus.remoteButtons", "GAMEPAD", remoteButtonItems) : null, magicRemoteItems.some(Boolean) ? sec("settings.submenus.lgMagicRemote", "SETTINGS_REMOTE", magicRemoteItems) : null], renderSection("remote"), [resetSectionRow("remote")]));
 
   // 6. Look & Comfort
   var themeColorsSub = sec("settings.submenus.themeColors", "LENS_BLUE", [pick("themePreset"), sec("settings.appearance.theme.background", "SCREEN_SWITCH", [pick("useCustomBackground")].concat(manifestEnum("themePreset").map(function (n) {

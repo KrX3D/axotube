@@ -127,6 +127,7 @@
     "enableKeylessOriginalTitles": false,
     "enableCaptionStylePersistence": true,
     "enableLongPress": true,
+    "enableLongPressPlaylists": false,
     "enableOnePressMode": false,
     "remoteKeyRed": "none",
     "remoteKeyGreen": "none",

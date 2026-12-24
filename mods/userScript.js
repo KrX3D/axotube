@@ -42,6 +42,8 @@ import {
   destroyWatchedVideosDimmerLazy as destroyWatchedVideosDimmer,
   initContinueWatchingShelfLazy as initContinueWatchingShelf,
   destroyContinueWatchingShelfLazy as destroyContinueWatchingShelf,
+  initPlaylistTileMenuLazy as initPlaylistTileMenu,
+  destroyPlaylistTileMenuLazy as destroyPlaylistTileMenu,
 } from "./chunks/browseFeedsLazy.js";
 import { scheduleIdlePrewarm } from "./core/chunkLoader.js";
 
@@ -329,6 +331,15 @@ registerFeature({
   stage: "boot",
   init: initPreviewTeardown,
   destroy: destroyPreviewTeardown,
+});
+registerFeature({
+  id: "playlistTileMenu",
+  stage: "boot",
+  enabledWhen: function (ctx) {
+    return !!ctx.configRead("enableLongPress") && !!ctx.configRead("enableLongPressPlaylists");
+  },
+  init: initPlaylistTileMenu,
+  destroy: destroyPlaylistTileMenu,
 });
 registerFeature({
   id: "exitLifecycle",

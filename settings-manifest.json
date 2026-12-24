@@ -2499,6 +2499,24 @@
         "options menu"
       ]
     },
+    "enableLongPressPlaylists": {
+      "type": "boolean",
+      "default": false,
+      "section": "remote",
+      "group": "Controls",
+      "order": 2.5,
+      "label": "Playlist long-press menu",
+      "description": "Hold OK on a playlist to play or open it. Needs the long-press menu.",
+      "control": "switch",
+      "dependsOn": [
+        "enableLongPress"
+      ],
+      "searchAliases": [
+        "hold",
+        "long press",
+        "playlist"
+      ]
+    },
     "enableOnePressMode": {
       "type": "boolean",
       "default": false,

@@ -703,6 +703,7 @@ test("E2E: Three-Dots without native speed injects Speed item, dispatches POPUP_
 
   // Load real resolveCommand.js patched onto a native resolver
   const dispatchedNative = [];
+  const playlistMenus = [];
   const nativeInstance = {
     resolveCommand(cmd) {
       dispatchedNative.push(cmd);
@@ -720,6 +721,7 @@ test("E2E: Three-Dots without native speed injects Speed item, dispatches POPUP_
     handleOverlayCommand: (cmd) => env.ctx.handleOverlayCommand(cmd),
     isPlayerBarPatched: () => env.cfg.enablePatchingVideoPlayer !== false,
     applyDeArrowPeek: () => {},
+    showPlaylistTileMenu: (menu) => { playlistMenus.push(menu); return menu.drawable; },
     showVideoDetailsModal: () => {},
     dismissVideoDetailsModal: () => {},
     VIDEO_DETAILS_MODAL_ID: "axotube_video_details_modal",
@@ -768,6 +770,17 @@ test("E2E: Three-Dots without native speed injects Speed item, dispatches POPUP_
     rcCtx,
     { filename: "resolveCommand.js" },
   );
+
+  // A playlist tile's menu is drawn by AxoTube; every other menu, and one that could
+  // not be drawn, goes to YouTube.
+  nativeInstance.resolveCommand({ showMenuCommand: { axoPlaylistMenu: true, drawable: true } });
+  assert.equal(playlistMenus.length, 1);
+  assert.equal(dispatchedNative.length, 0);
+  nativeInstance.resolveCommand({ showMenuCommand: { axoPlaylistMenu: true, drawable: false } });
+  nativeInstance.resolveCommand({ showMenuCommand: { contentId: "x" } });
+  assert.equal(playlistMenus.length, 2);
+  assert.equal(dispatchedNative.length, 2);
+  dispatchedNative.length = 0;
 
   // 1. User opens Three-Dots playback-settings (no native speed item!) while video is playing.
   // The floating player bar owns Speed when it is enabled, so disable it here to
