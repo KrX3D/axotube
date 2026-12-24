@@ -2275,6 +2275,46 @@
         "focus"
       ]
     },
+    "hiddenSpecialPlaylistShelves": {
+      "type": "array",
+      "default": [],
+      "section": "browse",
+      "group": "Playlists",
+      "order": 58,
+      "label": "Hidden playlist rows",
+      "description": "Choose which playlists are not shown as a row of videos.",
+      "control": "tags",
+      "options": {
+        "WL": "Watch Later",
+        "LL": "Liked Videos"
+      },
+      "searchAliases": [
+        "watch later",
+        "liked videos",
+        "playlists",
+        "library"
+      ]
+    },
+    "hiddenSpecialPlaylistTiles": {
+      "type": "array",
+      "default": [],
+      "section": "browse",
+      "group": "Playlists",
+      "order": 59,
+      "label": "Hidden playlist tiles",
+      "description": "Choose which playlists are not shown as a tile, for example on the Library and Playlists pages.",
+      "control": "tags",
+      "options": {
+        "WL": "Watch Later",
+        "LL": "Liked Videos"
+      },
+      "searchAliases": [
+        "watch later",
+        "liked videos",
+        "playlists",
+        "library"
+      ]
+    },
     "enableShowUserLanguage": {
       "type": "boolean",
       "default": true,

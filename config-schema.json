@@ -115,6 +115,8 @@
     "enableCreatorHearts": true,
     "disableEnlargingThumbnails": false,
     "enableShrinkingThumbnails": false,
+    "hiddenSpecialPlaylistShelves": [],
+    "hiddenSpecialPlaylistTiles": [],
     "enableShowUserLanguage": true,
     "enableShowOtherLanguages": false,
     "enableAutoSubtitles": true,

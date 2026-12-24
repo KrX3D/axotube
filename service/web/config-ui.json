@@ -1840,6 +1840,42 @@
         "focus"
       ]
     },
+    "hiddenSpecialPlaylistShelves": {
+      "label": "Hidden playlist rows",
+      "description": "Choose which playlists are not shown as a row of videos.",
+      "section": "browse",
+      "group": "Playlists",
+      "order": 58,
+      "control": "tags",
+      "options": {
+        "WL": "Watch Later",
+        "LL": "Liked Videos"
+      },
+      "searchAliases": [
+        "watch later",
+        "liked videos",
+        "playlists",
+        "library"
+      ]
+    },
+    "hiddenSpecialPlaylistTiles": {
+      "label": "Hidden playlist tiles",
+      "description": "Choose which playlists are not shown as a tile, for example on the Library and Playlists pages.",
+      "section": "browse",
+      "group": "Playlists",
+      "order": 59,
+      "control": "tags",
+      "options": {
+        "WL": "Watch Later",
+        "LL": "Liked Videos"
+      },
+      "searchAliases": [
+        "watch later",
+        "liked videos",
+        "playlists",
+        "library"
+      ]
+    },
     "enableShowUserLanguage": {
       "label": "Pin my language",
       "description": "Keep your account language at the top of the subtitle language menu.",

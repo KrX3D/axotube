@@ -4,6 +4,11 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+### Browsing
+- **Hide Watch Later & Liked Videos (`specialPlaylistHider.js`, `settings/browse.json`):** New **Hidden playlist rows** and **Hidden playlist tiles** settings (both empty by default) hide the Watch Later and/or Liked Videos playlists as a row of videos, as a playlist tile, or both. They are recognised by playlist id, so it works in every language.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes
