@@ -150,6 +150,7 @@ import {
   initPlaybackTweaksLazy,
   destroyPlaybackTweaksLazy,
 } from "./chunks/watchPlaybackLazy.js";
+import { initViewCountHider, destroyViewCountHider } from "./features/viewCountHider.js";
 import { initNavigationLog, destroyNavigationLog, initPlaybackLog, destroyPlaybackLog } from "./features/youtubeLog.js";
 import { debugLogsOn } from "./shared/debugLog.js";
 import { initPreferredVideoQuality, seedYtPlayerQuality } from "./features/preferredVideoQuality.js";
@@ -230,6 +231,7 @@ registerFeature({
   init: initPerformanceMode
 });
 registerFeature({ id: "adblock", stage: "boot", init: initAdblock });
+registerFeature({ id: "viewCountHider", stage: "boot", init: initViewCountHider, destroy: destroyViewCountHider });
 registerFeature({ id: "watchedVideosDimmer", stage: "boot", init: initWatchedVideosDimmer, destroy: destroyWatchedVideosDimmer });
 registerFeature({ id: "featureTweaks", stage: "boot", init: initFeatureTweaks });
 registerFeature({

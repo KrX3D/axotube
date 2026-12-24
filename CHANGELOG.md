@@ -4,6 +4,11 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+### New Settings
+- **Hide view counts (`viewCountHider.js`, `settings/browse.json`):** New switch under Home & Browsing, off by default. Removes the view count and the separator next to it from every tile, in every language. The viewer number on live streams and the count on the video's own page stay.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes
