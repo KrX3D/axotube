@@ -2463,6 +2463,49 @@
         "beginning"
       ]
     },
+    "longPressShowPlaylists": {
+      "label": "My playlists in the menu",
+      "description": "Add your own playlists to the long-press menu, so one press saves the video. Pick the playlists and their order on the TV.",
+      "section": "remote",
+      "group": "Controls",
+      "order": 37,
+      "control": "switch",
+      "dependencies": [
+        {
+          "key": "enableLongPress",
+          "value": true
+        }
+      ],
+      "searchAliases": [
+        "playlist",
+        "save to playlist",
+        "long press"
+      ]
+    },
+    "longPressPlaylistIds": {
+      "label": "Playlists in the long-press menu",
+      "description": "The playlists to show. Empty means all.",
+      "section": "remote",
+      "group": "Controls",
+      "order": 38,
+      "control": "hidden",
+      "hiddenReason": "Holds playlist ids. Picked on the TV, which knows the playlist names.",
+      "searchAliases": [
+        "playlist"
+      ]
+    },
+    "longPressPlaylistOrder": {
+      "label": "Playlist order in the long-press menu",
+      "description": "The order of the playlists. Empty means YouTube's order.",
+      "section": "remote",
+      "group": "Controls",
+      "order": 39,
+      "control": "hidden",
+      "hiddenReason": "Holds playlist ids. Sorted on the TV, which knows the playlist names.",
+      "searchAliases": [
+        "playlist"
+      ]
+    },
     "routeColor": {
       "label": "Background color",
       "description": "Main background color. Picking a theme preset updates this too.",

@@ -4,7 +4,7 @@ import { t } from "./translations/t.js";
 import { configWrite, configRead } from "./config.js";
 import { enablePip, cleanupPipStyles, handleOverlayCommand, restartCastReceiver, checkForUpdates, applyUpdate, showDevAccess, setDevAccess } from "./chunks/idleServicesLazy.js";
 import { isPlayerBarPatched } from "./chunks/browseUiLazy.js";
-import { applyDeArrowPeek, removeContinueWatchingEntry, clearContinueWatching } from "./chunks/browseFeedsLazy.js";
+import { applyDeArrowPeek, applyOwnPlaylistEntries, addToOwnPlaylist, removeContinueWatchingEntry, clearContinueWatching } from "./chunks/browseFeedsLazy.js";
 import { showVideoDetailsModal, dismissVideoDetailsModal, VIDEO_DETAILS_MODAL_ID, openShareQrModal, dismissShareQrModal } from "./chunks/modalsLazy.js";
 import { toggleAudioMode, cycleSleepTimer, getSleepTimerLabel } from "./chunks/audioModeLazy.js";
 import {
@@ -264,6 +264,7 @@ function patchNativeResolverInstance(instance) {
       return false;
     }
     applyDeArrowPeek(cmd);
+    applyOwnPlaylistEntries(cmd);
     handleOverlayCommand(cmd);
     if (
       cmd?.signalAction?.signal === "POPUP_BACK" ||
@@ -656,6 +657,9 @@ function customAction(action, parameters) {
       } else {
         showToast(t("app.name"), t("toasts.queueAddFailed"));
       }
+      break;
+    case "AXO_ADD_TO_PLAYLIST":
+      addToOwnPlaylist(parameters);
       break;
     case "CLEAR_QUEUE":
       const queue = getQueuedVideos();

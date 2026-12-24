@@ -4,6 +4,11 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+### Remote & Controls
+- **Your Playlists in the Long-Press Menu (`ownPlaylists.js`, `settings/remote.json`):** New option **My playlists in the menu** (off by default) under **Remote & Controls > Playlists in the long-press menu**. The long-press menu then has one **Save to ...** entry per playlist. Pick the playlists and their order on the TV; none picked means all, and the menu shows at most 15. The playlist the video is already in is left out.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes

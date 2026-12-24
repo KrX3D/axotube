@@ -213,7 +213,7 @@ All non-vendor `service/**/*.js` files are strictly **Node 4 ES5** (verified by
 
 ## Settings Manifest, Config Policy & Host Protocol
 
-- `settings/*.json` (assembled into `settings-manifest.json` by `scripts/assemble-settings.cjs`) is the single source of truth for all **213 settings**
+- `settings/*.json` (assembled into `settings-manifest.json` by `scripts/assemble-settings.cjs`) is the single source of truth for all **216 settings**
   (defaults, types, enums, ranges, UI sections/groups, capability gates, and
   migrations). `scripts/build-web-pages.cjs` generates `config-schema.json`
   and `service/web/config-ui.json` from it, and `scripts/build-web-pages.cjs`
@@ -230,6 +230,11 @@ All non-vendor `service/**/*.js` files are strictly **Node 4 ES5** (verified by
   `SETTINGS_*` action dispatch to `mods/ui/settings/actions.js`.
 - `mods/features/webConfig.js` and `mods/shared/nativeHost.js` handle TV/phone
   synchronization and host bridge calls.
+- `mods/features/ownPlaylists.js` adds the user's playlists to the long-press menu
+  (`longPressShowPlaylists`, `longPressPlaylistIds`, `longPressPlaylistOrder`).
+  The entries go in when the menu opens (`resolveCommand.js`), not when a feed is
+  processed. The list comes from YouTube's own API client and is kept for 10
+  minutes; `mods/ui/settings/playlistNodes.js` builds the two TV settings panels.
 
 The control server treats config revisions as compare-and-swap tokens:
 
@@ -249,7 +254,7 @@ The control server treats config revisions as compare-and-swap tokens:
 
 | Store | Key / File | Purpose |
 | --- | --- | --- |
-| `localStorage` | `axotube:config:v2` | Revisioned user settings envelope (213 settings, migrated by `shared/configPolicy.js`). |
+| `localStorage` | `axotube:config:v2` | Revisioned user settings envelope (216 settings, migrated by `shared/configPolicy.js`). |
 | `localStorage` / `sessionStorage` | `axotube:boot:watchdog` | Consecutive boot-failure counter used by `mods/ui/bootLoader.js` to trigger Crash-Loop Safe Mode. |
 | `localStorage` | `yt-player-quality` | Pre-stream preferred resolution seed read by YouTube's player at boot (`preferredVideoQuality.js`). |
 | `localStorage` | `tt-problem-cdns-v1` | Persistent journal of failing `*.googlevideo.com` CDN hosts (`cdnResilience.js`). |
