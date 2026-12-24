@@ -77,7 +77,18 @@
         "title": "Hidden sidebar items",
         "subtitle": "Selected items are hidden from the sidebar."
       },
-      "refreshFeed": "Refresh Feed"
+      "refreshFeed": "Refresh Feed",
+      "sidebarOrder": {
+        "title": "Sort sidebar",
+        "subtitle": "Select an item, then the item whose place it should take.",
+        "picked": "Selected. Now select the new place.",
+        "empty": "The sidebar has not loaded yet. Go back to Home, then open this again.",
+        "reset": "Default order"
+      },
+      "pinnedChannels": {
+        "title": "Pinned channels",
+        "subtitle": "Uncheck a channel to remove it from the sidebar."
+      }
     },
     "appearance": {
       "theme": {
@@ -351,7 +362,7 @@
       },
       "sidebar": {
         "title": "Sidebar",
-        "subtitle": "Sort subscriptions and choose hidden sidebar items."
+        "subtitle": "Sort, hide and pin sidebar items."
       },
       "sidePanel": {
         "title": "Side Panel",
@@ -558,5 +569,11 @@
     "lastChapter": "Already on last chapter",
     "firstChapter": "Already on first chapter",
     "pressOk": "Press OK for Chapters"
+  },
+  "sidebar": {
+    "addChannel": "Add to sidebar",
+    "removeChannel": "Remove from sidebar",
+    "channelAdded": "{{name}} is now in the sidebar.",
+    "channelRemoved": "{{name}} was removed from the sidebar."
   }
 }

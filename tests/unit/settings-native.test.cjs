@@ -14,6 +14,7 @@ const ROOT = path.resolve(__dirname, "..", "..");
 const SOURCE = [
   "mods/ui/settings/manifestSettings.generated.js",
   "mods/ui/settings/metadata.js",
+  "mods/ui/settings/sidebarOrder.js",
   "mods/ui/settings/sections.js",
   "mods/ui/settings/treeBuilder.js",
   "mods/ui/settings/renderers.js",
@@ -89,6 +90,9 @@ function harness(initial = {}, pairing = null, status = { checked: true, service
     isWebOS: () => false,
     isSafeModeActive: () => false,
     getSleepTimerLabel: () => "Off",
+    getSidebarEntries: () => [{ key: "SEARCH", title: "Search" }, { key: "FEsubscriptions", title: "Subs" }],
+    getPinnedChannels: () => [],
+    moveSidebarEntry: (key, target) => { config.sidebarContentsOrder = [key, target]; },
     console,
     ...extraCtx,
   });
@@ -618,4 +622,25 @@ test("Reset all settings opens a 2-option confirmation submenu and SETTINGS_RESE
   assert.ok(h.toasts.includes("settings.reset.allDone"), "reset all toast shown");
   assert.equal(last(h).id, "axo-settings", "refreshed back to root panel");
   assert.equal(last(h).update, true, "root updated in place");
+});
+
+test("Sort sidebar picks an entry and places it without leaving the screen", () => {
+  const h = harness({ sidebarContentsOrder: [] });
+  h.api.modernUI();
+  open(h, "settings.sections.browse.title");
+  open(h, "settings.submenus.sidebar.title");
+  let rows = open(h, "settings.home.sidebarOrder.title");
+  const id = last(h).id;
+  const press = (row) => {
+    h.api.handleSettingsAction(action(row).action, action(row).parameters);
+    assert.equal(last(h).id, id);
+    assert.equal(last(h).update, true);
+    return last(h).rows;
+  };
+  rows = press(rows[1]);
+  assert.equal(rows[1].subtitle, "settings.home.sidebarOrder.picked");
+  rows = press(rows[0]);
+  assert.deepEqual(h.config.sidebarContentsOrder, ["FEsubscriptions", "SEARCH"]);
+  assert.equal(rows[1].subtitle, undefined);
+  assert.equal(rows[2].title, "settings.home.sidebarOrder.reset");
 });

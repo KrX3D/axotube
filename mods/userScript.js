@@ -63,6 +63,7 @@ import { initSpeedUI } from "./ui/speedUI.js";
 import { initTheme } from "./ui/theme.js";
 import "./chunks/settingsLazy.js";
 import { initCastReceiver } from "./features/castReceiver.js";
+import { initSidebarLayout, destroySidebarLayout } from "./features/sidebarLayout.js";
 import {
   initWebConfigLazy as initWebConfig,
   initStandaloneDiagnosticsLazy as initStandaloneDiagnostics,
@@ -230,6 +231,7 @@ registerFeature({
   init: initPerformanceMode
 });
 registerFeature({ id: "adblock", stage: "boot", init: initAdblock });
+registerFeature({ id: "sidebarLayout", stage: "boot", init: initSidebarLayout, destroy: destroySidebarLayout });
 registerFeature({ id: "watchedVideosDimmer", stage: "boot", init: initWatchedVideosDimmer, destroy: destroyWatchedVideosDimmer });
 registerFeature({ id: "featureTweaks", stage: "boot", init: initFeatureTweaks });
 registerFeature({

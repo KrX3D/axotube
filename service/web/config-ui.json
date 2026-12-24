@@ -1691,6 +1691,63 @@
         "sidebar"
       ]
     },
+    "hideAccountOnSidebar": {
+      "label": "Hide account entry",
+      "description": "Remove the account row above Home in the left sidebar.",
+      "section": "browse",
+      "group": "Sidebar",
+      "order": 58,
+      "control": "switch",
+      "searchAliases": [
+        "account",
+        "profile",
+        "sidebar"
+      ]
+    },
+    "enableSidebarChannelButton": {
+      "label": "Pin channels to sidebar",
+      "description": "Add a button to channel pages that pins the channel to the left sidebar.",
+      "section": "browse",
+      "group": "Sidebar",
+      "order": 59,
+      "control": "switch",
+      "searchAliases": [
+        "channel",
+        "pin",
+        "sidebar",
+        "button"
+      ]
+    },
+    "sidebarPinnedChannels": {
+      "label": "Pinned channels",
+      "description": "Channels pinned to the left sidebar, as channel ID|name. Add them with the button on a channel page.",
+      "section": "browse",
+      "group": "Sidebar",
+      "order": 60,
+      "control": "tags",
+      "tier": "advanced",
+      "suggestions": [],
+      "searchAliases": [
+        "channel",
+        "pin",
+        "sidebar"
+      ]
+    },
+    "sidebarContentsOrder": {
+      "label": "Sidebar order",
+      "description": "The order of the sidebar items, as internal names. Easier to change on the TV: Settings, Home & Browsing, Sidebar.",
+      "section": "browse",
+      "group": "Sidebar",
+      "order": 61,
+      "control": "tags",
+      "tier": "advanced",
+      "suggestions": [],
+      "searchAliases": [
+        "sidebar",
+        "sort",
+        "order"
+      ]
+    },
     "sortSubscriptionsByAlphabet": {
       "label": "Sort subs A to Z",
       "description": "Sort your subscribed channels in alphabetical order.",
