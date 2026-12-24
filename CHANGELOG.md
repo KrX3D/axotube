@@ -4,6 +4,11 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+### Browsing
+- **Hide Library Tabs (`libraryTabHider.js`, `settings/browse.json`):** New setting **Hidden Library tabs** (Browse → Sidebar) hides Music, Movies & Shows, Podcasts, My Videos, History, Watch Later or Playlists on the Library page. Nothing is hidden by default.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes
