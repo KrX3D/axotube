@@ -10,6 +10,7 @@ import {
   shelfTitle,
   optionalShelfKind,
 } from "./rules.js";
+import { isPremiumShelf } from "../premiumShelfHider.js";
 import { bump } from "./stats.js";
 import { debugLog } from "../../shared/debugLog.js";
 
@@ -65,7 +66,7 @@ function applyShelfFocusEffects(sr, opts) {
 }
 
 /**
- * opts: { removeAds, removeShorts, addPreviews, disableEnlargingThumbnails, enableShrinkingThumbnails, optional: { live, topLiveGames, mostRelevant } }
+ * opts: { removeAds, removeShorts, hidePremium, addPreviews, disableEnlargingThumbnails, enableShrinkingThumbnails, optional: { live, topLiveGames, mostRelevant } }
  *
  * A shelf is removed when this pass empties it. A shelf that YouTube already
  * sent empty is left alone.
@@ -81,6 +82,13 @@ export function processShelves(shelves, opts) {
 
     if (o.removeAds && (isAdShelf(shelve) || isBannerShelf(shelve))) {
       bump(isBannerShelf(shelve) ? "bannerRemoved" : "shelfRemoved");
+      shelves.splice(i, 1);
+      continue;
+    }
+
+    if (o.hidePremium && isPremiumShelf(shelve)) {
+      bump("optionalShelfRemoved");
+      debugLog("filters", "removed a YouTube Premium shelf");
       shelves.splice(i, 1);
       continue;
     }

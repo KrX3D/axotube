@@ -4,6 +4,11 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+### Browsing
+- **Hide YouTube Premium Rows (`premiumShelfHider.js`, `settings/browse.json`):** New setting **Hide Premium rows** (`hidePremiumShelves`, off by default) removes rows such as "Even more content with YouTube Premium", recognised by their header. It works with the ad blocker on or off; the ad blocker's own rule for upsell rows is unchanged.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes

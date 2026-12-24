@@ -1413,6 +1413,18 @@
         "most relevant"
       ]
     },
+    "hidePremiumShelves": {
+      "label": "Hide Premium rows",
+      "description": "Hide rows that advertise YouTube Premium, such as \"Even more content with YouTube Premium\".",
+      "section": "browse",
+      "group": "Home Feed",
+      "order": 58,
+      "control": "switch",
+      "searchAliases": [
+        "premium",
+        "upsell"
+      ]
+    },
     "hideUpdateReminder": {
       "label": "Hide update reminder",
       "description": "Hide YouTube's unsupported device or update reminder banner.",

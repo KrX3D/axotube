@@ -1740,6 +1740,20 @@
         "most relevant"
       ]
     },
+    "hidePremiumShelves": {
+      "type": "boolean",
+      "default": false,
+      "section": "browse",
+      "group": "Home Feed",
+      "order": 58,
+      "label": "Hide Premium rows",
+      "description": "Hide rows that advertise YouTube Premium, such as \"Even more content with YouTube Premium\".",
+      "control": "switch",
+      "searchAliases": [
+        "premium",
+        "upsell"
+      ]
+    },
     "hideUpdateReminder": {
       "type": "boolean",
       "default": true,

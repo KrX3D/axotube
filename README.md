@@ -37,7 +37,7 @@ Features built into AxoTube that you won't find in any other YouTube TV client:
 ### Ad-Free & Clutter-Free
 - **Clean ad blocking** — Removes video ads, home banners, promo shelves, paid-promotion popups, shopping QR codes, and end-screen cards before they render, while keeping watch history and resume positions intact.
 - **SponsorBlock & DeArrow** — Skip or mute sponsors, intros, outros, self-promotions, interaction reminders, previews, filler, non-music sections, exclusive access, and community chapters—plus colored timeline markers, full-sponsor badges, and on-TV voting/submission. DeArrow replaces clickbait titles and thumbnails with community picks.
-- **Less noise** — Hide Shorts, Live/Gaming rows, "Most Relevant" shelves, the "Ask" AI button, AI-disclosed videos, update reminders, and "Are you still watching?" prompts.
+- **Less noise** — Hide Shorts, Live/Gaming rows, "Most Relevant" shelves, YouTube Premium rows, the "Ask" AI button, AI-disclosed videos, update reminders, and "Are you still watching?" prompts.
 
 ### Playback, Video Quality & Subtitles
 - **Quality, codec & Dolby 5.1 control** — Pre-stream resolution lock with optional 30fps cap, codec preference (VP9, AV1, or H.264), Dolby 5.1 AC-3/EC-3 passthrough prioritization (plus optional `vb=1` Voice Boost blocking), and experimental 1440p/4K playback on 1080p TVs.
