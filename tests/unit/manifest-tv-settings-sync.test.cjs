@@ -254,3 +254,18 @@ test("the log categories can be picked on the TV while detailed logs are on", ()
   assert.deepEqual(Array.from(node.options, (o) => o.value), Object.keys(MANIFEST.settings.logCategories.options));
   assert.equal(node.options[0].name, "Navigation");
 });
+
+test("TV menu: the buttons to hide are one list under Player Buttons", () => {
+  const { api } = loadTreeBuilderWithGenerated(read("mods/ui/settings/manifestSettings.generated.js"), { hiddenPlayerButtons: [] });
+  const find = (nodes) => {
+    for (const n of nodes || []) {
+      if (n && n.arrayToEdit === "hiddenPlayerButtons") return n;
+      const hit = n && Array.isArray(n.options) && find(n.options);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const node = find(api.buildSettingsTree());
+  assert.ok(node);
+  assert.deepEqual(Array.from(node.options, (o) => o.value), Object.keys(MANIFEST.settings.hiddenPlayerButtons.options));
+});
