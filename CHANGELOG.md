@@ -4,6 +4,11 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+### Browsing
+- **Hide Members-Only Videos (`badgedVideoHider.js`, `videoBadges.js`, `settings/browse.json`):** New **Hide members-only videos** setting (off by default) removes videos that need a paid channel membership from rows and grids on every page, and rows left with no videos. Badges are read by a shared helper that finds them on tiles and lockups alike.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes
