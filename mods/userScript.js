@@ -84,6 +84,8 @@ import {
   destroyNumberKeyShortcutsLazy,
   initFidelityModeLazy,
   destroyFidelityModeLazy,
+  initRecentSearchesLazy,
+  destroyRecentSearchesLazy,
 } from "./chunks/browseExtrasLazy.js";
 import { initSessionStability, destroySessionStability } from "./features/sessionStability.js";
 
@@ -316,6 +318,13 @@ registerFeature({
   enabledWhen: "enableFidelityMode",
   init: initFidelityModeLazy,
   destroy: destroyFidelityModeLazy,
+});
+registerFeature({
+  id: "recentSearches",
+  stage: "boot",
+  enabledWhen: "enableRecentSearches",
+  init: initRecentSearchesLazy,
+  destroy: destroyRecentSearchesLazy,
 });
 registerFeature({
   id: "originalTitles",

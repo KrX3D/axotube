@@ -115,6 +115,7 @@
     "enableCreatorHearts": true,
     "disableEnlargingThumbnails": false,
     "enableShrinkingThumbnails": false,
+    "enableRecentSearches": false,
     "enableShowUserLanguage": true,
     "enableShowOtherLanguages": false,
     "enableAutoSubtitles": true,

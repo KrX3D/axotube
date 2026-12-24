@@ -16,6 +16,7 @@ function syncLoaded(mod) {
     ["clock", "initClock"],
     ["numberKeyShortcuts", "initNumberKeyShortcuts"],
     ["fidelityMode", "initFidelityMode"],
+    ["recentSearches", "initRecentSearches"],
   ];
   for (var i = 0; i < pairs.length; i++) {
     var key = pairs[i][0];
@@ -27,7 +28,7 @@ function syncLoaded(mod) {
   }
 }
 
-function loadBrowseExtras() {
+function loadBrowseExtras(notifyUser) {
   var loaded = getLoadedChunk(CHUNK_ID);
   if (loaded) {
     syncLoaded(loaded);
@@ -39,7 +40,7 @@ function loadBrowseExtras() {
       return mod;
     },
     function (err) {
-      handleChunkError("chunks:browse-extras:load", err);
+      handleChunkError("chunks:browse-extras:load", err, { notifyUser: notifyUser === true });
       return null;
     }
   );
@@ -82,6 +83,7 @@ var origTitlesPair = makePair("originalTitles", "destroyOriginalTitles");
 var clockPair = makePair("clock", "destroyClock");
 var numberKeysPair = makePair("numberKeyShortcuts", "destroyNumberKeyShortcuts");
 var fidelityPair = makePair("fidelityMode", "destroyFidelityMode");
+var recentSearchesPair = makePair("recentSearches", "destroyRecentSearches");
 
 export var initQwertyKeyboardLazy = qwertyPair[0];
 export var destroyQwertyKeyboardLazy = qwertyPair[1];
@@ -93,3 +95,20 @@ export var initNumberKeyShortcutsLazy = numberKeysPair[0];
 export var destroyNumberKeyShortcutsLazy = numberKeysPair[1];
 export var initFidelityModeLazy = fidelityPair[0];
 export var destroyFidelityModeLazy = fidelityPair[1];
+export var initRecentSearchesLazy = recentSearchesPair[0];
+export var destroyRecentSearchesLazy = recentSearchesPair[1];
+
+// The settings entry also works while the feature is off, so load the chunk on demand.
+function callLoaded(fnName) {
+  return loadBrowseExtras(true).then(function (mod) {
+    if (mod && typeof mod[fnName] === "function") mod[fnName]();
+  });
+}
+
+export function showRecentSearches() {
+  return callLoaded("showRecentSearches");
+}
+
+export function clearRecentSearches() {
+  return callLoaded("clearRecentSearches");
+}

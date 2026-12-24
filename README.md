@@ -48,7 +48,7 @@ Features built into AxoTube that you won't find in any other YouTube TV client:
 ### Browsing & Discovery
 - **Continue Watching & Watched Videos** — Dedicated Continue Watching shelf on Home, plus leave, dim, or hide watched videos past your chosen percentage—with an optional separate **Watched / Rewatch** row.
 - **Snappier browsing** — Fidelity Mode with focus dwell prefetch and thumbnail-over-spinner cover, sharper thumbnails, customizable hover previews (toggle, length, quality, and preview sound), and long-press menu to queue videos up next.
-- **Tidy navigation & search** — Sort Subscriptions A–Z, hide sidebar sections or channels, pick a startup page, refresh Home with one press, and type faster with the optional QWERTY on-screen keyboard or a hardware keyboard.
+- **Tidy navigation & search** — Sort Subscriptions A–Z, hide sidebar sections or channels, pick a startup page, refresh Home with one press, and type faster with the optional QWERTY on-screen keyboard or a hardware keyboard. Optional **Recent searches** list runs an earlier search again without typing.
 
 ### Remote, Comfort & OLED
 - **OLED Audio Mode & Sleep Timer** — Pure-black screen-off mode (or LG hardware OLED panel off) with a drifting clock and optional bandwidth-saving quality drop, plus a Sleep Timer that pauses playback or exits the app.

@@ -4,6 +4,10 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+- **Recent searches (`recentSearches.js`):** New option **Remember searches** (off by default). The TV keeps the last 20 searches, and **Settings > Home & Browsing > Recent searches > Show searches** runs one again without typing or clears the list. The list stays on the TV: it is not part of the synced settings, the diagnostics export, the syslog output or the phone page.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes

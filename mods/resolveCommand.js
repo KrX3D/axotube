@@ -4,6 +4,7 @@ import { t } from "./translations/t.js";
 import { configWrite, configRead } from "./config.js";
 import { enablePip, cleanupPipStyles, handleOverlayCommand, restartCastReceiver, checkForUpdates, applyUpdate, showDevAccess, setDevAccess } from "./chunks/idleServicesLazy.js";
 import { isPlayerBarPatched } from "./chunks/browseUiLazy.js";
+import { showRecentSearches, clearRecentSearches } from "./chunks/browseExtrasLazy.js";
 import { applyDeArrowPeek, removeContinueWatchingEntry, clearContinueWatching } from "./chunks/browseFeedsLazy.js";
 import { showVideoDetailsModal, dismissVideoDetailsModal, VIDEO_DETAILS_MODAL_ID, openShareQrModal, dismissShareQrModal } from "./chunks/modalsLazy.js";
 import { toggleAudioMode, cycleSleepTimer, getSleepTimerLabel } from "./chunks/audioModeLazy.js";
@@ -700,6 +701,12 @@ function customAction(action, parameters) {
       break;
     case "AXO_CAST_RESTART":
       restartCastReceiver();
+      break;
+    case "AXO_RECENT_SEARCHES_SHOW":
+      showRecentSearches();
+      break;
+    case "AXO_RECENT_SEARCHES_CLEAR":
+      clearRecentSearches();
       break;
     case "AXO_DEV_ACCESS_SHOW":
       showDevAccess();
