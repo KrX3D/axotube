@@ -2,6 +2,7 @@
 import { configRead } from "../config.js";
 import { isWatchPageActive } from "../shared/ytSelectors.js";
 import { reportNonFatal } from "../shared/diagTelemetry.js";
+import { arrangeMenuEntries } from "./longPressMenuEntries.js";
 import {
   unwrapCard,
   getLockupVideoId,
@@ -706,6 +707,7 @@ export function playFromStartMenuItem(videoId, watchEndpointData) {
   ep.startTimeSeconds = 0;
   return {
     menuNavigationItemRenderer: {
+      axoMenuId: "playFromStart",
       text: { runs: [{ text: "Play from start" }] },
       navigationEndpoint: {
         clickTrackingParams: null,
@@ -715,9 +717,10 @@ export function playFromStartMenuItem(videoId, watchEndpointData) {
   };
 }
 
-function fallbackDismissMenuItem(label, actionName, videoId) {
+function fallbackDismissMenuItem(menuId, label, actionName, videoId) {
   return {
     menuServiceItemRenderer: {
+      axoMenuId: menuId,
       text: { runs: [{ text: label }] },
       serviceEndpoint: {
         clickTrackingParams: null,
@@ -773,8 +776,8 @@ function appendAxoActionsToMenu(existingItems, item) {
     configRead("enableLongPressFeedbackFallback") === true &&
     !hasDismissalItem(existingItems)
   ) {
-    existingItems.push(fallbackDismissMenuItem("Not interested", "AXO_NOT_INTERESTED", info.videoId));
-    existingItems.push(fallbackDismissMenuItem("Don't recommend channel", "AXO_DONT_RECOMMEND_CHANNEL", info.videoId));
+    existingItems.push(fallbackDismissMenuItem("notInterested", "Not interested", "AXO_NOT_INTERESTED", info.videoId));
+    existingItems.push(fallbackDismissMenuItem("dontRecommendChannel", "Don't recommend channel", "AXO_DONT_RECOMMEND_CHANNEL", info.videoId));
   }
   if (
     isWatchContext() &&
@@ -785,6 +788,7 @@ function appendAxoActionsToMenu(existingItems, item) {
     existingItems.push(audioModeMenuItem());
   }
   appendWave2Actions(existingItems);
+  arrangeMenuEntries(existingItems);
 }
 
 export function addLongPress(items) {
@@ -831,6 +835,9 @@ export function addLongPress(items) {
           lvData.showMenuCommand.menu.menuRenderer &&
           lvData.showMenuCommand.menu.menuRenderer.items;
         appendWave2Actions(lvBuiltItems);
+        arrangeMenuEntries(lvBuiltItems);
+        // Every entry is hidden: no menu instead of an empty one.
+        if (lvBuiltItems && !lvBuiltItems.length) continue;
         if (!lockup.rendererContext || typeof lockup.rendererContext !== "object") {
           lockup.rendererContext = {};
         }
@@ -893,6 +900,8 @@ export function addLongPress(items) {
         data.showMenuCommand.menu.menuRenderer &&
         data.showMenuCommand.menu.menuRenderer.items;
       appendWave2Actions(builtItems);
+      arrangeMenuEntries(builtItems);
+      if (builtItems && !builtItems.length) continue;
       item.tileRenderer.onLongPressCommand = data;
     } catch (err) {
       if (typeof reportNonFatal === "function") {

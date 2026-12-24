@@ -21,6 +21,7 @@ function loadTreeBuilderWithGenerated(generatedSource, initialConfig = {}, capsO
   const source = [
     generatedSource,
     read("mods/ui/settings/metadata.js"),
+    read("mods/features/longPressMenuEntries.js"),
     read("mods/ui/settings/sections.js"),
     read("mods/ui/settings/treeBuilder.js"),
   ].join("\n");

@@ -4,6 +4,11 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+### Remote & Controls
+- **Choose and Sort the Long-Press Menu (`longPressMenuEntries.js`, `settings/remote.json`):** New **Long-press menu entries** panel under **Remote & Controls** hides AxoTube's entries in the long-press menu and sorts them; hiding also works from the phone page. YouTube's own entries are never hidden or moved, and the menu is unchanged until something is set.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes

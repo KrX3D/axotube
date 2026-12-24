@@ -665,5 +665,63 @@
       "long press",
       "beginning"
     ]
+  },
+  "longPressMenuHidden": {
+    "type": "array",
+    "default": [],
+    "section": "remote",
+    "group": "Controls",
+    "order": 37,
+    "label": "Hidden menu entries",
+    "description": "Choose which AxoTube entries to leave out of the long-press menu. YouTube's own entries always stay.",
+    "control": "tags",
+    "options": {
+      "play": "Play",
+      "watchLater": "Save to Watch Later",
+      "saveToPlaylist": "Save to Playlist",
+      "queue": "Add to Queue",
+      "videoDetails": "Video Details",
+      "playFromStart": "Play from start",
+      "notInterested": "Not interested",
+      "dontRecommendChannel": "Don't recommend channel",
+      "audioMode": "OLED Audio-Only Mode",
+      "sbHighlight": "Jump to Highlight",
+      "sbUpvote": "Upvote Last Skip",
+      "sbDownvote": "Downvote Last Skip"
+    },
+    "dependencies": [
+      "enableLongPress"
+    ],
+    "dependsOn": [
+      "enableLongPress"
+    ],
+    "searchAliases": [
+      "long press",
+      "menu entries",
+      "hide menu",
+      "context menu"
+    ]
+  },
+  "longPressMenuOrder": {
+    "type": "array",
+    "default": [],
+    "section": "remote",
+    "group": "Controls",
+    "order": 38,
+    "label": "Long-press entry order",
+    "description": "Order of the AxoTube entries in the long-press menu. Empty means the default order.",
+    "control": "hidden",
+    "dependencies": [
+      "enableLongPress"
+    ],
+    "dependsOn": [
+      "enableLongPress"
+    ],
+    "searchAliases": [
+      "long press",
+      "sort",
+      "order"
+    ],
+    "hiddenReason": "Sorted on the TV under Remote & Controls"
   }
 }

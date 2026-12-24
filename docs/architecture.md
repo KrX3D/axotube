@@ -213,7 +213,7 @@ All non-vendor `service/**/*.js` files are strictly **Node 4 ES5** (verified by
 
 ## Settings Manifest, Config Policy & Host Protocol
 
-- `settings/*.json` (assembled into `settings-manifest.json` by `scripts/assemble-settings.cjs`) is the single source of truth for all **213 settings**
+- `settings/*.json` (assembled into `settings-manifest.json` by `scripts/assemble-settings.cjs`) is the single source of truth for all **215 settings**
   (defaults, types, enums, ranges, UI sections/groups, capability gates, and
   migrations). `scripts/build-web-pages.cjs` generates `config-schema.json`
   and `service/web/config-ui.json` from it, and `scripts/build-web-pages.cjs`
@@ -230,6 +230,12 @@ All non-vendor `service/**/*.js` files are strictly **Node 4 ES5** (verified by
   `SETTINGS_*` action dispatch to `mods/ui/settings/actions.js`.
 - `mods/features/webConfig.js` and `mods/shared/nativeHost.js` handle TV/phone
   synchronization and host bridge calls.
+- `mods/features/longPressMenuEntries.js` hides and sorts AxoTube's long-press
+  entries (`longPressMenuHidden`, `longPressMenuOrder`). Each entry carries its
+  id as `axoMenuId` in the renderer; entries without one are YouTube's own and
+  stay where they are. A new entry needs its id in `ENTRY_IDS` and its label in
+  the `longPressMenuHidden` options. The DeArrow peek entries are added when the
+  menu opens and are not covered.
 
 The control server treats config revisions as compare-and-swap tokens:
 
@@ -249,7 +255,7 @@ The control server treats config revisions as compare-and-swap tokens:
 
 | Store | Key / File | Purpose |
 | --- | --- | --- |
-| `localStorage` | `axotube:config:v2` | Revisioned user settings envelope (213 settings, migrated by `shared/configPolicy.js`). |
+| `localStorage` | `axotube:config:v2` | Revisioned user settings envelope (215 settings, migrated by `shared/configPolicy.js`). |
 | `localStorage` / `sessionStorage` | `axotube:boot:watchdog` | Consecutive boot-failure counter used by `mods/ui/bootLoader.js` to trigger Crash-Loop Safe Mode. |
 | `localStorage` | `yt-player-quality` | Pre-stream preferred resolution seed read by YouTube's player at boot (`preferredVideoQuality.js`). |
 | `localStorage` | `tt-problem-cdns-v1` | Persistent journal of failing `*.googlevideo.com` CDN hosts (`cdnResilience.js`). |
