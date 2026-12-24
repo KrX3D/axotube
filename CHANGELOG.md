@@ -4,6 +4,11 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+### Browsing
+- **Hide the Music Row on Home (`musicShelfHider.js`, `settings/browse.json`):** New **Hide Music row** setting (off by default) removes the YouTube Music row ("Listen again" with a "More music" link) from Home. The row is recognised by its link to the music section, so it works in every language; the Music page itself is not touched.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes

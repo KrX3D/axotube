@@ -40,6 +40,21 @@
       "most relevant"
     ]
   },
+  "hideMusicShelf": {
+    "type": "boolean",
+    "default": false,
+    "section": "browse",
+    "group": "Home Feed",
+    "order": 54,
+    "label": "Hide Music row",
+    "description": "Hide the YouTube Music row (\"Listen again\") on the Home screen.",
+    "control": "switch",
+    "searchAliases": [
+      "music",
+      "youtube music",
+      "listen again"
+    ]
+  },
   "hideUpdateReminder": {
     "type": "boolean",
     "default": true,

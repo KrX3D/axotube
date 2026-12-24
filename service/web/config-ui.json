@@ -1413,6 +1413,19 @@
         "most relevant"
       ]
     },
+    "hideMusicShelf": {
+      "label": "Hide Music row",
+      "description": "Hide the YouTube Music row (\"Listen again\") on the Home screen.",
+      "section": "browse",
+      "group": "Home Feed",
+      "order": 54,
+      "control": "switch",
+      "searchAliases": [
+        "music",
+        "youtube music",
+        "listen again"
+      ]
+    },
     "hideUpdateReminder": {
       "label": "Hide update reminder",
       "description": "Hide YouTube's unsupported device or update reminder banner.",
