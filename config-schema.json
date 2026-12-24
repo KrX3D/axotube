@@ -8,6 +8,7 @@
     "enablePatchingVideoPlayer": true,
     "enableMPButton": true,
     "enableSwapMPWithPIP": false,
+    "hiddenPlayerButtons": [],
     "enableRemainingTime": false,
     "enablePauseOnBlur": false,
     "enableAutoResumeOnMenuClose": false,

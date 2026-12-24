@@ -7,6 +7,7 @@ import { isSpeedControlAllowed } from "./speedUI.js";
 import { getLoopButtonLabel, hasChaptersForVideo } from "../chunks/watchLazy.js";
 import { scheduleTimeout } from "../shared/scheduler.js";
 import { onWatchEnter } from "../shared/playerLifecycle.js";
+import { filterPlayerButtons, isPlayerButtonHidden } from "../features/playerButtonHider.js";
 import { subscribeRoute } from "../shared/eventBus.js";
 
 const FEATURED_ACTION = "TRANSPORT_CONTROLS_BUTTON_TYPE_FEATURED_ACTION";
@@ -488,7 +489,7 @@ function applyPatches() {
             inst[settingActionGroup] = function () {
               const raw = origSettingActionGroup.apply(this, arguments);
               if (!configRead("enablePatchingVideoPlayer") || !Array.isArray(raw)) return raw;
-              const res = raw.slice();
+              const res = filterPlayerButtons(raw).slice();
               if (
                 configRead("enableMPButton") &&
                 !res.find((item) => item && item.type === "TRANSPORT_CONTROLS_BUTTON_TYPE_PIP")
@@ -567,7 +568,7 @@ function applyPatches() {
             inst[engagementActionButton] = function () {
               const raw = origEngagementActionButton.apply(this, arguments);
               if (!configRead("enablePatchingVideoPlayer") || !Array.isArray(raw)) return raw;
-              let res = raw.slice();
+              let res = filterPlayerButtons(raw).slice();
               if (
                 configRead("enableSpeedControlsButton") &&
                 (typeof isSpeedControlAllowed !== "function" || isSpeedControlAllowed()) &&
@@ -621,6 +622,7 @@ function applyPatches() {
           let cachedNextLabel = null;
 
           inst[previousButtonName] = function () {
+            if (isPlayerButtonHidden("previous")) return undefined;
             const nativePrev =
               typeof origPreviousButton === "function"
                 ? origPreviousButton.apply(this, arguments)
@@ -642,6 +644,7 @@ function applyPatches() {
           };
 
           inst[nextButtonName] = function () {
+            if (isPlayerButtonHidden("next")) return undefined;
             const nativeNext =
               typeof origNextButton === "function"
                 ? origNextButton.apply(this, arguments)
