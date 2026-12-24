@@ -1665,6 +1665,20 @@
         "reload"
       ]
     },
+    "subscriptionHiddenChannels": {
+      "label": "Hidden in Subscriptions",
+      "description": "Videos of these channels are left out of the Subscriptions page and stay visible everywhere else. On the TV you can pick them from a list.",
+      "section": "browse",
+      "group": "Browsing",
+      "order": 48,
+      "control": "tags",
+      "suggestions": [],
+      "searchAliases": [
+        "subscriptions",
+        "hide channel",
+        "leave out channel"
+      ]
+    },
     "disabledSidebarContents": {
       "label": "Hidden sidebar items",
       "description": "Choose which menu items to hide from the left sidebar.",

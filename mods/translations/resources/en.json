@@ -66,6 +66,12 @@
           "title": "Pages",
           "subtitle": "Choose which pages apply (leave empty for all pages)."
         }
+      },
+      "subscriptionChannels": {
+        "title": "Hidden in Subscriptions",
+        "subtitle": "Videos of checked channels are left out of the Subscriptions page and stay visible everywhere else.",
+        "loading": "Looking for your channels…",
+        "empty": "No channels found. Open this list again in a moment."
       }
     },
     "home": {
