@@ -21,7 +21,7 @@
       "entry": "chunks/watchPlayback.entry.js",
       "budgetKiB": 160,
       "prewarm": true,
-      "description": "Watch-page playback controls and recovery (One-Press Mode, Playback Recovery & Auto-Unstall, Auto Subtitles, Caption Style Persistence, Auto Frame Rate, Playback Tweaks)"
+      "description": "Watch-page playback controls and recovery (One-Press Mode, Instant Seek, Playback Recovery & Auto-Unstall, Auto Subtitles, Caption Style Persistence, Auto Frame Rate, Playback Tweaks)"
     },
     {
       "id": "watch-extras",

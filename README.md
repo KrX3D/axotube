@@ -53,6 +53,7 @@ Features built into AxoTube that you won't find in any other YouTube TV client:
 ### Remote, Comfort & OLED
 - **OLED Audio Mode & Sleep Timer** — Pure-black screen-off mode (or LG hardware OLED panel off) with a drifting clock and optional bandwidth-saving quality drop, plus a Sleep Timer that pauses playback or exits the app.
 - **Custom remote shortcuts** — Map Color keys, Info, and Channel Up/Down to your favorite actions, use **0–9 number keys** to jump to 0%–90% or trigger quick shortcuts, and enable One-Press remote mode to control playback without waking the OSD first.
+- **Instant Seek** — Move the seek bar with Left or Right and the video jumps there by itself after you let go, without pressing OK (off by default; the wait is adjustable from 250 to 1500 ms).
 - **Look & comfort** — Dark-Room Mode (dimmed thumbnails), built-in color presets or custom backgrounds/text colors, shrunk side panel, idle screen dimming, and an on-screen clock (always on or only when paused).
 - **Simple & Advanced Settings** — Keep everyday toggles tidy in Simple mode, or switch to Advanced mode for full access to all **208 settings**.
 

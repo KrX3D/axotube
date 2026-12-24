@@ -4,6 +4,10 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+- **Instant Seek (`instantSeek.js`, `settings/remote.json`):** New switch under Remote. Move the seek bar with Left or Right, let go, and the video jumps there by itself; no OK needed. The wait after letting go can be set from 250 to 1500 ms (default 500). Off by default. One-press controls keep working: they skip while the bar is hidden, Instant seek acts while the bar is shown and selected.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes

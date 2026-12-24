@@ -30,6 +30,48 @@
       "shortcuts"
     ]
   },
+  "enableInstantSeek": {
+    "type": "boolean",
+    "default": false,
+    "section": "remote",
+    "group": "Controls",
+    "order": 1.1,
+    "label": "Instant seek",
+    "description": "Move the seek bar with Left or Right and the video jumps there by itself after you let go. No OK needed.",
+    "control": "switch",
+    "searchAliases": [
+      "seek",
+      "seek bar",
+      "progress bar",
+      "scrub",
+      "jump",
+      "without ok"
+    ]
+  },
+  "instantSeekDelayMs": {
+    "type": "number",
+    "default": 500,
+    "section": "remote",
+    "group": "Controls",
+    "order": 1.2,
+    "label": "Instant seek delay",
+    "description": "How long to wait after you let go of Left or Right before the video jumps.",
+    "control": "range",
+    "min": 250,
+    "max": 1500,
+    "step": 250,
+    "unit": "ms",
+    "dependencies": [
+      "enableInstantSeek"
+    ],
+    "dependsOn": [
+      "enableInstantSeek"
+    ],
+    "searchAliases": [
+      "seek delay",
+      "seek wait"
+    ]
+  },
   "remoteKeyRed": {
     "type": "string",
     "default": "none",

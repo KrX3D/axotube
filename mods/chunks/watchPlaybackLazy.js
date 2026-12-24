@@ -12,6 +12,7 @@ function syncLoaded(mod) {
   if (!mod) return;
   var pairs = [
     ["onePressMode", "initOnePressMode"],
+    ["instantSeek", "initInstantSeek"],
     ["playbackRecovery", "initPlaybackRecovery"],
     ["autoSubtitles", "initAutoSubtitles"],
     ["captionStylePersistence", "initCaptionStylePersistence"],
@@ -75,6 +76,7 @@ function makePair(key, destroyFn) {
 }
 
 var onePressPair = makePair("onePressMode", "destroyOnePressMode");
+var instantSeekPair = makePair("instantSeek", "destroyInstantSeek");
 var recoveryPair = makePair("playbackRecovery", null);
 var autoSubtitlesPair = makePair("autoSubtitles", "destroyAutoSubtitles");
 var captionStylePair = makePair("captionStylePersistence", "destroyCaptionStylePersistence");
@@ -83,6 +85,8 @@ var playbackTweaksPair = makePair("playbackTweaks", "destroyPlaybackTweaks");
 
 export var initOnePressModeLazy = onePressPair[0];
 export var destroyOnePressModeLazy = onePressPair[1];
+export var initInstantSeekLazy = instantSeekPair[0];
+export var destroyInstantSeekLazy = instantSeekPair[1];
 export var initPlaybackRecoveryLazy = recoveryPair[0];
 export var initAutoSubtitlesLazy = autoSubtitlesPair[0];
 export var destroyAutoSubtitlesLazy = autoSubtitlesPair[1];

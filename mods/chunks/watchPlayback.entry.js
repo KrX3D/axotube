@@ -1,5 +1,6 @@
 // On-demand chunk entry: Watch-page playback enhancements (chunks/watch-playback.js).
 import { initOnePressMode, destroyOnePressMode } from "../features/onePressMode.js";
+import { initInstantSeek, destroyInstantSeek } from "../features/instantSeek.js";
 import { initPlaybackRecovery } from "../features/playbackRecovery.js";
 import { initAutoSubtitles, destroyAutoSubtitles } from "../features/autoSubtitles.js";
 import {
@@ -17,6 +18,8 @@ if (win) {
   win.__AXOTUBE_CHUNKS__["watch-playback"] = {
     initOnePressMode: initOnePressMode,
     destroyOnePressMode: destroyOnePressMode,
+    initInstantSeek: initInstantSeek,
+    destroyInstantSeek: destroyInstantSeek,
     initPlaybackRecovery: initPlaybackRecovery,
     initAutoSubtitles: initAutoSubtitles,
     destroyAutoSubtitles: destroyAutoSubtitles,

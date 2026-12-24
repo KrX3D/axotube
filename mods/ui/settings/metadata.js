@@ -358,6 +358,8 @@ var SETTING_ICON = {
   enableShowOtherLanguages: "LANGUAGE",
   // Remote & Controls
   enableOnePressMode: "GAMEPAD",
+  enableInstantSeek: "SKIP_NEXT",
+  instantSeekDelayMs: "TIMER",
   enableLongPress: "QUEUE_MUSIC",
   numberKeyMode: "SETTINGS_REMOTE",
   remoteKeyRed: "LENS_RED",
