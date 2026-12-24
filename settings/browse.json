@@ -375,6 +375,31 @@
       "remove items"
     ]
   },
+  "hiddenLibraryTabs": {
+    "type": "array",
+    "default": [],
+    "section": "browse",
+    "group": "Sidebar",
+    "order": 58,
+    "label": "Hidden Library tabs",
+    "description": "Choose which tabs to hide on the Library page.",
+    "control": "tags",
+    "options": {
+      "FEmusic_last_played": "Music",
+      "FEstorefront": "Movies & Shows",
+      "FEcollection_podcasts": "Podcasts",
+      "FEmy_videos": "My Videos",
+      "FEhistory": "History",
+      "FEmy_youtube": "Watch Later",
+      "FEplaylist_aggregation": "Playlists"
+    },
+    "searchAliases": [
+      "library",
+      "tabs",
+      "history",
+      "playlists"
+    ]
+  },
   "disableChannelsOnSidebar": {
     "type": "boolean",
     "default": false,

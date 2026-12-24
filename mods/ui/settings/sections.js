@@ -219,6 +219,7 @@ export function buildSettingsTree() {
     routeColor: 1,
     launchToOnStartup: 1,
     disabledSidebarContents: 1,
+    hiddenLibraryTabs: 1,
     hideWatchedVideosPages: 1,
     sponsorBlockManualSkips: 1,
     sponsorBlockCategoryModes: 1,
@@ -246,6 +247,26 @@ export function buildSettingsTree() {
       arrayToEdit: key,
       menuHeader: heading(title, t("".concat(p, ".subtitle"))),
       options: opts
+    };
+  };
+  // Multi-select whose choices are the `options` of the setting itself.
+  var optionsSub = function optionsSub(key, icon) {
+    var entry = manifestSetting(key);
+    if (!entry || !isDependencyMet(entry)) return null;
+    var title = resolveManifestText(entry.labelKey, entry.label);
+    return {
+      name: title,
+      icon: icon,
+      value: null,
+      arrayToEdit: key,
+      menuHeader: heading(title, resolveManifestText(entry.descriptionKey, entry.description)),
+      options: Object.keys(entry.options).map(function (id) {
+        return {
+          name: entry.options[id],
+          icon: icon,
+          value: id
+        };
+      })
     };
   };
   var renderSection = function renderSection(secId) {
@@ -300,7 +321,7 @@ export function buildSettingsTree() {
     name: t("settings.home.refreshFeed"),
     icon: "REPLAY", action: "AXO_REFRESH_FEED"
   }].concat(picks(["reloadHomeOnStartup", "removeLiveVideos", "removeTopLiveGames", "removeMostRelevant", "hideUpdateReminder", "enableContinueWatchingShelf", "scrollSpeed", "enableCreatorHearts"])));
-  var sidebarSub = sec("settings.submenus.sidebar", "TAB_LIBRARY", [].concat(picks(["sortSubscriptionsByAlphabet", "disableChannelsOnSidebar"]), [arrSub("settings.home.sidebarItems", "disabledSidebarContents", tables.sidebarItems, "TAB_MORE")]));
+  var sidebarSub = sec("settings.submenus.sidebar", "TAB_LIBRARY", [].concat(picks(["sortSubscriptionsByAlphabet", "disableChannelsOnSidebar"]), [arrSub("settings.home.sidebarItems", "disabledSidebarContents", tables.sidebarItems, "TAB_MORE"), optionsSub("hiddenLibraryTabs", "TAB_LIBRARY")]));
   var browseSection = sec("settings.sections.browse", "EXPLORE", [pick("enableShorts"), watchedSub, deArrowSub, hoverPreviewsSub, thumbnailsSub, homeFeedSub, sidebarSub].concat(renderSection("browse"), [resetSectionRow("browse")]));
 
   // 4. Subtitles & Language
@@ -342,22 +363,7 @@ export function buildSettingsTree() {
   var launchSub = caps.supportsUserAgentOverride === false || isWebosRuntime ? null : !caps.hasControlServer ? null : submenu(t("settings.advanced.launch.title"), "CAST_MOBILE", [launchChoice(t("settings.advanced.launch.proxy"), "TV", false), launchChoice(t("settings.advanced.launch.debugger"), "SETTINGS_REMOTE", true)], heading(t("settings.advanced.launch.title"), t("settings.advanced.launch.subtitle")), refreshStatus);
   var tvExtrasItems = [pick("enableTizenSmartHubPreview"), pick("enableTizenScreenWake"), userAgentSub, launchSub, pick("enableWebosNativeToasts"), pick("enableWebosExperimentalSpeed"), pick("enableWebosHardwareScreenOff"), pick("enableWebosNoReloadSpeed"), pick("enableAndroidHomeChannel"), pick("enableAndroidSystemPip"), pick("enableAndroidBackgroundAudio"), pick("enableAndroidVp9RedTintFix"), pick("enableAndroidWatchNext"), pick("enableAndroidVoiceSearch"), pick("enableAndroidAmbilight"), pick("autoFrameRate"), pick("autoFrameRatePauseVideoFor")];
   var tvExtrasSub = tvExtrasItems.some(Boolean) ? sec("settings.submenus.tvExtras", "YOUTUBE_TV", tvExtrasItems) : null;
-  var logEntry = manifestSetting("logCategories");
-  var logCategoriesNode = !logEntry || !isDependencyMet(logEntry) ? null : {
-    name: resolveManifestText(logEntry.labelKey, logEntry.label),
-    icon: "BUG_REPORT",
-    value: null,
-    arrayToEdit: "logCategories",
-    menuHeader: heading(resolveManifestText(logEntry.labelKey, logEntry.label), resolveManifestText(logEntry.descriptionKey, logEntry.description)),
-    options: Object.keys(logEntry.options).map(function (id) {
-      return {
-        name: logEntry.options[id],
-        icon: "BUG_REPORT",
-        value: id
-      };
-    })
-  };
-  var experimentalSub = sec("settings.submenus.experimental", "IMPROVE_YOUTUBE", picks(["enableExperimentalResolution", "experimentalMaxResolution", "enableDebugLogs", "logCategories"]).concat(logCategoriesNode, picks(["syslogEnabled", "syslogPort"]), syslogTargetRow(caps)));
+  var experimentalSub = sec("settings.submenus.experimental", "IMPROVE_YOUTUBE", picks(["enableExperimentalResolution", "experimentalMaxResolution", "enableDebugLogs", "logCategories"]).concat(optionsSub("logCategories", "BUG_REPORT"), picks(["syslogEnabled", "syslogPort"]), syslogTargetRow(caps)));
   var resetAllTitle = t("settings.reset.allTitle");
   var resetAllSub = submenu(resetAllTitle, "TRASH", [{
     name: t("settings.reset.confirmAll"),
