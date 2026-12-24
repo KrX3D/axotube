@@ -353,6 +353,10 @@
         "title": "Sidebar",
         "subtitle": "Sort subscriptions and choose hidden sidebar items."
       },
+      "specialPlaylists": {
+        "title": "Watch Later & Liked Videos",
+        "subtitle": "Hide these playlists as a row or as a tile."
+      },
       "sidePanel": {
         "title": "Side Panel",
         "subtitle": "Shrink the description and comments panel while watching."

@@ -552,6 +552,7 @@ test("deeper sub-sub menus keep Playback, Home & Browsing, and Look & Comfort co
     "settings.submenus.thumbnails.title",
     "settings.submenus.homeFeed.title",
     "settings.submenus.sidebar.title",
+    "settings.submenus.specialPlaylists.title",
     "settings.reset.sectionTitle",
   ]);
 
