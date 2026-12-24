@@ -13,6 +13,7 @@ function syncLoaded(mod) {
     ["continueWatchingShelf", "initContinueWatchingShelf"],
     ["watchedVideosDimmer", "initWatchedVideosDimmer"],
     ["previewTeardown", "initPreviewTeardown"],
+    ["playlistTileMenu", "initPlaylistTileMenu"],
   ];
   for (var i = 0; i < pairs.length; i++) {
     var key = pairs[i][0];
@@ -78,6 +79,7 @@ var deArrowPair = makePair("deArrow", null);
 var cwPair = makePair("continueWatchingShelf", "destroyContinueWatchingShelf");
 var watchedPair = makePair("watchedVideosDimmer", "destroyWatchedVideosDimmer");
 var previewPair = makePair("previewTeardown", "destroyPreviewTeardown");
+var playlistMenuPair = makePair("playlistTileMenu", "destroyPlaylistTileMenu");
 
 export var initDeArrow = deArrowPair[0];
 export var initContinueWatchingShelfLazy = cwPair[0];
@@ -86,6 +88,8 @@ export var initWatchedVideosDimmerLazy = watchedPair[0];
 export var destroyWatchedVideosDimmerLazy = watchedPair[1];
 export var initPreviewTeardownLazy = previewPair[0];
 export var destroyPreviewTeardownLazy = previewPair[1];
+export var initPlaylistTileMenuLazy = playlistMenuPair[0];
+export var destroyPlaylistTileMenuLazy = playlistMenuPair[1];
 
 export function deArrowTitleFor() {
   var loaded = getLoadedChunk(CHUNK_ID);
@@ -113,6 +117,12 @@ export function addLongPress() {
   if (loaded && typeof loaded.addLongPress === "function") {
     return loaded.addLongPress.apply(null, arguments);
   }
+}
+
+// True when the command was a playlist tile's menu and the chunk has drawn it.
+export function showPlaylistTileMenu(menuCommand) {
+  var loaded = getLoadedChunk(CHUNK_ID);
+  return !!loaded && typeof loaded.showPlaylistTileMenu === "function" && loaded.showPlaylistTileMenu(menuCommand);
 }
 
 export function addPreviews() {

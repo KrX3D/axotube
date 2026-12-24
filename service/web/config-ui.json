@@ -2023,6 +2023,22 @@
         "options menu"
       ]
     },
+    "enableLongPressPlaylists": {
+      "label": "Playlist long-press menu",
+      "description": "Hold OK on a playlist to play or open it. Needs the long-press menu.",
+      "section": "remote",
+      "group": "Controls",
+      "order": 2.5,
+      "control": "switch",
+      "dependencies": [
+        "enableLongPress"
+      ],
+      "searchAliases": [
+        "hold",
+        "long press",
+        "playlist"
+      ]
+    },
     "enableOnePressMode": {
       "label": "One-press controls",
       "description": "Use OK to play or pause and Left or Right to skip 10 seconds without opening the bar.",

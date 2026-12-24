@@ -4,6 +4,11 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+### Remote & Controls
+- **Long-Press Menu on Playlists (`playlistTileMenu.js`, `settings/remote.json`):** New option **Playlist long-press menu** (off by default). Holding OK on a playlist offers **Play playlist** and **Open playlist**, in shelves, grids and tabs. A playlist with its own cover picture only offers **Open playlist**, because the cover is where the first video comes from.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes
