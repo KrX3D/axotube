@@ -14,6 +14,7 @@ const ROOT = path.resolve(__dirname, "..", "..");
 const SOURCE = [
   "mods/ui/settings/manifestSettings.generated.js",
   "mods/ui/settings/metadata.js",
+  "mods/features/longPressMenuEntries.js",
   "mods/ui/settings/sections.js",
   "mods/ui/settings/treeBuilder.js",
   "mods/ui/settings/renderers.js",
@@ -618,4 +619,37 @@ test("Reset all settings opens a 2-option confirmation submenu and SETTINGS_RESE
   assert.ok(h.toasts.includes("settings.reset.allDone"), "reset all toast shown");
   assert.equal(last(h).id, "axo-settings", "refreshed back to root panel");
   assert.equal(last(h).update, true, "root updated in place");
+});
+
+test("long-press menu entries can be hidden, sorted and put back in the default order", () => {
+  const h = harness({ enableLongPress: true, longPressMenuHidden: [], longPressMenuOrder: [] });
+  h.api.modernUI();
+  open(h, "settings.sections.remote.title");
+  open(h, "settings.longPressMenu.title");
+  const hideRow = open(h, "settings.longPressMenu.hidden.title").find((r) => r.title === "Save to Watch Later");
+  h.api.handleSettingsAction(action(hideRow).action, action(hideRow).parameters);
+  assert.deepEqual(Array.from(h.config.longPressMenuHidden), ["watchLater"]);
+
+  h.api.modernUI();
+  open(h, "settings.sections.remote.title");
+  open(h, "settings.longPressMenu.title");
+  const rows = open(h, "settings.longPressMenu.order.title");
+  assert.ok(!rows.some((r) => r.title === "Save to Watch Later"), "hidden entries are not offered for sorting");
+  const queue = rows.find((r) => r.title === "Add to Queue");
+  assert.equal(action(queue).action, "SETTINGS_MOVE_MENU_ENTRY");
+  h.api.handleSettingsAction(action(queue).action, action(queue).parameters);
+  assert.deepEqual(Array.from(last(h).rows, (r) => r.title).slice(0, 3), ["Play", "Add to Queue", "Save to Playlist"]);
+  assert.equal(last(h).update, true, "the open panel is updated, not stacked");
+
+  const reset = last(h).rows.find((r) => r.title === "settings.longPressMenu.resetOrder");
+  h.api.handleSettingsAction(action(reset).action, action(reset).parameters);
+  assert.equal(h.config.longPressMenuOrder.length, 0);
+  assert.equal(last(h).rows[1].title, "Save to Playlist");
+});
+
+test("the long-press entry settings disappear with the long-press menu", () => {
+  const h = harness({ enableLongPress: false });
+  h.api.modernUI();
+  const rows = open(h, "settings.sections.remote.title");
+  assert.ok(!rows.some((r) => r.title === "settings.longPressMenu.title"));
 });

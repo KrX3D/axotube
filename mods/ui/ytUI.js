@@ -13,7 +13,7 @@ export function queueMenuItem(videoPayload) {
         parameters: videoPayload,
       },
     },
-  });
+  }, "queue");
 }
 
 // The "Video Details" menu entry, shared by every long-press menu builder.
@@ -27,7 +27,7 @@ export function audioModeMenuItem() {
         parameters: null,
       },
     },
-  });
+  }, "audioMode");
 }
 
 export function sbJumpHighlightMenuItem() {
@@ -39,7 +39,7 @@ export function sbJumpHighlightMenuItem() {
         parameters: null,
       },
     },
-  });
+  }, "sbHighlight");
 }
 
 export function sbUndoSkipMenuItem() {
@@ -63,7 +63,7 @@ export function sbUpvoteMenuItem() {
         parameters: null,
       },
     },
-  });
+  }, "sbUpvote");
 }
 
 export function sbDownvoteMenuItem() {
@@ -75,7 +75,7 @@ export function sbDownvoteMenuItem() {
         parameters: null,
       },
     },
-  });
+  }, "sbDownvote");
 }
 
 export function liveEdgeMenuItem() {
@@ -99,7 +99,7 @@ export function videoDetailsMenuItem(detailsPayload) {
         parameters: detailsPayload,
       },
     },
-  });
+  }, "videoDetails");
 }
 
 function dispatchCommand(cmd, _) {
@@ -418,7 +418,7 @@ function longPressData(data) {
             MenuNavigationItemRenderer(t("menu.play"), {
               clickTrackingParams: null,
               watchEndpoint: data.watchEndpointData,
-            }),
+            }, "play"),
             MenuServiceItemRenderer(t("menu.saveWatchLater"), {
               clickTrackingParams: null,
               playlistEditEndpoint: {
@@ -430,13 +430,13 @@ function longPressData(data) {
                   },
                 ],
               },
-            }),
+            }, "watchLater"),
             MenuNavigationItemRenderer(t("menu.saveToPlaylist"), {
               clickTrackingParams: null,
               addToPlaylistEndpoint: {
                 videoId: data.videoId,
               },
-            }),
+            }, "saveToPlaylist"),
             queueMenuItem(data.item),
             videoDetailsMenuItem(
               data.details || {
@@ -459,8 +459,9 @@ function longPressData(data) {
   };
 }
 
-function MenuServiceItemRenderer(text, serviceEndpoint) {
-  return {
+// menuId is the entry's id in mods/features/longPressMenuEntries.js.
+function MenuServiceItemRenderer(text, serviceEndpoint, menuId) {
+  const item = {
     menuServiceItemRenderer: {
       text: {
         runs: [
@@ -473,10 +474,12 @@ function MenuServiceItemRenderer(text, serviceEndpoint) {
       trackingParams: null,
     },
   };
+  if (menuId) item.menuServiceItemRenderer.axoMenuId = menuId;
+  return item;
 }
 
-function MenuNavigationItemRenderer(text, navigateEndpoint) {
-  return {
+function MenuNavigationItemRenderer(text, navigateEndpoint, menuId) {
+  const item = {
     menuNavigationItemRenderer: {
       text: {
         runs: [
@@ -489,6 +492,8 @@ function MenuNavigationItemRenderer(text, navigateEndpoint) {
       trackingParams: null,
     },
   };
+  if (menuId) item.menuNavigationItemRenderer.axoMenuId = menuId;
+  return item;
 }
 
 function SettingsCategory(categoryId, items, title) {

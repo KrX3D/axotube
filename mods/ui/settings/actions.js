@@ -5,6 +5,7 @@ import { configRead } from "../../config.js";
 import { writeClientSetting } from "../../shared/clientSettings.js";
 import { setLaunchMode } from "../../shared/serviceStatus.js";
 import { showToast } from "../ytUI.js";
+import { menuOrderAfterMoveUp, visibleMenuEntryIds } from "../../features/longPressMenuEntries.js";
 import {
   DIAGNOSTICS_URL,
   SEGMENT_NEXT_MODE,
@@ -137,6 +138,15 @@ export function createSettingsActionHandler(getNodes, showPanel, rebuildTree) {
         return;
       case "SETTINGS_SEGMENT":
         applyAndRefresh(() => writeSegmentMode(p.category, SEGMENT_NEXT_MODE[segmentMode(p.category)]), p.panel, p.index, false);
+        return;
+      case "SETTINGS_MOVE_MENU_ENTRY":
+        writeClientSetting("longPressMenuOrder", "rawValue", menuOrderAfterMoveUp(p.entry));
+        if (typeof rebuildTree === "function") rebuildTree();
+        // The focus follows the entry, so pressing OK again moves it further.
+        showPanel(p.panel, true, visibleMenuEntryIds().indexOf(p.entry));
+        return;
+      case "SETTINGS_RESET_MENU_ORDER":
+        applyAndRefresh(() => writeClientSetting("longPressMenuOrder", "rawValue", []), p.panel, p.index, true);
         return;
       case "SETTINGS_STEP": {
         const range = manifestRange(p.key);

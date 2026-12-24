@@ -357,7 +357,9 @@ test("longPressMenu + ytUI + videoDetailsModal + resolveCommand: Video Details m
   vm.runInContext(
     stripModuleSyntax(read("mods/shared/lockupHelper.js")) +
     "\n" +
-    stripModuleSyntax(read("mods/features/longPressMenu.js")) +
+    stripModuleSyntax(read("mods/features/longPressMenuEntries.js")) +
+        "\n" +
+        stripModuleSyntax(read("mods/features/longPressMenu.js")) +
       "\n;globalThis.addLongPress = addLongPress; globalThis.makeVideoDetailsPayload = makeVideoDetailsPayload;",
     ctx,
     { filename: "mods/features/longPressMenu.js" },

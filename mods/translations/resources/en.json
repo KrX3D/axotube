@@ -366,6 +366,19 @@
       "confirmAll": "Yes, reset everything",
       "cancel": "Cancel",
       "allDone": "All settings reset to defaults."
+    },
+    "longPressMenu": {
+      "title": "Long-press menu entries",
+      "subtitle": "Choose and sort AxoTube's entries. YouTube's own entries stay as they are.",
+      "hidden": {
+        "title": "Hidden entries",
+        "subtitle": "Checked entries are left out of the menu."
+      },
+      "order": {
+        "title": "Sort entries",
+        "subtitle": "Press OK to move an entry up. The first one moves to the end."
+      },
+      "resetOrder": "Restore default order"
     }
   },
   "welcomeMsg": {

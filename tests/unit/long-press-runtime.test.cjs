@@ -12,8 +12,9 @@ const ROOT = path.resolve(__dirname, "..", "..");
 // dependencies stubbed. Output is compared as JSON because the module runs in
 // its own VM realm.
 function loadLongPress() {
-  const source = fs
-    .readFileSync(path.join(ROOT, "mods/features/longPressMenu.js"), "utf8")
+  const source = ["longPressMenuEntries.js", "longPressMenu.js"]
+    .map((file) => fs.readFileSync(path.join(ROOT, "mods/features", file), "utf8"))
+    .join("\n")
     .replace(BLANK_IMPORT, blank)
     .replace(BLANK_EXPORT_LIST, blank).replace(BLANK_EXPORT, blank);
   const ctx = chrome47.createContext({

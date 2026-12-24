@@ -616,6 +616,8 @@ function customAction(action, parameters) {
     case "SETTINGS_REFRESH":
     case "SETTINGS_RESET_SECTION":
     case "SETTINGS_RESET_ALL":
+    case "SETTINGS_MOVE_MENU_ENTRY":
+    case "SETTINGS_RESET_MENU_ORDER":
       handleSettingsAction(action, parameters);
       break;
     case "AXO_SPEED_SETTINGS_SHOW":
