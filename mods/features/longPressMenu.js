@@ -249,7 +249,7 @@ function isSupportedVideoLockup(lockup) {
   return true;
 }
 
-function getExistingMenuItems(onLongPressCommand) {
+export function getExistingMenuItems(onLongPressCommand) {
   if (!onLongPressCommand || typeof onLongPressCommand !== "object") return null;
   if (
     onLongPressCommand.showMenuCommand &&

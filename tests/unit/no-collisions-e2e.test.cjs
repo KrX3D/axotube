@@ -720,6 +720,7 @@ test("E2E: Three-Dots without native speed injects Speed item, dispatches POPUP_
     handleOverlayCommand: (cmd) => env.ctx.handleOverlayCommand(cmd),
     isPlayerBarPatched: () => env.cfg.enablePatchingVideoPlayer !== false,
     applyDeArrowPeek: () => {},
+    applyOwnPlaylistEntries: () => {},
     showVideoDetailsModal: () => {},
     dismissVideoDetailsModal: () => {},
     VIDEO_DETAILS_MODAL_ID: "axotube_video_details_modal",

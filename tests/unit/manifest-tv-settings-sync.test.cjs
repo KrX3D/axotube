@@ -122,6 +122,7 @@ test("treeBuilder.js automatically renders every standard non-hidden manifest se
     enableHqThumbnails: true,
     enableAutoSubtitles: true,
     enablePanelShrink: true,
+    enableLongPress: true,
     clockMode: "always",
     enableScreenDimming: true,
     enableWhoIsWatchingMenu: true,

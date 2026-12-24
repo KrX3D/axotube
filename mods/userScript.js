@@ -42,6 +42,8 @@ import {
   destroyWatchedVideosDimmerLazy as destroyWatchedVideosDimmer,
   initContinueWatchingShelfLazy as initContinueWatchingShelf,
   destroyContinueWatchingShelfLazy as destroyContinueWatchingShelf,
+  initOwnPlaylistsLazy,
+  destroyOwnPlaylistsLazy,
 } from "./chunks/browseFeedsLazy.js";
 import { scheduleIdlePrewarm } from "./core/chunkLoader.js";
 
@@ -309,6 +311,13 @@ registerFeature({
   enabledWhen: "enableContinueWatchingShelf",
   init: initContinueWatchingShelf,
   destroy: destroyContinueWatchingShelf,
+});
+registerFeature({
+  id: "ownPlaylists",
+  stage: "idle",
+  enabledWhen: "longPressShowPlaylists",
+  init: initOwnPlaylistsLazy,
+  destroy: destroyOwnPlaylistsLazy,
 });
 registerFeature({
   id: "fidelityMode",

@@ -359,6 +359,7 @@ var SETTING_ICON = {
   // Remote & Controls
   enableOnePressMode: "GAMEPAD",
   enableLongPress: "QUEUE_MUSIC",
+  longPressShowPlaylists: "PLAYLISTS",
   numberKeyMode: "SETTINGS_REMOTE",
   remoteKeyRed: "LENS_RED",
   remoteKeyGreen: "LENS_GREEN",

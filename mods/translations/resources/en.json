@@ -248,7 +248,23 @@
         "subtitle": "Speed, memory, updates, TV extras, and logs"
       }
     },
+    "longPressPlaylists": {
+      "loading": "Loading your playlists…",
+      "empty": "No playlists found. Sign in, or try again in a moment.",
+      "pick": {
+        "title": "Choose playlists",
+        "subtitle": "None ticked means all. The menu shows at most 15."
+      },
+      "order": {
+        "title": "Playlist order",
+        "subtitle": "Press a playlist to move it one place up."
+      }
+    },
     "submenus": {
+      "longPressPlaylists": {
+        "title": "Playlists in the long-press menu",
+        "subtitle": "Save a video to one of your playlists with one press."
+      },
       "playerButtons": {
         "title": "Player Buttons",
         "subtitle": "Turn on Custom buttons first to show extra controls."
@@ -412,6 +428,7 @@
     "play": "Play",
     "saveWatchLater": "Save to Watch Later",
     "saveToPlaylist": "Save to Playlist",
+    "addToNamedPlaylist": "Save to {{name}}",
     "addToQueue": "Add to Queue",
     "videoDetails": "Video Details",
     "audioOnlyMode": "OLED Audio-Only Mode",
@@ -457,6 +474,8 @@
     "queueAdded": "Video added to queue.",
     "queueAddFailed": "Nothing to add to the queue.",
     "queueCleared": "Video queue cleared.",
+    "playlistSaved": "Saved to {{name}}.",
+    "playlistSaveFailed": "Could not save to {{name}}.",
     "checkingForUpdates": "Checking for updates…",
     "upToDate": "You are on the latest version ({{version}}).",
     "updateCheckFailed": "Could not check for updates.",

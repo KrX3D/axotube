@@ -4,6 +4,15 @@ import { initDeArrow, deArrowTitleFor, getDeArrowData, getOriginalTile } from ".
 import { applyDeArrowPeek } from "../features/deArrowPeek.js";
 import { addLongPress } from "../features/longPressMenu.js";
 import {
+  initOwnPlaylists,
+  destroyOwnPlaylists,
+  applyOwnPlaylistEntries,
+  addToOwnPlaylist,
+  getOwnPlaylists,
+  getPickedPlaylists,
+  loadOwnPlaylists,
+} from "../features/ownPlaylists.js";
+import {
   initContinueWatchingShelf,
   destroyContinueWatchingShelf,
   injectContinueWatchingShelf,
@@ -25,6 +34,13 @@ registerChunk("browse-feeds", {
   getOriginalTile: getOriginalTile,
   applyDeArrowPeek: applyDeArrowPeek,
   addLongPress: addLongPress,
+  initOwnPlaylists: initOwnPlaylists,
+  destroyOwnPlaylists: destroyOwnPlaylists,
+  applyOwnPlaylistEntries: applyOwnPlaylistEntries,
+  addToOwnPlaylist: addToOwnPlaylist,
+  getOwnPlaylists: getOwnPlaylists,
+  getPickedPlaylists: getPickedPlaylists,
+  loadOwnPlaylists: loadOwnPlaylists,
   initContinueWatchingShelf: initContinueWatchingShelf,
   destroyContinueWatchingShelf: destroyContinueWatchingShelf,
   injectContinueWatchingShelf: injectContinueWatchingShelf,

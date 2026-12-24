@@ -68,7 +68,7 @@ import { isSpeedControlAllowed } from "../ui/speedUI.js";
 import * as performanceMode from "../shared/performanceMode.js";
 import * as hqThumbnails from "../shared/hqThumbnails.js";
 import AXOTUBE_VERSION from "../version.js";
-import { deArrowTitleFor, getDeArrowData, getOriginalTile } from "../chunks/browseFeedsLazy.js";
+import { deArrowTitleFor, getDeArrowData, getOriginalTile, getOwnPlaylists, getPickedPlaylists, loadOwnPlaylists } from "../chunks/browseFeedsLazy.js";
 import { getResolutionClampInfo } from "../features/preferredVideoQuality.js";
 import { registerManagedCache } from "../features/sessionStability.js";
 import { detectSsaiAdState } from "../features/ads/player.js";
@@ -227,6 +227,9 @@ export function installRuntimeBridge(winOverride) {
     deArrowTitleFor: deArrowTitleFor,
     getDeArrowData: getDeArrowData,
     getOriginalTile: getOriginalTile,
+    getOwnPlaylists: getOwnPlaylists,
+    getPickedPlaylists: getPickedPlaylists,
+    loadOwnPlaylists: loadOwnPlaylists,
     getResolutionClampInfo: getResolutionClampInfo,
     registerManagedCache: registerManagedCache,
     detectSsaiAdState: detectSsaiAdState,

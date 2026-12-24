@@ -13,6 +13,7 @@ function syncLoaded(mod) {
     ["continueWatchingShelf", "initContinueWatchingShelf"],
     ["watchedVideosDimmer", "initWatchedVideosDimmer"],
     ["previewTeardown", "initPreviewTeardown"],
+    ["ownPlaylists", "initOwnPlaylists"],
   ];
   for (var i = 0; i < pairs.length; i++) {
     var key = pairs[i][0];
@@ -78,6 +79,7 @@ var deArrowPair = makePair("deArrow", null);
 var cwPair = makePair("continueWatchingShelf", "destroyContinueWatchingShelf");
 var watchedPair = makePair("watchedVideosDimmer", "destroyWatchedVideosDimmer");
 var previewPair = makePair("previewTeardown", "destroyPreviewTeardown");
+var ownPlaylistsPair = makePair("ownPlaylists", "destroyOwnPlaylists");
 
 export var initDeArrow = deArrowPair[0];
 export var initContinueWatchingShelfLazy = cwPair[0];
@@ -86,6 +88,8 @@ export var initWatchedVideosDimmerLazy = watchedPair[0];
 export var destroyWatchedVideosDimmerLazy = watchedPair[1];
 export var initPreviewTeardownLazy = previewPair[0];
 export var destroyPreviewTeardownLazy = previewPair[1];
+export var initOwnPlaylistsLazy = ownPlaylistsPair[0];
+export var destroyOwnPlaylistsLazy = ownPlaylistsPair[1];
 
 export function deArrowTitleFor() {
   var loaded = getLoadedChunk(CHUNK_ID);
@@ -177,5 +181,34 @@ export function clearContinueWatching() {
       return mod.clearContinueWatching.apply(null, args);
     }
     return false;
+  });
+}
+
+export function applyOwnPlaylistEntries(cmd) {
+  var loaded = getLoadedChunk(CHUNK_ID);
+  if (loaded && typeof loaded.applyOwnPlaylistEntries === "function") {
+    loaded.applyOwnPlaylistEntries(cmd);
+  }
+}
+
+export function addToOwnPlaylist(parameters) {
+  return loadBrowseFeeds(true).then(function (mod) {
+    return mod && typeof mod.addToOwnPlaylist === "function" ? mod.addToOwnPlaylist(parameters) : false;
+  });
+}
+
+export function getOwnPlaylists() {
+  var loaded = getLoadedChunk(CHUNK_ID);
+  return loaded && typeof loaded.getOwnPlaylists === "function" ? loaded.getOwnPlaylists() : [];
+}
+
+export function getPickedPlaylists() {
+  var loaded = getLoadedChunk(CHUNK_ID);
+  return loaded && typeof loaded.getPickedPlaylists === "function" ? loaded.getPickedPlaylists() : [];
+}
+
+export function loadOwnPlaylists() {
+  return loadBrowseFeeds().then(function (mod) {
+    return mod && typeof mod.loadOwnPlaylists === "function" ? mod.loadOwnPlaylists() : [];
   });
 }
