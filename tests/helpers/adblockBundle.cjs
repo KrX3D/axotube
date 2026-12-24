@@ -16,6 +16,7 @@ const MODULES = [
   "mods/features/ads/rules.js",
   "mods/features/ads/fallback.js",
   "mods/features/ads/player.js",
+  "mods/features/premiumShelfHider.js",
   "mods/features/ads/shelves.js",
   "mods/features/ads/responseAds.js",
   "mods/features/telemetry/endpoints.js",

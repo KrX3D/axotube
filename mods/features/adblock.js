@@ -18,6 +18,7 @@
  *   playerNotices.js        paid promo, end screens, you-there, sign-in prompts
  *   sponsorBlockActions.js  SponsorBlock skip buttons
  *   queuedVideosShelf.js    queued videos shelf
+ *   premiumShelfHider.js    YouTube Premium rows (called from ads/shelves.js)
  *   playbackContextStringify.js  JSON.stringify playback fix
  *
  * Guide filtering is registered alongside these filters in the response pipeline.
@@ -120,6 +121,7 @@ function readFlags() {
     removeLiveVideos: !!configRead("removeLiveVideos"),
     removeTopLiveGames: !!configRead("removeTopLiveGames"),
     removeMostRelevant: !!configRead("removeMostRelevant"),
+    hidePremiumShelves: !!configRead("hidePremiumShelves"),
     hideUpdateReminder: configRead("hideUpdateReminder") !== false,
     disableEnlargingThumbnails: configRead("disableEnlargingThumbnails") === true,
     enableShrinkingThumbnails: configRead("enableShrinkingThumbnails") === true,
@@ -132,6 +134,7 @@ function shelfOptions(flags, adsOn, previews) {
   return {
     removeAds: adsOn,
     removeShorts: !flags.shorts,
+    hidePremium: flags.hidePremiumShelves,
     addPreviews: previews,
     disableEnlargingThumbnails: !!flags.disableEnlargingThumbnails,
     enableShrinkingThumbnails: !!flags.enableShrinkingThumbnails,
