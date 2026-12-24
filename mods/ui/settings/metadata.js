@@ -326,6 +326,8 @@ var SETTING_ICON = {
   enableHideEndScreenCards: "VISIBILITY_OFF",
   // Home & Browsing
   enableShorts: "YOUTUBE_SHORTS_FILL_24",
+  hideMembersOnlyVideos: "VISIBILITY_OFF",
+  hideQualityBadges: "VISIBILITY_OFF",
   watchedVideosMode: "EYE_OFF",
   hideWatchedVideosThreshold: "TIMER",
   separateWatchedShelf: "WATCH_HISTORY",

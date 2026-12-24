@@ -1909,6 +1909,24 @@
       ],
       "tier": "simple"
     },
+    "hideMembersOnlyVideos": {
+      "type": "boolean",
+      "default": false,
+      "section": "browse",
+      "group": "Browsing",
+      "order": 2,
+      "label": "Hide members-only videos",
+      "description": "Hide videos that only paying channel members can watch, on every page.",
+      "control": "switch",
+      "searchAliases": [
+        "members only",
+        "membership",
+        "channel member",
+        "join",
+        "sponsors"
+      ],
+      "tier": "advanced"
+    },
     "enablePreviews": {
       "type": "boolean",
       "default": true,
@@ -2274,6 +2292,25 @@
         "thumbnail",
         "focus"
       ]
+    },
+    "hideQualityBadges": {
+      "type": "boolean",
+      "default": false,
+      "section": "browse",
+      "group": "Thumbnails",
+      "order": 37,
+      "label": "Hide 4K & dubbed badges",
+      "description": "Remove the 4K, 8K, HDR and auto-dubbed badges from video tiles.",
+      "control": "switch",
+      "searchAliases": [
+        "4k",
+        "8k",
+        "hdr",
+        "resolution badge",
+        "quality badge",
+        "auto-dubbed"
+      ],
+      "tier": "advanced"
     },
     "enableShowUserLanguage": {
       "type": "boolean",

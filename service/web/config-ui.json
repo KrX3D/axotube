@@ -1548,6 +1548,22 @@
         "short videos"
       ]
     },
+    "hideMembersOnlyVideos": {
+      "label": "Hide members-only videos",
+      "description": "Hide videos that only paying channel members can watch, on every page.",
+      "section": "browse",
+      "group": "Browsing",
+      "order": 2,
+      "control": "switch",
+      "tier": "advanced",
+      "searchAliases": [
+        "members only",
+        "membership",
+        "channel member",
+        "join",
+        "sponsors"
+      ]
+    },
     "enablePreviews": {
       "label": "Hover previews",
       "description": "Play a short video preview when a tile is highlighted.",
@@ -1838,6 +1854,23 @@
         "shrink",
         "thumbnail",
         "focus"
+      ]
+    },
+    "hideQualityBadges": {
+      "label": "Hide 4K & dubbed badges",
+      "description": "Remove the 4K, 8K, HDR and auto-dubbed badges from video tiles.",
+      "section": "browse",
+      "group": "Thumbnails",
+      "order": 37,
+      "control": "switch",
+      "tier": "advanced",
+      "searchAliases": [
+        "4k",
+        "8k",
+        "hdr",
+        "resolution badge",
+        "quality badge",
+        "auto-dubbed"
       ]
     },
     "enableShowUserLanguage": {
