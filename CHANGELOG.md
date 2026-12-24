@@ -4,6 +4,11 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+### Browsing
+- **Hide Channel Rows (`channelShelfHider.js`, `settings/browse.json`):** New **Hide channel rows** setting (off by default) removes rows made of channel tiles, such as "Your top channels", from the feeds. Rows are recognised by their content instead of their title, so it works in every language. Search results and channel grids are left alone.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes

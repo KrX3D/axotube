@@ -40,6 +40,21 @@
       "most relevant"
     ]
   },
+  "hideChannelShelves": {
+    "type": "boolean",
+    "default": false,
+    "section": "browse",
+    "group": "Home Feed",
+    "order": 54,
+    "label": "Hide channel rows",
+    "description": "Hide rows made of channels, such as Your top channels. Search results keep them.",
+    "control": "switch",
+    "searchAliases": [
+      "channels",
+      "top channels",
+      "shelves"
+    ]
+  },
   "hideUpdateReminder": {
     "type": "boolean",
     "default": true,

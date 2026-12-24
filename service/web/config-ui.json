@@ -1413,6 +1413,19 @@
         "most relevant"
       ]
     },
+    "hideChannelShelves": {
+      "label": "Hide channel rows",
+      "description": "Hide rows made of channels, such as Your top channels. Search results keep them.",
+      "section": "browse",
+      "group": "Home Feed",
+      "order": 54,
+      "control": "switch",
+      "searchAliases": [
+        "channels",
+        "top channels",
+        "shelves"
+      ]
+    },
     "hideUpdateReminder": {
       "label": "Hide update reminder",
       "description": "Hide YouTube's unsupported device or update reminder banner.",
