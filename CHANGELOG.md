@@ -4,6 +4,13 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+### Channels Left Out of Subscriptions
+- **Hidden in Subscriptions** (Settings → Home & Browsing): pick channels from a list; their videos disappear from the Subscriptions page and stay visible everywhere else. The phone page can edit the list too.
+- The list holds the channels of your newest subscription videos, the channel tabs of the page, and channels seen earlier, because YouTube TV offers no plain list of subscriptions.
+- Channels are matched by name. When a tile shows an artist or several channels instead, the uploader is looked up in the background, so such a video disappears from the next time the page is opened.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes
