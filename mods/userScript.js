@@ -140,6 +140,8 @@ import {
 import {
   initOnePressModeLazy,
   destroyOnePressModeLazy,
+  initInstantSeekLazy,
+  destroyInstantSeekLazy,
   initPlaybackRecoveryLazy,
   initAutoSubtitlesLazy,
   destroyAutoSubtitlesLazy,
@@ -392,6 +394,13 @@ registerFeature({
   enabledWhen: "enableOnePressMode",
   init: initOnePressModeLazy,
   destroy: destroyOnePressModeLazy,
+});
+registerFeature({
+  id: "instantSeek",
+  stage: "player",
+  enabledWhen: "enableInstantSeek",
+  init: initInstantSeekLazy,
+  destroy: destroyInstantSeekLazy,
 });
 registerFeature({
   id: "autoSubtitles",

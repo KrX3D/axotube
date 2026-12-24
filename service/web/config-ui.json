@@ -2037,6 +2037,39 @@
         "shortcuts"
       ]
     },
+    "enableInstantSeek": {
+      "label": "Instant seek",
+      "description": "Move the seek bar with Left or Right and the video jumps there by itself after you let go. No OK needed.",
+      "section": "remote",
+      "group": "Controls",
+      "order": 1.1,
+      "control": "switch",
+      "searchAliases": [
+        "seek",
+        "seek bar",
+        "progress bar",
+        "scrub",
+        "jump",
+        "without ok"
+      ]
+    },
+    "instantSeekDelayMs": {
+      "label": "Instant seek delay",
+      "description": "How long to wait after you let go of Left or Right before the video jumps.",
+      "section": "remote",
+      "group": "Controls",
+      "order": 1.2,
+      "control": "range",
+      "unit": "ms",
+      "step": 250,
+      "dependencies": [
+        "enableInstantSeek"
+      ],
+      "searchAliases": [
+        "seek delay",
+        "seek wait"
+      ]
+    },
     "remoteKeyRed": {
       "label": "Red button",
       "description": "Action for the Red button on your TV remote. Default opens Diagnostics.",

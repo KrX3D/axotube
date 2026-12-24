@@ -128,6 +128,8 @@
     "enableCaptionStylePersistence": true,
     "enableLongPress": true,
     "enableOnePressMode": false,
+    "enableInstantSeek": false,
+    "instantSeekDelayMs": 500,
     "remoteKeyRed": "none",
     "remoteKeyGreen": "none",
     "remoteKeyYellow": "none",
@@ -246,6 +248,10 @@
     "hideWatchedVideosThreshold": [
       0,
       100
+    ],
+    "instantSeekDelayMs": [
+      250,
+      1500
     ],
     "dimmingTimeout": [
       1,
