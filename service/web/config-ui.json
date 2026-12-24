@@ -1548,6 +1548,21 @@
         "short videos"
       ]
     },
+    "hideViewCounts": {
+      "label": "Hide view counts",
+      "description": "Hide how often a video was watched on every tile. Live viewer numbers stay.",
+      "section": "browse",
+      "group": "Browsing",
+      "order": 3,
+      "control": "switch",
+      "tier": "advanced",
+      "searchAliases": [
+        "views",
+        "view count",
+        "clicks",
+        "watched times"
+      ]
+    },
     "enablePreviews": {
       "label": "Hover previews",
       "description": "Play a short video preview when a tile is highlighted.",

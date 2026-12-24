@@ -1909,6 +1909,23 @@
       ],
       "tier": "simple"
     },
+    "hideViewCounts": {
+      "type": "boolean",
+      "default": false,
+      "section": "browse",
+      "group": "Browsing",
+      "order": 3,
+      "label": "Hide view counts",
+      "description": "Hide how often a video was watched on every tile. Live viewer numbers stay.",
+      "control": "switch",
+      "searchAliases": [
+        "views",
+        "view count",
+        "clicks",
+        "watched times"
+      ],
+      "tier": "advanced"
+    },
     "enablePreviews": {
       "type": "boolean",
       "default": true,
