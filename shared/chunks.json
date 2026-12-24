@@ -84,7 +84,7 @@
       "entry": "chunks/browseExtras.entry.js",
       "budgetKiB": 64,
       "prewarm": false,
-      "description": "Optional browse, search, and UX enhancements (QWERTY/System Keyboard, Keyless Original Titles, On-Screen Clock, Number Key Shortcuts, Fidelity Mode)"
+      "description": "Optional browse, search, and UX enhancements (QWERTY/System Keyboard, Keyless Original Titles, On-Screen Clock, Number Key Shortcuts, Fidelity Mode, Recent Searches)"
     },
     {
       "id": "platform-webos",

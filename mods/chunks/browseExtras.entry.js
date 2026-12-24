@@ -4,6 +4,12 @@ import { initOriginalTitles, destroyOriginalTitles } from "../features/originalT
 import { initClock, destroyClock } from "../features/clock.js";
 import { initNumberKeyShortcuts, destroyNumberKeyShortcuts } from "../features/numberKeyShortcuts.js";
 import { initFidelityMode, destroyFidelityMode } from "../features/fidelityMode.js";
+import {
+  initRecentSearches,
+  destroyRecentSearches,
+  showRecentSearches,
+  clearRecentSearches,
+} from "../features/recentSearches.js";
 
 var win = typeof window !== "undefined" ? window : null;
 if (win) {
@@ -21,5 +27,9 @@ if (win) {
     destroyNumberKeyShortcuts: destroyNumberKeyShortcuts,
     initFidelityMode: initFidelityMode,
     destroyFidelityMode: destroyFidelityMode,
+    initRecentSearches: initRecentSearches,
+    destroyRecentSearches: destroyRecentSearches,
+    showRecentSearches: showRecentSearches,
+    clearRecentSearches: clearRecentSearches,
   };
 }

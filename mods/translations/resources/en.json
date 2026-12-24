@@ -249,6 +249,10 @@
       }
     },
     "submenus": {
+      "recentSearches": {
+        "title": "Recent searches",
+        "subtitle": "Run an earlier search again without typing"
+      },
       "playerButtons": {
         "title": "Player Buttons",
         "subtitle": "Turn on Custom buttons first to show extra controls."
@@ -551,6 +555,16 @@
     "endedTitle": "Sleep Timer Ended",
     "wakeHint": "Playback paused · Press any key to wake",
     "hudEndOfVideo": "Sleep: End of video"
+  },
+  "recentSearches": {
+    "title": "Recent searches",
+    "subtitle": "Saved only on this TV",
+    "show": "Show searches",
+    "empty": "No searches yet. Search for something and it will show up here.",
+    "off": "Nothing saved. Turn on Remember searches to fill this list.",
+    "clear": "Clear recent searches",
+    "cleared": "Recent searches cleared.",
+    "clearFailed": "Could not clear the recent searches."
   },
   "chapters": {
     "title": "Chapters",

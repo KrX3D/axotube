@@ -574,5 +574,20 @@
       "thumbnail",
       "focus"
     ]
+  },
+  "enableRecentSearches": {
+    "type": "boolean",
+    "default": false,
+    "section": "browse",
+    "group": "Browsing",
+    "order": 47,
+    "label": "Remember searches",
+    "description": "Keep the last 20 searches on this TV and run them again from Recent searches in the TV settings.",
+    "control": "switch",
+    "searchAliases": [
+      "recent searches",
+      "search history",
+      "search again"
+    ]
   }
 }

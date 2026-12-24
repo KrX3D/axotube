@@ -552,8 +552,11 @@ test("deeper sub-sub menus keep Playback, Home & Browsing, and Look & Comfort co
     "settings.submenus.thumbnails.title",
     "settings.submenus.homeFeed.title",
     "settings.submenus.sidebar.title",
+    "settings.submenus.recentSearches.title",
     "settings.reset.sectionTitle",
   ]);
+  const recentRows = open(h, "settings.submenus.recentSearches.title");
+  assert.deepEqual(Array.from(recentRows, (r) => r.title), ["Remember searches", "recentSearches.show"]);
 
   // Look & Comfort submenus
   h.api.modernUI();
