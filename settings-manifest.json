@@ -2293,6 +2293,25 @@
         "focus"
       ]
     },
+    "hideQualityBadges": {
+      "type": "boolean",
+      "default": false,
+      "section": "browse",
+      "group": "Thumbnails",
+      "order": 37,
+      "label": "Hide 4K & dubbed badges",
+      "description": "Remove the 4K, 8K, HDR and auto-dubbed badges from video tiles.",
+      "control": "switch",
+      "searchAliases": [
+        "4k",
+        "8k",
+        "hdr",
+        "resolution badge",
+        "quality badge",
+        "auto-dubbed"
+      ],
+      "tier": "advanced"
+    },
     "enableShowUserLanguage": {
       "type": "boolean",
       "default": true,

@@ -1856,6 +1856,23 @@
         "focus"
       ]
     },
+    "hideQualityBadges": {
+      "label": "Hide 4K & dubbed badges",
+      "description": "Remove the 4K, 8K, HDR and auto-dubbed badges from video tiles.",
+      "section": "browse",
+      "group": "Thumbnails",
+      "order": 37,
+      "control": "switch",
+      "tier": "advanced",
+      "searchAliases": [
+        "4k",
+        "8k",
+        "hdr",
+        "resolution badge",
+        "quality badge",
+        "auto-dubbed"
+      ]
+    },
     "enableShowUserLanguage": {
       "label": "Pin my language",
       "description": "Keep your account language at the top of the subtitle language menu.",

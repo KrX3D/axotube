@@ -116,6 +116,7 @@
     "enableCreatorHearts": true,
     "disableEnlargingThumbnails": false,
     "enableShrinkingThumbnails": false,
+    "hideQualityBadges": false,
     "enableShowUserLanguage": true,
     "enableShowOtherLanguages": false,
     "enableAutoSubtitles": true,

@@ -295,7 +295,7 @@ export function buildSettingsTree() {
   var watchedSub = sec("settings.browsing.hideWatched", "WATCH_HISTORY", [].concat(picks(["watchedVideosMode", "hideWatchedVideosThreshold", "separateWatchedShelf"]), [watchedPagesNode]));
   var deArrowSub = sec("settings.submenus.deArrow", "SPARKLE", picks(["enableDeArrowTitles", "enableDeArrowThumbnails", "enableDeArrowPeek"]));
   var hoverPreviewsSub = sec("settings.submenus.hoverPreviews", "MULTIVIEW", picks(["enablePreviews", "previewLengthSeconds", "previewMaxQuality", "previewSound"]));
-  var thumbnailsSub = sec("settings.submenus.thumbnails", "VIDEO_QUALITY", picks(["enableHqThumbnails", "hqThumbnailQuality", "disableEnlargingThumbnails", "enableShrinkingThumbnails"]));
+  var thumbnailsSub = sec("settings.submenus.thumbnails", "VIDEO_QUALITY", picks(["enableHqThumbnails", "hqThumbnailQuality", "disableEnlargingThumbnails", "enableShrinkingThumbnails", "hideQualityBadges"]));
   var homeFeedSub = sec("settings.submenus.homeFeed", "HOME", [sec("settings.home.startup", "HOME", tables.startupPages), {
     name: t("settings.home.refreshFeed"),
     icon: "REPLAY", action: "AXO_REFRESH_FEED"

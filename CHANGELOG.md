@@ -8,6 +8,7 @@ Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section
 
 ### Browsing
 - **Hide Members-Only Videos (`badgedVideoHider.js`, `videoBadges.js`, `settings/browse.json`):** New **Hide members-only videos** setting (off by default) removes videos that need a paid channel membership from rows and grids on every page, and rows left with no videos. Badges are read by a shared helper that finds them on tiles and lockups alike.
+- **Hide 4K/8K and Dubbed Badges (`qualityBadgeHider.js`, `videoBadges.js`, `settings/browse.json`):** New **Hide 4K & dubbed badges** setting (off by default) takes the resolution (4K, 8K, UHD, HDR) and auto-dubbed badges off video tiles. Other badges stay; with detailed logs for filters on, each one is logged once with its text.
 
 ## v1.92.1
 
