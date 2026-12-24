@@ -10,6 +10,7 @@ import { getPairingInfo } from "../../shared/pairingInfo.js";
 import { getServiceStatus, refreshStatus } from "../../shared/serviceStatus.js";
 import { getSleepTimerLabel } from "../../chunks/audioModeLazy.js";
 import { getResolutionClampInfo } from "../../features/preferredVideoQuality.js";
+import { listWatchedExceptions } from "../../features/hideWatchedExemptions.js";
 import { GITHUB_URL, DISCORD_URL, DIAGNOSTICS_URL, manifestList, manifestSetting, manifestEnum, manifestThemeColors, getSettingsTables, getSegmentTypes, segmentMode, toggle, radio, submenu, heading, livePanel, withHint, launchChoice, platformCaps, isSettingAllowed, isDependencyMet, rangeValuesFor, formatRangeVal, SECTION_ICON, SETTING_ICON, CUSTOM_CONTROLS, SPECIAL_RENDER, SIMPLE_MODE_ITEMS } from "./metadata.js";
 function resolveManifestText(key, fallback) {
   if (!key) return fallback;
@@ -186,6 +187,35 @@ function resetSectionRow(sectionId) {
     }
   };
 }
+// Selecting a row adds the open page to the exceptions or takes an exception off the list
+// (an array write toggles the value).
+function watchedExceptionsNode() {
+  var p = "settings.browsing.hideWatched.exceptions.";
+  var icons = { playlist: "PLAYLISTS", channelPage: "ACCOUNT_CIRCLE", channel: "PERSON" };
+  var title = t(p + "title");
+  var list = typeof listWatchedExceptions === "function" && listWatchedExceptions() || [];
+  var rows = list.map(function (entry, i) {
+    return {
+      name: entry.stored ? entry.title : t(p + "add", { name: entry.title }),
+      icon: entry.stored ? icons[entry.kind] : "ADD",
+      hint: t(p + entry.kind) + (entry.stored ? " · " + t(p + "remove") : ""),
+      action: "SETTINGS_SET",
+      actionParams: {
+        key: entry.key,
+        valName: "arrayValue",
+        value: entry.value,
+        // The list can get one row shorter, so keep the focus on a row that is still there.
+        index: Math.max(0, Math.min(i, list.length - 2))
+      }
+    };
+  });
+  if (!rows.length) rows.push({
+    name: t(p + "empty"),
+    icon: "INFO",
+    cancelPopup: true
+  });
+  return submenu(title, "VISIBILITY", rows, heading(title, t(p + "subtitle")));
+}
 export function buildSettingsTree() {
   var caps = platformCaps();
   var list = manifestList();
@@ -220,6 +250,9 @@ export function buildSettingsTree() {
     launchToOnStartup: 1,
     disabledSidebarContents: 1,
     hideWatchedVideosPages: 1,
+    hideWatchedExemptPlaylists: 1,
+    hideWatchedExemptChannelPages: 1,
+    hideWatchedExemptChannelNames: 1,
     sponsorBlockManualSkips: 1,
     sponsorBlockCategoryModes: 1,
     sponsorBlockMuteCategories: 1
@@ -292,7 +325,7 @@ export function buildSettingsTree() {
 
   // 3. Home & Browsing
   var watchedPagesNode = isDependencyMet(manifestSetting("hideWatchedVideosPages")) ? arrSub("settings.browsing.hideWatched.pages", "hideWatchedVideosPages", tables.watchedPages, "BOOKMARK") : null;
-  var watchedSub = sec("settings.browsing.hideWatched", "WATCH_HISTORY", [].concat(picks(["watchedVideosMode", "hideWatchedVideosThreshold", "separateWatchedShelf"]), [watchedPagesNode]));
+  var watchedSub = sec("settings.browsing.hideWatched", "WATCH_HISTORY", [].concat(picks(["watchedVideosMode", "hideWatchedVideosThreshold", "separateWatchedShelf"]), [watchedPagesNode, watchedPagesNode ? watchedExceptionsNode() : null]));
   var deArrowSub = sec("settings.submenus.deArrow", "SPARKLE", picks(["enableDeArrowTitles", "enableDeArrowThumbnails", "enableDeArrowPeek"]));
   var hoverPreviewsSub = sec("settings.submenus.hoverPreviews", "MULTIVIEW", picks(["enablePreviews", "previewLengthSeconds", "previewMaxQuality", "previewSound"]));
   var thumbnailsSub = sec("settings.submenus.thumbnails", "VIDEO_QUALITY", picks(["enableHqThumbnails", "hqThumbnailQuality", "disableEnlargingThumbnails", "enableShrinkingThumbnails"]));

@@ -8,6 +8,11 @@ import { registerNodeVisitor, REMOVE_NODE } from "../shared/responsePipeline.js"
 import { isUltraPerformance } from "../shared/performanceMode.js";
 import { ShelfRenderer } from "../ui/ytUI.js";
 import { isAdItem } from "./ads/rules.js";
+import {
+  isWatchedExceptionPage,
+  isWatchedExceptionCard,
+  isWatchedExceptionTile,
+} from "./hideWatchedExemptions.js";
 import { unwrapCard, getLockupVideoId, getLockupWatchedPercent } from "../shared/lockupHelper.js";
 
 import { subscribeRoute } from "../shared/eventBus.js";
@@ -98,6 +103,7 @@ function getHideContext() {
   var pages = configRead("hideWatchedVideosPages");
   var pageName = getCurrentPageName();
   if (!pageMatchesScope(pages, pageName)) return null;
+  if (isWatchedExceptionPage()) return null;
   var rawThreshold = configRead("hideWatchedVideosThreshold");
   var threshold = typeof rawThreshold === "number" && isFinite(rawThreshold) ? rawThreshold : 80;
   return { mode: mode, threshold: threshold, pageName: pageName };
@@ -286,7 +292,7 @@ export function applySeparateWatchedShelf(shelves, response, opts) {
     for (var j = 0; j < shelfItems.length; j++) {
       var item = shelfItems[j];
       var card = unwrapCard(item);
-      if (card && !isAdItem(item) && shouldHideTileRenderer(card.node, threshold)) {
+      if (card && !isAdItem(item) && shouldHideTileRenderer(card.node, threshold) && !isWatchedExceptionCard(card.node)) {
         var vid = extractTileVideoId(card.node);
         var alreadySeen = vid ? !!seenIds[vid] : false;
         if (!alreadySeen && collected.length < MAX_REWATCH_ITEMS) {
@@ -339,7 +345,7 @@ export function hideVideo(items) {
   return items.filter(function (item) {
     var card = unwrapCard(item);
     if (!card) return true;
-    return !shouldHideTileRenderer(card.node, ctx.threshold);
+    return !shouldHideTileRenderer(card.node, ctx.threshold) || isWatchedExceptionCard(card.node);
   });
 }
 
@@ -433,7 +439,7 @@ export function scanWatchedTiles(rootEl) {
     }
     var pct = getDomTileWatchedPercent(tile);
     var meetsThreshold = pct > 0 && (ctx.threshold === 0 ? pct > 0 : pct >= ctx.threshold);
-    if (meetsThreshold) {
+    if (meetsThreshold && !isWatchedExceptionTile(tile)) {
       if (!canCheck || !hasClass) tile.classList.add("axo-watched-tile");
       // In ultra mode, avoid expensive CSS filter: grayscale(...) on tiles.
       if (ultra && tile.style) {
@@ -571,6 +577,9 @@ function onWatchedConfigChange(ev) {
     key !== "enableHideWatchedVideos" &&
     key !== "hideWatchedVideosThreshold" &&
     key !== "hideWatchedVideosPages" &&
+    key !== "hideWatchedExemptPlaylists" &&
+    key !== "hideWatchedExemptChannelPages" &&
+    key !== "hideWatchedExemptChannelNames" &&
     key !== "performanceMode" &&
     key !== "enablePerformanceMode"
   ) {
@@ -662,7 +671,7 @@ export function initHideWatchedVideosVisitor() {
     function hideWatchedVideosVisitor(tileRenderer) {
       var ctx = getHideContext();
       if (!ctx || ctx.mode !== "hide") return;
-      if (shouldHideTileRenderer(tileRenderer, ctx.threshold)) {
+      if (shouldHideTileRenderer(tileRenderer, ctx.threshold) && !isWatchedExceptionCard(tileRenderer)) {
         debugLog("watched", "hid", extractTileVideoId(tileRenderer));
         return REMOVE_NODE;
       }

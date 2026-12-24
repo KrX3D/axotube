@@ -70,6 +70,14 @@ import * as hqThumbnails from "../shared/hqThumbnails.js";
 import AXOTUBE_VERSION from "../version.js";
 import { deArrowTitleFor, getDeArrowData, getOriginalTile } from "../chunks/browseFeedsLazy.js";
 import { getResolutionClampInfo } from "../features/preferredVideoQuality.js";
+import {
+  isWatchedExceptionPage,
+  isWatchedExceptionCard,
+  isWatchedExceptionTile,
+  noteWatchedExceptionTitle,
+  appendWatchedExceptionItems,
+  listWatchedExceptions,
+} from "../features/hideWatchedExemptions.js";
 import { registerManagedCache } from "../features/sessionStability.js";
 import { detectSsaiAdState } from "../features/ads/player.js";
 import { attemptSsaiAdRecovery, resetSsaiRecoveryStateForTests } from "../features/ads/fallback.js";
@@ -228,6 +236,12 @@ export function installRuntimeBridge(winOverride) {
     getDeArrowData: getDeArrowData,
     getOriginalTile: getOriginalTile,
     getResolutionClampInfo: getResolutionClampInfo,
+    isWatchedExceptionPage: isWatchedExceptionPage,
+    isWatchedExceptionCard: isWatchedExceptionCard,
+    isWatchedExceptionTile: isWatchedExceptionTile,
+    noteWatchedExceptionTitle: noteWatchedExceptionTitle,
+    appendWatchedExceptionItems: appendWatchedExceptionItems,
+    listWatchedExceptions: listWatchedExceptions,
     registerManagedCache: registerManagedCache,
     detectSsaiAdState: detectSsaiAdState,
     attemptSsaiAdRecovery: attemptSsaiAdRecovery,

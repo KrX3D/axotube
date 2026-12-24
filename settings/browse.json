@@ -327,6 +327,90 @@
       "where"
     ]
   },
+  "hideWatchedExemptPlaylists": {
+    "type": "array",
+    "default": [],
+    "section": "browse",
+    "group": "Watched Videos",
+    "order": 14,
+    "label": "Exempt playlists",
+    "description": "These playlists keep their watched videos on their own page. One entry is the playlist ID, with an optional name after a | sign. On the TV, long-press a video in the playlist.",
+    "control": "tags",
+    "suggestions": [],
+    "dependencies": [
+      {
+        "key": "watchedVideosMode",
+        "notValue": "off"
+      }
+    ],
+    "dependsOn": [
+      {
+        "key": "watchedVideosMode",
+        "notValue": "off"
+      }
+    ],
+    "searchAliases": [
+      "keep watched",
+      "exception",
+      "playlist"
+    ]
+  },
+  "hideWatchedExemptChannelPages": {
+    "type": "array",
+    "default": [],
+    "section": "browse",
+    "group": "Watched Videos",
+    "order": 15,
+    "label": "Exempt channel pages",
+    "description": "These channels keep their watched videos on their own page only. One entry is the channel ID (UC...), with an optional name after a | sign. On the TV, long-press a video on the channel page.",
+    "control": "tags",
+    "suggestions": [],
+    "dependencies": [
+      {
+        "key": "watchedVideosMode",
+        "notValue": "off"
+      }
+    ],
+    "dependsOn": [
+      {
+        "key": "watchedVideosMode",
+        "notValue": "off"
+      }
+    ],
+    "searchAliases": [
+      "keep watched",
+      "exception",
+      "channel page"
+    ]
+  },
+  "hideWatchedExemptChannelNames": {
+    "type": "array",
+    "default": [],
+    "section": "browse",
+    "group": "Watched Videos",
+    "order": 16,
+    "label": "Exempt channels",
+    "description": "Watched videos of these channels stay visible on every page that shows the channel name. Enter the name exactly as YouTube shows it, or long-press a video on the TV.",
+    "control": "tags",
+    "suggestions": [],
+    "dependencies": [
+      {
+        "key": "watchedVideosMode",
+        "notValue": "off"
+      }
+    ],
+    "dependsOn": [
+      {
+        "key": "watchedVideosMode",
+        "notValue": "off"
+      }
+    ],
+    "searchAliases": [
+      "keep watched",
+      "exception",
+      "channel"
+    ]
+  },
   "launchToOnStartup": {
     "type": "nullableString",
     "default": null,

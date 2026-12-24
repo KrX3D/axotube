@@ -65,6 +65,16 @@
         "pages": {
           "title": "Pages",
           "subtitle": "Choose which pages apply (leave empty for all pages)."
+        },
+        "exceptions": {
+          "title": "Exceptions",
+          "subtitle": "Watched videos stay visible here. Add more with a long press on a video.",
+          "playlist": "Playlist",
+          "channelPage": "Channel page",
+          "channel": "Channel, on every page",
+          "add": "Add this page: {{name}}",
+          "remove": "Select to remove",
+          "empty": "No exceptions yet"
         }
       }
     },
@@ -419,7 +429,18 @@
     "sbUndoSkip": "Undo Last Skip",
     "sbUpvote": "Upvote Last Skip",
     "sbDownvote": "Downvote Last Skip",
-    "jumpToLiveEdge": "Jump to Live Edge"
+    "jumpToLiveEdge": "Jump to Live Edge",
+    "watchedExceptions": {
+      "playlist": "This playlist",
+      "playlistKeep": "Keep Watched Videos in This Playlist",
+      "playlistStop": "Stop Keeping Watched in This Playlist",
+      "channelPage": "This channel page",
+      "channelPageKeep": "Keep Watched Videos on This Channel Page",
+      "channelPageStop": "Stop Keeping Watched on This Channel Page",
+      "channel": "This channel",
+      "channelKeep": "Keep Watched Videos of This Channel",
+      "channelStop": "Stop Keeping Watched of This Channel"
+    }
   },
   "player": {
     "miniPlayer": "Mini Player",
@@ -474,7 +495,10 @@
     "castRestarting": "Restarting cast receiver…",
     "castRestartWait": "Cast receiver was just restarted. Try again in a few seconds.",
     "castRestartFailed": "Could not restart the cast receiver.",
-    "castRestartNotRunning": "Cast discovery is not running. Restart the app to bring it back."
+    "castRestartNotRunning": "Cast discovery is not running. Restart the app to bring it back.",
+    "watchedExceptionAdded": "Watched videos stay visible: {{name}}. Open the page again to see them.",
+    "watchedExceptionRemoved": "Exception removed: {{name}}",
+    "watchedExceptionFailed": "The exception could not be saved."
   },
   "playback": {
     "retryPrompt": "Playback stopped at {{time}}. Press blue to retry from there."
