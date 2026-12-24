@@ -3151,6 +3151,25 @@
         "beginning"
       ]
     },
+    "enableLongPressRemoveFromPlaylist": {
+      "type": "boolean",
+      "default": false,
+      "section": "remote",
+      "group": "Controls",
+      "order": 36.5,
+      "label": "Remove from playlist",
+      "description": "Add Remove from this playlist to the long-press menu inside your own playlists. It changes the playlist in your YouTube account.",
+      "control": "switch",
+      "dependencies": [
+        "enableLongPress"
+      ],
+      "searchAliases": [
+        "playlist",
+        "remove video",
+        "delete from playlist",
+        "long press"
+      ]
+    },
     "routeColor": {
       "type": "string",
       "default": "#0f0f0f",
