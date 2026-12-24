@@ -4,7 +4,7 @@ import { t } from "./translations/t.js";
 import { configWrite, configRead } from "./config.js";
 import { enablePip, cleanupPipStyles, handleOverlayCommand, restartCastReceiver, checkForUpdates, applyUpdate, showDevAccess, setDevAccess } from "./chunks/idleServicesLazy.js";
 import { isPlayerBarPatched } from "./chunks/browseUiLazy.js";
-import { applyDeArrowPeek, removeContinueWatchingEntry, clearContinueWatching } from "./chunks/browseFeedsLazy.js";
+import { applyDeArrowPeek, removeContinueWatchingEntry, removeFromPlaylist, clearContinueWatching } from "./chunks/browseFeedsLazy.js";
 import { showVideoDetailsModal, dismissVideoDetailsModal, VIDEO_DETAILS_MODAL_ID, openShareQrModal, dismissShareQrModal } from "./chunks/modalsLazy.js";
 import { toggleAudioMode, cycleSleepTimer, getSleepTimerLabel } from "./chunks/audioModeLazy.js";
 import {
@@ -716,6 +716,9 @@ function customAction(action, parameters) {
       break;
     case "AXO_VIDEO_DETAILS":
       showVideoDetailsModal(parameters);
+      break;
+    case "AXO_REMOVE_FROM_PLAYLIST":
+      removeFromPlaylist(parameters);
       break;
     case "AXO_TOGGLE_AUDIO_MODE":
       toggleAudioMode();

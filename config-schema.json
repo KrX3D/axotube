@@ -143,6 +143,7 @@
     "enableRapidDpadQueue": true,
     "enableLongPressFeedbackFallback": false,
     "enableLongPressPlayFromStart": false,
+    "enableLongPressRemoveFromPlaylist": false,
     "routeColor": "#0f0f0f",
     "routeBackgroundUrl": "",
     "useCustomBackground": true,

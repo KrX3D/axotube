@@ -4,6 +4,10 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+- **Remove from this playlist (`removeFromPlaylist.js`):** New option **Remove from playlist** (off by default). A long press on a video inside one of your own playlists offers **Remove from this playlist**; playlists saved from other people do not get it. The success message appears only after YouTube confirmed the removal.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes

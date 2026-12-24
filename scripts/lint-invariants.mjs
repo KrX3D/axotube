@@ -715,7 +715,7 @@ check(() => {
 // 6. Custom action router completeness (mods/**/*.js -> mods/resolveCommand.js)
 // ---------------------------------------------------------------------------
 check(() => {
-  const NATIVE_ACTIONS = new Set(["ACTION_ADD_VIDEO"]);
+  const NATIVE_ACTIONS = new Set(["ACTION_ADD_VIDEO", "ACTION_REMOVE_VIDEO_BY_VIDEO_ID"]);
   const dispatched = new Set();
   for (const abs of modJsFiles) {
     if (rel(abs).startsWith("mods/test/")) continue;
