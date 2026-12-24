@@ -4,6 +4,14 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+### Sidebar: Sort, Pin Channels, Hide the Account Entry
+- **Sort sidebar** (Settings → Home & Browsing → Sidebar): select an item, then the item whose place it should take. *Default order* undoes it.
+- **Pin channels to sidebar** adds a button to channel pages that pins or removes the channel. Pinned channels stay when *Hide sidebar channels* is on, and can also be removed under *Pinned channels*.
+- **Hide account entry** removes the account row above Home.
+- All off by default; the sidebar is unchanged until one is used.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes

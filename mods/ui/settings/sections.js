@@ -11,6 +11,7 @@ import { getServiceStatus, refreshStatus } from "../../shared/serviceStatus.js";
 import { getSleepTimerLabel } from "../../chunks/audioModeLazy.js";
 import { getResolutionClampInfo } from "../../features/preferredVideoQuality.js";
 import { GITHUB_URL, DISCORD_URL, DIAGNOSTICS_URL, manifestList, manifestSetting, manifestEnum, manifestThemeColors, getSettingsTables, getSegmentTypes, segmentMode, toggle, radio, submenu, heading, livePanel, withHint, launchChoice, platformCaps, isSettingAllowed, isDependencyMet, rangeValuesFor, formatRangeVal, SECTION_ICON, SETTING_ICON, CUSTOM_CONTROLS, SPECIAL_RENDER, SIMPLE_MODE_ITEMS } from "./metadata.js";
+import { pinnedChannelsNode, sidebarOrderNode } from "./sidebarOrder.js";
 function resolveManifestText(key, fallback) {
   if (!key) return fallback;
   var translated = t(key);
@@ -219,6 +220,8 @@ export function buildSettingsTree() {
     routeColor: 1,
     launchToOnStartup: 1,
     disabledSidebarContents: 1,
+    sidebarContentsOrder: 1,
+    sidebarPinnedChannels: 1,
     hideWatchedVideosPages: 1,
     sponsorBlockManualSkips: 1,
     sponsorBlockCategoryModes: 1,
@@ -300,7 +303,7 @@ export function buildSettingsTree() {
     name: t("settings.home.refreshFeed"),
     icon: "REPLAY", action: "AXO_REFRESH_FEED"
   }].concat(picks(["reloadHomeOnStartup", "removeLiveVideos", "removeTopLiveGames", "removeMostRelevant", "hideUpdateReminder", "enableContinueWatchingShelf", "scrollSpeed", "enableCreatorHearts"])));
-  var sidebarSub = sec("settings.submenus.sidebar", "TAB_LIBRARY", [].concat(picks(["sortSubscriptionsByAlphabet", "disableChannelsOnSidebar"]), [arrSub("settings.home.sidebarItems", "disabledSidebarContents", tables.sidebarItems, "TAB_MORE")]));
+  var sidebarSub = sec("settings.submenus.sidebar", "TAB_LIBRARY", [].concat(picks(["sortSubscriptionsByAlphabet", "disableChannelsOnSidebar", "hideAccountOnSidebar", "enableSidebarChannelButton"]), [arrSub("settings.home.sidebarItems", "disabledSidebarContents", tables.sidebarItems, "TAB_MORE"), sidebarOrderNode(), pinnedChannelsNode()]));
   var browseSection = sec("settings.sections.browse", "EXPLORE", [pick("enableShorts"), watchedSub, deArrowSub, hoverPreviewsSub, thumbnailsSub, homeFeedSub, sidebarSub].concat(renderSection("browse"), [resetSectionRow("browse")]));
 
   // 4. Subtitles & Language
