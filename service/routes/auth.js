@@ -5,6 +5,7 @@ var crypto = require("crypto");
 
 var PAIR_WINDOW_MS = 60 * 1000;
 var PAIR_MAX_ATTEMPTS = 10;
+var PAIR_MAX_SHARED_ATTEMPTS = 30;
 var PAIR_MAP_PRUNE_THRESHOLD = 256;
 
 function newToken() {
@@ -99,6 +100,13 @@ function getLanWebConfigUrls(port) {
 function createPairRateLimiter() {
   var attemptsByAddress = {};
   var entryCount = 0;
+  // Every address but the TV's own counts here too, so more addresses do not mean more guesses.
+  var shared = { startedAt: 0, attempts: 0 };
+
+  // A TV sets its clock after boot. When it jumps back, start a new window instead of waiting.
+  function windowEnded(startedAt, now) {
+    return now < startedAt || now - startedAt > PAIR_WINDOW_MS;
+  }
 
   function keyFor(req) {
     return remoteAddress(req).toLowerCase() || "unknown";
@@ -110,7 +118,7 @@ function createPairRateLimiter() {
     var state = Object.prototype.hasOwnProperty.call(attemptsByAddress, key)
       ? attemptsByAddress[key]
       : null;
-    if (!state || now - state.startedAt > PAIR_WINDOW_MS) {
+    if (!state || windowEnded(state.startedAt, now)) {
       if (!state) entryCount += 1;
       state = {
         startedAt: now,
@@ -124,13 +132,18 @@ function createPairRateLimiter() {
       var keys = Object.keys(attemptsByAddress);
       for (var i = 0; i < keys.length; i++) {
         var addr = keys[i];
-        if (now - attemptsByAddress[addr].startedAt > PAIR_WINDOW_MS) {
+        if (windowEnded(attemptsByAddress[addr].startedAt, now)) {
           delete attemptsByAddress[addr];
           entryCount -= 1;
         }
       }
     }
-    return state.attempts <= PAIR_MAX_ATTEMPTS;
+    // Refused tries stay out of the shared count: one device alone cannot lock out the others.
+    if (state.attempts > PAIR_MAX_ATTEMPTS) return false;
+    if (isLoopback(req)) return true;
+    if (windowEnded(shared.startedAt, now)) shared = { startedAt: now, attempts: 0 };
+    shared.attempts += 1;
+    return shared.attempts <= PAIR_MAX_SHARED_ATTEMPTS;
   }
 
   function reset(req) {

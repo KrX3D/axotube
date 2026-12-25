@@ -676,7 +676,9 @@ app.use(function (err, req, res, next) {
 
 var lastWakeTick = Date.now();
 
-var dialListener = app.listen(PORT, function () {
+// IPv4 only, like the proxy: the pairing address and DIAL are IPv4, and over IPv6 one
+// device can use any number of addresses.
+var dialListener = app.listen(PORT, "0.0.0.0", function () {
   var runDeferredBoot = function () {
     if (serviceStopped) return;
     if (certGuard && typeof certGuard.isClockValid === "function" && !certGuard.isClockValid()) {
