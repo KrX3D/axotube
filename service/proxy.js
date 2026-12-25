@@ -1325,6 +1325,8 @@ app.all("*", function (req, res) {
     parsedTarget = authHeaders.parseCorsTarget(req.url.substring("/cors-bypass/".length), reqOrigin);
     if (!parsedTarget) return res.status(403).send("Blocked CORS proxy target");
   } else {
+    // A raw target such as "@127.0.0.1:8090" or ".evil.example" would change the host.
+    if (req.url.charAt(0) !== "/") return res.status(400).send("Bad request target");
     parsedTarget = URL.parse("https://www.youtube.com" + req.url);
   }
 

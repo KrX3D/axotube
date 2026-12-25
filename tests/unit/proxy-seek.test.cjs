@@ -145,3 +145,15 @@ test("hosts outside the allowlist are still refused", { timeout: 60000 }, async 
     assert.equal(r.status, 403);
   });
 });
+
+test("a raw target without a leading slash cannot leave the YouTube host", { timeout: 60000 }, async () => {
+  await withProxy(async (proxy) => {
+    for (const target of ["@127.0.0.1:8090/api/config", ".evil.example/", ":8443/", "http://evil.example/"]) {
+      const r = await get(target);
+      assert.equal(r.status, 400, target);
+    }
+    assert.doesNotMatch(proxy.text, /upstream GET .*(127\.0\.0\.1|evil\.example|8443)/);
+    await get("/some/page");
+    assert.match(proxy.text, /upstream GET https:\/\/www\.youtube\.com\/some\/page/);
+  });
+});
