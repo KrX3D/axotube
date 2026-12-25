@@ -341,3 +341,31 @@ test("log categories are buttons with labels, and nothing else can be typed", { 
     await server.close();
   }
 });
+
+test("title keywords can be removed, typed in and saved once the switch is on", { skip: SKIP, timeout: 60000 }, async () => {
+  const tv = makeTv({ revision: 1, config: Object.assign({}, DEFAULT_CONFIG, { enableKeywordHider: true }) });
+  const server = await startServer(tv);
+  try {
+    await withBrowser(async (browser) => {
+      const { page, errors, context } = await openPaired(browser, server, { viewport: { width: 390, height: 844 } });
+      await waitForSettings(page);
+      await page.evaluate(() => document.querySelector('[data-section="ads"]').click());
+      const row = '[data-key="hiddenTitleKeywords"]';
+      await page.waitForSelector(row + " .tag-chip");
+      assert.equal(await page.locator(row + " .tag-chip").count(), DEFAULT_CONFIG.hiddenTitleKeywords.length);
+      await page.click(row + ' [aria-label="Remove ai movie"]');
+      await page.fill(row + " .tag-entry input", "tier list");
+      await page.press(row + " .tag-entry input", "Enter");
+      await page.evaluate(() => document.querySelector("#saveBtn").click());
+      await page.waitForFunction(() => document.getElementById("conn").textContent.indexOf("revision 2") !== -1);
+      assert.deepEqual(
+        tv.config.hiddenTitleKeywords,
+        DEFAULT_CONFIG.hiddenTitleKeywords.filter((k) => k !== "ai movie").concat("tier list"),
+      );
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
+  } finally {
+    await server.close();
+  }
+});

@@ -69,6 +69,16 @@ function syslogTargetRow(caps) {
     }) : t("settings.syslog.noServer")
   };
 }
+// The keywords are text too. Show how many are set and where to change them.
+function titleKeywordsRow(caps) {
+  if (!caps.hasControlServer || !configRead("enableKeywordHider")) return null;
+  var count = (configRead("hiddenTitleKeywords") || []).length;
+  return {
+    text: count ? t("settings.titleKeywords.count", {
+      count: count
+    }) : t("settings.titleKeywords.none")
+  };
+}
 function phoneSyncLines() {
   var info = getPairingInfo();
   if (!info) return [t("settings.phoneSync.waiting")];
@@ -287,7 +297,7 @@ export function buildSettingsTree() {
       segment: e.type
     };
   })) : null].concat(picks(["enableSponsorBlockBar", "enableSponsorBlockToasts", "enableSponsorBlockUndoSkip", "sponsorBlockUndoWindowMs", "enableSponsorBlockFullBadge", "enableSponsorBlockHighlight", "enableSponsorBlockExclusiveAccess", "enableSponsorBlockHook", "sponsorBlockMinDurationSec", "enableSponsorBlockChapter", "enableSponsorBlockSubmit"])));
-  var aiClutterSub = sec("settings.submenus.aiClutter", "SLASH_CIRCLE_LEFT", picks(["hideAskAiButton", "hideAiDisclosedVideos", "enableHideEndScreenCards"]));
+  var aiClutterSub = sec("settings.submenus.aiClutter", "SLASH_CIRCLE_LEFT", picks(["hideAskAiButton", "hideAiDisclosedVideos", "enableKeywordHider", "hiddenTitleKeywords"]).concat(titleKeywordsRow(caps), picks(["enableHideEndScreenCards"])));
   var adsSection = sec("settings.sections.ads", "HEALTH_AND_SAFETY", [].concat(picks(["enableAdBlock", "enableSsaiRecovery", "enableCleanNetworkMachine", "enablePaidPromotionOverlay"]), [sponsorBlockSub, aiClutterSub], renderSection("ads"), [resetSectionRow("ads")]));
 
   // 3. Home & Browsing

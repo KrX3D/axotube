@@ -189,6 +189,10 @@
       "target": "Logs go to {{host}}:{{port}} as {{name}}. Change the server and name on the web config page.",
       "noServer": "No syslog server set. Enter it on the web config page."
     },
+    "titleKeywords": {
+      "count": "Title keywords in use: {{count}}. Change them on the web config page.",
+      "none": "No title keywords set. Add some on the web config page."
+    },
     "moreOnWeb": {
       "text": "More settings, like a background image, are on the web config page."
     },
@@ -271,7 +275,7 @@
       },
       "aiClutter": {
         "title": "AI & Clutter",
-        "subtitle": "Hide AI prompts, AI-made videos, and end cards."
+        "subtitle": "Hide AI prompts, AI-made videos, videos by title, and end cards."
       },
       "deArrow": {
         "title": "DeArrow",
