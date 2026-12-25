@@ -245,7 +245,11 @@ async function main() {
 
     // The cast restart route uses object spread, which the ES5 build expands with a
     // helper. This runs it on Node 4 (loopback only, so the TV itself calls it).
-    const restart = await request("127.0.0.1", "POST", CONTROL_PORT, "/api/cast/restart", { "Content-Type": "application/json" }, JSON.stringify({ reason: "manual" }));
+    // Discovery starts shortly after the port opens, so ask again while it is not running yet.
+    const restart = await waitFor(async function () {
+      const res = await request("127.0.0.1", "POST", CONTROL_PORT, "/api/cast/restart", { "Content-Type": "application/json" }, JSON.stringify({ reason: "manual" }));
+      return JSON.parse(res.body).reason === "discovery-not-running" ? null : res;
+    }, "the start of cast discovery", 10000);
     const restartBody = JSON.parse(restart.body);
     if (restart.status !== 200 || restartBody.ok !== true || restartBody.restarted !== true) fail("cast restart: " + restart.status + " " + restart.body);
     console.log("node4-smoke: cast discovery restarts from the ES5 build");
