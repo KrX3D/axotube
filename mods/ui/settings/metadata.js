@@ -272,6 +272,7 @@ var SETTING_ICON = {
   videoPreferredCodec: "VIDEO_QUALITY",
   codecPriority: "VIDEO_QUALITY",
   cap30fps: "VIDEO_QUALITY",
+  enableHdr: "VIDEO_QUALITY",
   preferDolby51Passthrough: "VOLUME_UP",
   blockVoiceBoostAudio: "VOLUME_UP",
   cinemaZoomMode: "SCREEN_SWITCH",
