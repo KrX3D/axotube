@@ -808,7 +808,7 @@ test("Scenario 8: Full Teardown & Zero-Leak Re-Init clears all listeners and int
       get() {},
       post() {},
       all() {},
-      listen(_port, cb) {
+      listen(_port, _host, cb) {
         if (typeof cb === "function") cb();
         return {
           on() {},

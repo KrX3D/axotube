@@ -51,7 +51,8 @@ async function openService({ config = {}, revision = 0 } = {}) {
   function testRouter() {
     const app = httpRouter();
     const listen = app.listen.bind(app);
-    app.listen = (_port, callback) => {
+    app.listen = (_port, host, callback) => {
+      assert.equal(host, "0.0.0.0", "the control port is IPv4 only");
       server = listen(0, "127.0.0.1", callback);
       return server;
     };

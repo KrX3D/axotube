@@ -189,7 +189,8 @@ All non-vendor `service/**/*.js` files are strictly **Node 4 ES5** (verified by
 `standalone/service/dist/core.js`:
 
 - **`service/routes/`** — Modular Express route mounts wired by `service/service.js`:
-  `auth.js` (QR/6-digit pairing & token validation), `config.js` (revisioned
+  `auth.js` (QR/6-digit pairing, limited to 10 tries a minute per address and 30
+  for the whole network, & token validation), `config.js` (revisioned
   compare-and-swap config API), `diagnostics.js` (TV/phone diagnostics, text
   export, QR GIF, and third-party API latency telemetry), `preview.js` (Samsung
   Smart Hub preview cache), and `updates.js` (bundle & service self-updater status).

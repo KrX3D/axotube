@@ -4,6 +4,11 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+### Security
+- **Shared Pairing Limit (`service/routes/auth.js`, `service/service.js`):** Besides 10 tries per minute per address, all other devices together now get 30 pairing tries per minute, so changing addresses does not give more guesses. The control port `8090` listens on IPv4 only, like the proxy.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes
