@@ -171,3 +171,54 @@ test("a plain HTTP refusal reports the status", async () => {
   );
   plain.killAll();
 });
+
+// Connects, and resolves with the messages and the close error once the socket closes.
+async function untilClosed(onSocket, options) {
+  const server = await listen(onSocket);
+  const got = [];
+  const err = await new Promise((resolve, reject) => {
+    ws.connect({ host: "127.0.0.1", port: server.address().port, path: "/", ...options }, {
+      onOpen() {},
+      onMessage(text) { got.push(text); },
+      onClose: resolve,
+      onError: reject,
+    });
+  });
+  server.killAll();
+  return { got, err };
+}
+
+test("a frame above the limit closes the socket on its header, before the payload arrives", { timeout: 10000 }, async () => {
+  const header = Buffer.alloc(10);
+  header[0] = 0x81;
+  header[1] = 127;
+  header.writeUInt32BE(ws.DEFAULT_MAX_MESSAGE_BYTES + 1, 6);
+  const { got, err } = await untilClosed((socket) => {
+    socket.on("error", () => {});
+    socket.write(Buffer.concat([serverFrame(1, Buffer.from("before")), header]));
+  });
+  assert.deepEqual(got, ["before"], "complete messages before it still arrive");
+  assert.equal(err.code, "WS_MESSAGE_TOO_LARGE");
+});
+
+test("fragments that add up to more than the limit close the socket", { timeout: 10000 }, async () => {
+  const { got, err } = await untilClosed((socket) => {
+    socket.on("error", () => {});
+    socket.write(serverFrame(1, Buffer.alloc(60), false));
+    socket.write(serverFrame(0, Buffer.alloc(60), true));
+  }, { maxMessageBytes: 100 });
+  assert.deepEqual(got, []);
+  assert.equal(err.code, "WS_MESSAGE_TOO_LARGE");
+});
+
+test("messages of exactly the limit pass, whole or in fragments", { timeout: 10000 }, async () => {
+  const { got, err } = await untilClosed((socket) => {
+    socket.on("error", () => {});
+    socket.write(serverFrame(1, Buffer.alloc(100, 0x61)));
+    socket.write(serverFrame(1, Buffer.alloc(50, 0x62), false));
+    socket.write(serverFrame(0, Buffer.alloc(50, 0x62), true));
+    socket.write(serverFrame(8, Buffer.alloc(0)));
+  }, { maxMessageBytes: 100 });
+  assert.deepEqual(got, ["a".repeat(100), "b".repeat(100)]);
+  assert.equal(err, null);
+});

@@ -10,6 +10,7 @@
 //   - Fragmented incoming messages (FIN=0 + OP_CONTINUATION=0)
 //   - Interleaved control frames (PING -> PONG, PONG, CLOSE)
 //   - Arbitrary TCP packet splitting across frame headers, mask keys, and payloads
+//   - A size limit for incoming messages, so a huge answer cannot fill the TV's memory
 //   - Strict handshake timeout (default 4000ms), keep-alive ping(), and safe cleanup
 
 var http = require("http");
@@ -25,6 +26,7 @@ var OP_PONG = 10;
 var TWO_POW_32 = 4294967296;
 var DEFAULT_HANDSHAKE_TIMEOUT_MS = 4000;
 var MAX_CONTROL_PAYLOAD = 125;
+var DEFAULT_MAX_MESSAGE_BYTES = 4 * 1024 * 1024;
 
 // Node 4.4-safe Buffer helpers (Buffer.from("x") throws on Node 4.4.4).
 var HAS_BUFFER_FROM = (function () {
@@ -150,9 +152,11 @@ function encodeFrame(opcode, payload, fin) {
 }
 
 // Reads every complete frame at the start of buf. Returns the frames and the
-// unread remainder, which the caller keeps until more bytes arrive.
-function readFrames(buf) {
+// unread remainder, which the caller keeps until more bytes arrive. With maxPayload,
+// it stops at the header of a larger frame and sets tooLarge.
+function readFrames(buf, maxPayload) {
   var frames = [];
+  var tooLarge = false;
   var pos = 0;
   var total = buf.length;
   while (total - pos >= 2) {
@@ -172,6 +176,10 @@ function readFrames(buf) {
       len = high * TWO_POW_32 + low;
       p = pos + 10;
     }
+    if (maxPayload && len > maxPayload) {
+      tooLarge = true;
+      break;
+    }
     var key = null;
     if (masked) {
       if (total - p < 4) break;
@@ -184,24 +192,27 @@ function readFrames(buf) {
     frames.push({ fin: fin, opcode: opcode, payload: payload });
     pos = p + len;
   }
-  return { frames: frames, rest: pos === 0 ? buf : buf.slice(pos) };
+  return { frames: frames, rest: pos === 0 ? buf : buf.slice(pos), tooLarge: tooLarge };
 }
 
 // Opens ws://host:port/path. handlers: onOpen(), onMessage(text),
 // onClose(err), onError(err), optional onPong(buf). onError is for failures
-// before the socket opens; onClose is for everything after.
+// before the socket opens; onClose is for everything after. A message larger than
+// options.maxMessageBytes (default 4 MB) closes the socket with WS_MESSAGE_TOO_LARGE.
 // Returns { send(text), ping(payload), close() }.
 function connect(options, handlers) {
   var key = crypto.randomBytes(16).toString("base64");
   var handshakeTimeoutMs = typeof options.handshakeTimeoutMs === "number"
     ? options.handshakeTimeoutMs
     : DEFAULT_HANDSHAKE_TIMEOUT_MS;
+  var maxMessageBytes = options.maxMessageBytes || DEFAULT_MAX_MESSAGE_BYTES;
   var state = {
     open: false,
     closed: false,
     socket: null,
     buf: zeroBuffer(0),
     frags: null,
+    fragBytes: 0,
     handshakeTimer: null,
   };
   var req = null;
@@ -225,6 +236,14 @@ function connect(options, handlers) {
     }
     if (state.open) handlers.onClose(err || null);
     else handlers.onError(err || new Error("WebSocket closed before it opened"));
+  }
+
+  function refuseLarge() {
+    state.buf = zeroBuffer(0);
+    state.frags = null;
+    var err = new Error("The debugger sent a message larger than " + maxMessageBytes + " bytes");
+    err.code = "WS_MESSAGE_TOO_LARGE";
+    terminate(err);
   }
 
   function write(opcode, payload) {
@@ -258,8 +277,11 @@ function connect(options, handlers) {
     }
     if (frame.opcode === OP_TEXT || frame.opcode === OP_BINARY) {
       state.frags = [frame.payload];
+      state.fragBytes = frame.payload.length;
     } else if (frame.opcode === OP_CONTINUATION) {
       if (!state.frags) return; // stray continuation: ignore
+      state.fragBytes += frame.payload.length;
+      if (state.fragBytes > maxMessageBytes) return void refuseLarge();
       state.frags.push(frame.payload);
     } else {
       return; // reserved opcode
@@ -272,12 +294,13 @@ function connect(options, handlers) {
   }
 
   function pump() {
-    var parsed = readFrames(state.buf);
+    var parsed = readFrames(state.buf, maxMessageBytes);
     state.buf = parsed.rest;
     for (var i = 0; i < parsed.frames.length; i += 1) {
       if (state.closed) return;
       handleFrame(parsed.frames[i]);
     }
+    if (parsed.tooLarge && !state.closed) refuseLarge();
   }
 
   req = http.request({
@@ -358,4 +381,5 @@ module.exports = {
   readFrames: readFrames,
   acceptKey: acceptKey,
   DEFAULT_HANDSHAKE_TIMEOUT_MS: DEFAULT_HANDSHAKE_TIMEOUT_MS,
+  DEFAULT_MAX_MESSAGE_BYTES: DEFAULT_MAX_MESSAGE_BYTES,
 };

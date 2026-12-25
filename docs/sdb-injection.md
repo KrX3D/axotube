@@ -44,7 +44,7 @@ All four modules remain strictly **Node 4 ES5** (verified by `acorn` `ecmaVersio
 ### `service/cdp/websocket.js`
 - **Node 4.4-safe Buffer helpers**: Feature-tested `zeroBuffer`, `allocUnsafe`, and `utf8` helpers.
 - **Single-allocation >64 KB masked framing**: Encodes 64-bit extended payload lengths (`len >= 65536`, tested at 600 KB) and XOR-masks in a single allocation with 4-byte unrolled loop to minimize TV RAM spikes.
-- **Full RFC 6455 stream handling**: Reassembles fragmented continuation frames (`opcode === 0`), handles interleaved `PING`→`PONG` / `PONG` / `CLOSE` control frames, buffers arbitrary TCP packet splits across headers/mask keys, enforces a handshake timeout, wraps socket writes in `try/catch`, and exposes `ping(payload)` for keep-alive.
+- **Full RFC 6455 stream handling**: Reassembles fragmented continuation frames (`opcode === 0`), handles interleaved `PING`→`PONG` / `PONG` / `CLOSE` control frames, buffers arbitrary TCP packet splits across headers/mask keys, enforces a handshake timeout, closes the socket when a message is larger than 4 MB (`WS_MESSAGE_TOO_LARGE`), wraps socket writes in `try/catch`, and exposes `ping(payload)` for keep-alive.
 
 ### `service/cdp/cdp.js`
 - **Dual-endpoint target discovery**: `discoverTargets` queries `/json/list` and automatically falls back to `/json` on 404/non-array responses.
