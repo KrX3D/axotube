@@ -1413,6 +1413,19 @@
         "most relevant"
       ]
     },
+    "hideDuplicateVideos": {
+      "label": "Hide duplicate videos",
+      "description": "Hide videos that already appeared higher up on the same page. Playlists and the watch page are left alone.",
+      "section": "browse",
+      "group": "Home Feed",
+      "order": 54.2,
+      "control": "switch",
+      "searchAliases": [
+        "duplicate",
+        "repeated",
+        "same video"
+      ]
+    },
     "hideUpdateReminder": {
       "label": "Hide update reminder",
       "description": "Hide YouTube's unsupported device or update reminder banner.",

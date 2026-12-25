@@ -89,6 +89,7 @@
     "removeLiveVideos": false,
     "removeTopLiveGames": false,
     "removeMostRelevant": false,
+    "hideDuplicateVideos": false,
     "hideUpdateReminder": true,
     "enableDeArrowTitles": true,
     "enableDeArrowThumbnails": true,

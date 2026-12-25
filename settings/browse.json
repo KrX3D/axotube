@@ -40,6 +40,21 @@
       "most relevant"
     ]
   },
+  "hideDuplicateVideos": {
+    "type": "boolean",
+    "default": false,
+    "section": "browse",
+    "group": "Home Feed",
+    "order": 54.2,
+    "label": "Hide duplicate videos",
+    "description": "Hide videos that already appeared higher up on the same page. Playlists and the watch page are left alone.",
+    "control": "switch",
+    "searchAliases": [
+      "duplicate",
+      "repeated",
+      "same video"
+    ]
+  },
   "hideUpdateReminder": {
     "type": "boolean",
     "default": true,

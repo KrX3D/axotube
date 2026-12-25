@@ -4,6 +4,11 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+### Browsing
+- **Hide Duplicate Videos (`duplicateVideoHider.js`, `settings/browse.json`):** New **Hide duplicate videos** switch (`hideDuplicateVideos`, off by default). A video that already appeared higher up on the same page is removed, and rows left empty are dropped. The watch page and playlists are left alone, continuations always keep at least one tile so YouTube keeps loading, and AxoTube's own Continue Watching and Rewatch tiles are not counted.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes
