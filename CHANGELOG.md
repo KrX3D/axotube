@@ -4,6 +4,10 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+- **Allow HDR (`hdr.js`, `settings/playback.json`):** New switch under Playback, Quality & Format. On many Tizen TVs HDR videos are much too dark. Turn it off and the player gets only the SDR formats. If a video has no SDR format, its formats are left alone. On by default, so nothing changes for anyone else. A change reloads the app.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes

@@ -7,6 +7,7 @@
 import "./polyfills.js";
 import { initExperimentalResolution } from "./features/experimentalResolution.js";
 import { initCodecPreference } from "./features/codecPreference.js";
+import { initHdr } from "./features/hdr.js";
 import { installCorsShim } from "./features/corsShim.js";
 import { installEarlyFlags } from "./shared/earlyFlags.js";
 import { installEarlyYoutubeTurbo } from "./features/youtubeTurbo.js";
@@ -302,6 +303,11 @@ if (!isSafeModeActive()) {
 
   try {
     initCodecPreference();
+  } catch (e) {}
+
+  // Last of the three: its isTypeSupported check must be the outermost one.
+  try {
+    initHdr();
   } catch (e) {}
 
   // Install centralized early YouTube TV experiment flag hooks (ytcfg + environment).

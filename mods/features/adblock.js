@@ -14,6 +14,7 @@
  *   ads/stats.js            counters and debug-only logging
  *   telemetry/endpoints.js  telemetry URL rules
  *   telemetry/hooks.js      XHR / fetch / beacon hooks
+ *   hdr.js                  HDR formats, when "Allow HDR" is off
  *   streamFormats.js        preferred video codec
  *   playerNotices.js        paid promo, end screens, you-there, sign-in prompts
  *   sponsorBlockActions.js  SponsorBlock skip buttons
@@ -75,6 +76,7 @@ import { processShelves, decorateItems } from "./ads/shelves.js";
 import { boundedAdSearch, FALLBACK_MIN_TEXT_LENGTH } from "./ads/fallback.js";
 import { installDomAdFallback } from "./ads/domFallback.js";
 import { applyStreamFormatFilter } from "./streamFormats.js";
+import { applyHdrFormatFilter } from "./hdr.js";
 import {
   applyPlayerNotices,
   applySigninPromptFilter,
@@ -114,6 +116,7 @@ function readFlags() {
     codecPriority: configRead("codecPriority"),
     preferredVideoQuality: configRead("preferredVideoQuality"),
     cap30fps: configRead("cap30fps") === true,
+    allowHdr: configRead("enableHdr") !== false,
     preferDolby51Passthrough: configRead("preferDolby51Passthrough") !== false,
     blockVoiceBoostAudio: configRead("blockVoiceBoostAudio") === true,
     blockPlayerTracking: configRead("blockPlayerAdTracking") !== false,
@@ -382,6 +385,8 @@ function filterYoutubeResponse(r, text) {
   if (!playerTrackingHandledByVisitor && scanAds && flags.blockPlayerTracking) {
     runGuarded("playerTracking", function () { stripPlayerTracking(r); });
   }
+  // Before streamFormats, so the codec and quality filters only see what is left.
+  if (!flags.allowHdr) runGuarded("hdrFormats", function () { applyHdrFormatFilter(r); });
   runGuarded("streamFormats", function () {
     applyStreamFormatFilter(r, flags.preferredCodec, flags.codecPriority, {
       preferredVideoQuality: flags.preferredVideoQuality,

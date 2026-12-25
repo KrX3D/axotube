@@ -27,6 +27,7 @@ import { initLowMemoryMode } from "./features/lowMemoryMode.js";
 import { initYoutubeTurbo, destroyYoutubeTurbo } from "./features/youtubeTurbo.js";
 import { initExperimentalResolution } from "./features/experimentalResolution.js";
 import { initCodecPreference } from "./features/codecPreference.js";
+import { initHdr, destroyHdr } from "./features/hdr.js";
 
 // Core config & FeatureRegistry
 import { initConfig, configRead, configChangeEmitter } from "./config.js";
@@ -193,6 +194,8 @@ registerFeature({
   stage: "pre-boot",
   init: initCodecPreference
 });
+// After the two above: its isTypeSupported check must be the outermost one.
+registerFeature({ id: "hdr", stage: "pre-boot", init: initHdr, destroy: destroyHdr });
 registerFeature({
   id: "preStreamQualitySeed",
   stage: "pre-boot",

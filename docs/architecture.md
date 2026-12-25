@@ -35,7 +35,7 @@ major version >= 88, falling back to `userScript.legacy.js` otherwise.
 `window.__AXOTUBE_REGISTRY_MANAGED__ = true` before any feature module evaluates),
 then registers and boots all features in four ordered stages via `FeatureRegistry`:
 
-1. `pre-boot` — `bootLoader`, `userAgentSpoofing`, `initActivePlatform`, `lowMemoryMode`, `youtubeTurbo`, `experimentalResolution`, `codecPreference`, `preStreamQualitySeed`.
+1. `pre-boot` — `bootLoader`, `userAgentSpoofing`, `initActivePlatform`, `lowMemoryMode`, `youtubeTurbo`, `experimentalResolution`, `codecPreference`, `hdr`, `preStreamQualitySeed`.
 2. `boot` — core UI, adblock, theme, `castReceiver`, `sessionStability`, plus lazy facades for `settings`, `browse-feeds`, `browse-ui`, `browse-extras`, and `tv-enhancements`.
 3. `player` — `preferredVideoQuality`, `videoQueuing`, plus watch/route lazy facades (`watch`, `watch-playback`, `watch-extras`, `live-chat`, `gif-comments`, `no-translation`, `audio-mode`, `platform-webos`).
 4. `idle` — deferred lazy facades (`idle-services`, `subtitles`, `modals`, `platform-android`) scheduled via `requestIdleCallback` / `setTimeout(150)`.
@@ -213,7 +213,7 @@ All non-vendor `service/**/*.js` files are strictly **Node 4 ES5** (verified by
 
 ## Settings Manifest, Config Policy & Host Protocol
 
-- `settings/*.json` (assembled into `settings-manifest.json` by `scripts/assemble-settings.cjs`) is the single source of truth for all **213 settings**
+- `settings/*.json` (assembled into `settings-manifest.json` by `scripts/assemble-settings.cjs`) is the single source of truth for all **214 settings**
   (defaults, types, enums, ranges, UI sections/groups, capability gates, and
   migrations). `scripts/build-web-pages.cjs` generates `config-schema.json`
   and `service/web/config-ui.json` from it, and `scripts/build-web-pages.cjs`
@@ -249,7 +249,7 @@ The control server treats config revisions as compare-and-swap tokens:
 
 | Store | Key / File | Purpose |
 | --- | --- | --- |
-| `localStorage` | `axotube:config:v2` | Revisioned user settings envelope (213 settings, migrated by `shared/configPolicy.js`). |
+| `localStorage` | `axotube:config:v2` | Revisioned user settings envelope (214 settings, migrated by `shared/configPolicy.js`). |
 | `localStorage` / `sessionStorage` | `axotube:boot:watchdog` | Consecutive boot-failure counter used by `mods/ui/bootLoader.js` to trigger Crash-Loop Safe Mode. |
 | `localStorage` | `yt-player-quality` | Pre-stream preferred resolution seed read by YouTube's player at boot (`preferredVideoQuality.js`). |
 | `localStorage` | `tt-problem-cdns-v1` | Persistent journal of failing `*.googlevideo.com` CDN hosts (`cdnResilience.js`). |

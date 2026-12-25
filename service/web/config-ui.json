@@ -784,6 +784,22 @@
         "drift"
       ]
     },
+    "enableHdr": {
+      "label": "Allow HDR",
+      "description": "Turn off to play the normal (SDR) version of HDR videos, for example if they look too dark. A change reloads the app.",
+      "section": "playback",
+      "group": "Quality & Format",
+      "order": 6,
+      "control": "switch",
+      "searchAliases": [
+        "hdr",
+        "sdr",
+        "hdr10",
+        "hlg",
+        "too dark",
+        "brightness"
+      ]
+    },
     "cap30fps": {
       "label": "Cap frame rate to 30fps",
       "description": "Cap adaptive video streams to 30fps or below on older TVs.",

@@ -46,6 +46,7 @@
     "enableSpeedPerChannel": false,
     "showEndingTime": false,
     "enableLiveEdgeAutoSnap": false,
+    "enableHdr": true,
     "cap30fps": false,
     "preferDolby51Passthrough": true,
     "blockVoiceBoostAudio": false,

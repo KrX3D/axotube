@@ -20,6 +20,7 @@ const MODULES = [
   "mods/features/ads/responseAds.js",
   "mods/features/telemetry/endpoints.js",
   "mods/features/telemetry/hooks.js",
+  "mods/features/hdr.js",
   "mods/features/streamFormats.js",
   "mods/features/playerNotices.js",
   "mods/features/sponsorBlockActions.js",

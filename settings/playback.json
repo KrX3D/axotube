@@ -902,6 +902,24 @@
       "drift"
     ]
   },
+  "enableHdr": {
+    "type": "boolean",
+    "default": true,
+    "section": "playback",
+    "group": "Quality & Format",
+    "order": 6,
+    "label": "Allow HDR",
+    "description": "Turn off to play the normal (SDR) version of HDR videos, for example if they look too dark. A change reloads the app.",
+    "control": "switch",
+    "searchAliases": [
+      "hdr",
+      "sdr",
+      "hdr10",
+      "hlg",
+      "too dark",
+      "brightness"
+    ]
+  },
   "cap30fps": {
     "type": "boolean",
     "default": false,
