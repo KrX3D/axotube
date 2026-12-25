@@ -4,6 +4,11 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+### New Settings
+- **Stop at playlist end (`playlistEndStopper.js`, `settings/playback.json`):** New switch under Playback → Video Behavior, off by default. After the last video of a playlist, playback stops and YouTube's own Replay card is shown, instead of a countdown to an unrelated recommendation. Repeat, shuffle, the video queue, video loop and the sleep timer keep working. In a playlist it takes precedence over **Go Home on video end**, which skips playlists.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes
