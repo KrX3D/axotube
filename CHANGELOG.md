@@ -4,6 +4,13 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+### Playlists
+- **Load Whole Playlists (`playlistLoadAll.js`):** New option under Watched Videos, off by default. With watched videos hidden, YouTube stops loading a playlist as soon as a part has nothing left to show. AxoTube now keeps one video of such a part and fetches the remaining parts in the background (up to 60 parts or 400 unwatched videos), then shows them with one soft reload, or with the next part YouTube asks for if a key was pressed meanwhile. Applies where watched videos are hidden, so **Pages** must be empty.
+- **Continue Playlist Button (`playlistContinue.js`):** New option under Watched Videos, off by default. Adds a button to playlist pages that plays the first unwatched video, searching later parts if needed.
+- **Response Hooks After the Visitors (`responsePipeline.js`):** `registerResponseHook(fn, { afterVisitors: true })` runs once the node visitors have removed their nodes.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes

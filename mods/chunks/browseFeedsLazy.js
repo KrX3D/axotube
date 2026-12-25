@@ -13,6 +13,8 @@ function syncLoaded(mod) {
     ["continueWatchingShelf", "initContinueWatchingShelf"],
     ["watchedVideosDimmer", "initWatchedVideosDimmer"],
     ["previewTeardown", "initPreviewTeardown"],
+    ["playlistLoadAll", "initPlaylistLoadAll"],
+    ["playlistContinue", "initPlaylistContinue"],
   ];
   for (var i = 0; i < pairs.length; i++) {
     var key = pairs[i][0];
@@ -78,6 +80,8 @@ var deArrowPair = makePair("deArrow", null);
 var cwPair = makePair("continueWatchingShelf", "destroyContinueWatchingShelf");
 var watchedPair = makePair("watchedVideosDimmer", "destroyWatchedVideosDimmer");
 var previewPair = makePair("previewTeardown", "destroyPreviewTeardown");
+var playlistLoadAllPair = makePair("playlistLoadAll", "destroyPlaylistLoadAll");
+var playlistContinuePair = makePair("playlistContinue", "destroyPlaylistContinue");
 
 export var initDeArrow = deArrowPair[0];
 export var initContinueWatchingShelfLazy = cwPair[0];
@@ -86,6 +90,18 @@ export var initWatchedVideosDimmerLazy = watchedPair[0];
 export var destroyWatchedVideosDimmerLazy = watchedPair[1];
 export var initPreviewTeardownLazy = previewPair[0];
 export var destroyPreviewTeardownLazy = previewPair[1];
+export var initPlaylistLoadAllLazy = playlistLoadAllPair[0];
+export var destroyPlaylistLoadAllLazy = playlistLoadAllPair[1];
+export var initPlaylistContinueLazy = playlistContinuePair[0];
+export var destroyPlaylistContinueLazy = playlistContinuePair[1];
+
+// The button only exists once the chunk is loaded.
+export function continuePlaylist() {
+  var loaded = getLoadedChunk(CHUNK_ID);
+  if (loaded && typeof loaded.continuePlaylist === "function") {
+    return loaded.continuePlaylist.apply(null, arguments);
+  }
+}
 
 export function deArrowTitleFor() {
   var loaded = getLoadedChunk(CHUNK_ID);

@@ -329,6 +329,8 @@ var SETTING_ICON = {
   watchedVideosMode: "EYE_OFF",
   hideWatchedVideosThreshold: "TIMER",
   separateWatchedShelf: "WATCH_HISTORY",
+  loadWholePlaylists: "PLAYLISTS",
+  enablePlaylistContinueButton: "PLAY_ARROW",
   enableDeArrowTitles: "SPARKLE",
   enableDeArrowThumbnails: "EYE",
   enableDeArrowPeek: "VISIBILITY",

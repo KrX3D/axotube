@@ -16,6 +16,12 @@ import {
   applySeparateWatchedShelf,
   hideVideo,
 } from "../features/hideWatchedVideos.js";
+import { initPlaylistLoadAll, destroyPlaylistLoadAll } from "../features/playlistLoadAll.js";
+import {
+  initPlaylistContinue,
+  destroyPlaylistContinue,
+  continuePlaylist,
+} from "../features/playlistContinue.js";
 import { initPreviewTeardown, destroyPreviewTeardown, addPreviews } from "../features/videoPreviews.js";
 
 registerChunk("browse-feeds", {
@@ -37,4 +43,9 @@ registerChunk("browse-feeds", {
   initPreviewTeardown: initPreviewTeardown,
   destroyPreviewTeardown: destroyPreviewTeardown,
   addPreviews: addPreviews,
+  initPlaylistLoadAll: initPlaylistLoadAll,
+  destroyPlaylistLoadAll: destroyPlaylistLoadAll,
+  initPlaylistContinue: initPlaylistContinue,
+  destroyPlaylistContinue: destroyPlaylistContinue,
+  continuePlaylist: continuePlaylist,
 });

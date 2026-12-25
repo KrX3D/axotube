@@ -453,10 +453,16 @@
     "ended": "The request has ended. Ask again from the phone page.",
     "unavailable": "Developer access is not available: the AxoTube service did not answer."
   },
+  "playlist": {
+    "continue": "Continue playlist"
+  },
   "toasts": {
     "queueAdded": "Video added to queue.",
     "queueAddFailed": "Nothing to add to the queue.",
     "queueCleared": "Video queue cleared.",
+    "playlistSearching": "Looking for the first unwatched video…",
+    "playlistAllWatched": "You have watched every video in this playlist.",
+    "playlistNoneFound": "Could not find an unwatched video.",
     "checkingForUpdates": "Checking for updates…",
     "upToDate": "You are on the latest version ({{version}}).",
     "updateCheckFailed": "Could not check for updates.",

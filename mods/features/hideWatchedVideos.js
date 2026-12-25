@@ -103,6 +103,12 @@ function getHideContext() {
   return { mode: mode, threshold: threshold, pageName: pageName };
 }
 
+// True when the page on screen drops watched videos (not when it only dims them).
+export function isHidingWatchedVideos() {
+  var ctx = getHideContext();
+  return !!ctx && ctx.mode === "hide";
+}
+
 export function getTileWatchedPercent(tileRenderer) {
   if (!tileRenderer || typeof tileRenderer !== "object") return 0;
   var header = tileRenderer.header && tileRenderer.header.tileHeaderRenderer;

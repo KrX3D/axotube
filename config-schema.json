@@ -110,6 +110,8 @@
     "enableDeArrowPeek": true,
     "watchedVideosMode": "off",
     "separateWatchedShelf": false,
+    "loadWholePlaylists": false,
+    "enablePlaylistContinueButton": false,
     "enableContinueWatchingShelf": true,
     "scrollSpeed": "1",
     "enableCreatorHearts": true,
