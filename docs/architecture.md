@@ -95,6 +95,15 @@ payloads repeatedly:
 - Legacy non-tree-walk transforms remain supported through
   `registerResponseHook(fn, options)` and `installResponsePipeline(filters)`
   (including `mods/features/adblock.js` and `mods/ui/customGuideAction.js`).
+  Hooks run before the visitors; `{ afterVisitors: true }` runs one after them,
+  for work that needs the tiles the visitors leave.
+
+`mods/features/mergeSubscriptionRows.js` (setting `mergeSubscriptionRows`) is such
+a hook. On Subscriptions it pools the videos of all rows, drops repeats, sorts by
+the "3 days ago" line on the tile (English and German) and builds rows of three.
+While more rows can load, videos older than the oldest one in the date-ordered
+rows are held back and sorted again with the next response. Rows without videos
+and Shorts rows keep their place.
 
 The original parser retains its native argument forwarding, reviver, receiver,
 thrown syntax errors, and primitive results. Filters only operate on parsed
@@ -213,7 +222,7 @@ All non-vendor `service/**/*.js` files are strictly **Node 4 ES5** (verified by
 
 ## Settings Manifest, Config Policy & Host Protocol
 
-- `settings/*.json` (assembled into `settings-manifest.json` by `scripts/assemble-settings.cjs`) is the single source of truth for all **213 settings**
+- `settings/*.json` (assembled into `settings-manifest.json` by `scripts/assemble-settings.cjs`) is the single source of truth for all **214 settings**
   (defaults, types, enums, ranges, UI sections/groups, capability gates, and
   migrations). `scripts/build-web-pages.cjs` generates `config-schema.json`
   and `service/web/config-ui.json` from it, and `scripts/build-web-pages.cjs`
@@ -249,7 +258,7 @@ The control server treats config revisions as compare-and-swap tokens:
 
 | Store | Key / File | Purpose |
 | --- | --- | --- |
-| `localStorage` | `axotube:config:v2` | Revisioned user settings envelope (213 settings, migrated by `shared/configPolicy.js`). |
+| `localStorage` | `axotube:config:v2` | Revisioned user settings envelope (214 settings, migrated by `shared/configPolicy.js`). |
 | `localStorage` / `sessionStorage` | `axotube:boot:watchdog` | Consecutive boot-failure counter used by `mods/ui/bootLoader.js` to trigger Crash-Loop Safe Mode. |
 | `localStorage` | `yt-player-quality` | Pre-stream preferred resolution seed read by YouTube's player at boot (`preferredVideoQuality.js`). |
 | `localStorage` | `tt-problem-cdns-v1` | Persistent journal of failing `*.googlevideo.com` CDN hosts (`cdnResilience.js`). |

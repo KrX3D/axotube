@@ -1740,6 +1740,22 @@
         "most relevant"
       ]
     },
+    "mergeSubscriptionRows": {
+      "type": "boolean",
+      "default": false,
+      "section": "browse",
+      "group": "Home Feed",
+      "order": 56,
+      "label": "Merge Subscriptions rows",
+      "description": "Show the videos of all rows on the Subscriptions page once, newest first, in full rows. Sorting needs YouTube in English or German.",
+      "control": "switch",
+      "searchAliases": [
+        "subscriptions",
+        "sort by date",
+        "newest first",
+        "duplicates"
+      ]
+    },
     "hideUpdateReminder": {
       "type": "boolean",
       "default": true,
