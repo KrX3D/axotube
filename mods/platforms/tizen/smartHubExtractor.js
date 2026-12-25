@@ -359,7 +359,8 @@ function makePreviewTile(item, position) {
   };
 }
 
-function collectContinueWatching(deps) {
+function collectContinueWatching(deps, max) {
+  var limit = typeof max === "number" ? max : 4;
   var out = [];
   var seen = {};
   var d = deps && typeof deps === "object" ? deps : {};
@@ -388,7 +389,7 @@ function collectContinueWatching(deps) {
     ? qState.videos
     : null;
   if (queued) {
-    for (var i = 0; i < queued.length && out.length < 4; i++) {
+    for (var i = 0; i < queued.length && out.length < limit; i++) {
       var entry = queued[i];
       var isLockup = !!(entry && entry.lockupViewModel);
       var tile = entry && (entry.lockupViewModel || entry.tileRenderer || entry);
@@ -424,7 +425,8 @@ export function buildSmartHubPreviewPayload(suggestions, continueWatching, subsc
 
   if (subList.length > 0) {
     var subTiles = [];
-    for (var s = 0; s < subList.length && s < MAX_PREVIEW_TILES; s++) {
+    // Two kinds share this section, each with its own count (see smartHubCounts.js).
+    for (var s = 0; s < subList.length && s < MAX_PREVIEW_TILES * 2; s++) {
       subTiles.push(makePreviewTile(subList[s], s));
     }
     sections.push({

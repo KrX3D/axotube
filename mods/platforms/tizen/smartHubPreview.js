@@ -19,6 +19,7 @@ import {
   navigateToVideo,
   handleSmartHubAppControl,
 } from "./smartHubBridge.js";
+import { createCountChangePublisher, hasRoomForKind, isSmartHubCountKey, isVideoTile } from "./smartHubCounts.js";
 
 import { scheduleTimeout } from "../../shared/scheduler.js";
 export {
@@ -46,6 +47,7 @@ var collectedIds = {};
 var collectedSubscriptions = [];
 var collectedSubscriptionIds = {};
 var publishTimer = null;
+var countChange = null;
 
 export function publishSmartHubPreview(options, depsOverride) {
   return publishSmartHubPreviewWithState(options, depsOverride, {
@@ -110,7 +112,8 @@ export function initTizenSmartHubPreview(deps) {
 
         var playlistItem = extractPlaylistSuggestion(node, typeKey);
         if (playlistItem && (isPlaylistType || isSubFeed || !extractVideoSuggestion(node, typeKey))) {
-          if (collectedSubscriptions.length < MAX_PREVIEW_TILES) {
+          playlistItem.kind = isSubFeed && isVideoTile(node) ? "subscriptions" : "playlists";
+          if (hasRoomForKind(collectedSubscriptions, playlistItem.kind)) {
             var pKey = "p:" + playlistItem.playlistId;
             if (!collectedSubscriptionIds[pKey]) {
               collectedSubscriptionIds[pKey] = true;
@@ -125,7 +128,8 @@ export function initTizenSmartHubPreview(deps) {
         if (!item) return;
 
         if (isSubFeed) {
-          if (collectedSubscriptions.length >= MAX_PREVIEW_TILES) return;
+          item.kind = "subscriptions";
+          if (!hasRoomForKind(collectedSubscriptions, item.kind)) return;
           var vSubKey = "v:" + item.videoId;
           if (collectedSubscriptionIds[vSubKey]) return;
           collectedSubscriptionIds[vSubKey] = true;
@@ -197,11 +201,13 @@ export function initTizenSmartHubPreview(deps) {
   // 5. React to config toggle
   if (d.configChangeEmitter && typeof d.configChangeEmitter.addEventListener === "function") {
     boundConfigEmitter = d.configChangeEmitter;
+    countChange = createCountChangePublisher(function () { return publishSmartHubPreview({}, d); });
     configListener = function (evt) {
       var detail = evt && evt.detail;
       if (detail && detail.key === "enableTizenSmartHubPreview" && detail.value) {
         publishSmartHubPreview({ force: true }, d);
       }
+      if (detail && isSmartHubCountKey(detail.key)) countChange.changed();
     };
     boundConfigEmitter.addEventListener("configChange", configListener);
   }
@@ -262,6 +268,8 @@ export function destroyTizenSmartHubPreview() {
   }
   boundConfigEmitter = null;
   configListener = null;
+  if (countChange) countChange.cancel();
+  countChange = null;
 
   collectedSuggestions = [];
   collectedIds = {};

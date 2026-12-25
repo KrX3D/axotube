@@ -201,6 +201,10 @@
     "enableWebosNativeToasts": false,
     "enableWebosExperimentalSpeed": false,
     "enableTizenSmartHubPreview": true,
+    "smartHubContinueCount": 4,
+    "smartHubSubscriptionCount": 12,
+    "smartHubPlaylistCount": 12,
+    "smartHubRecommendedCount": 12,
     "enableAndroidHomeChannel": true,
     "settingsMode": "advanced",
     "enableWebosHardwareScreenOff": true,
@@ -270,6 +274,22 @@
     "autoFrameRatePauseVideoFor": [
       0,
       10000
+    ],
+    "smartHubContinueCount": [
+      0,
+      12
+    ],
+    "smartHubSubscriptionCount": [
+      0,
+      12
+    ],
+    "smartHubPlaylistCount": [
+      0,
+      12
+    ],
+    "smartHubRecommendedCount": [
+      0,
+      12
     ],
     "dohTimeoutMs": [
       500,
