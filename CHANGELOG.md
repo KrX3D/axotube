@@ -4,6 +4,11 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+### Security
+- **Proxy Stays on the YouTube Host (`service/proxy.js`):** Raw request targets that do not start with `/`, such as `@127.0.0.1:8090`, are refused with 400. Before, they could send the request to another host over HTTPS.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes
