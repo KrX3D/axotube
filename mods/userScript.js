@@ -62,6 +62,7 @@ import { initUI, destroyUI } from "./ui/ui.js";
 import { initSpeedUI } from "./ui/speedUI.js";
 import { initTheme } from "./ui/theme.js";
 import "./chunks/settingsLazy.js";
+import { initMergeSubscriptionRows, destroyMergeSubscriptionRows } from "./features/mergeSubscriptionRows.js";
 import { initCastReceiver } from "./features/castReceiver.js";
 import {
   initWebConfigLazy as initWebConfig,
@@ -231,6 +232,7 @@ registerFeature({
 });
 registerFeature({ id: "adblock", stage: "boot", init: initAdblock });
 registerFeature({ id: "watchedVideosDimmer", stage: "boot", init: initWatchedVideosDimmer, destroy: destroyWatchedVideosDimmer });
+registerFeature({ id: "mergeSubscriptionRows", stage: "boot", init: initMergeSubscriptionRows, destroy: destroyMergeSubscriptionRows });
 registerFeature({ id: "featureTweaks", stage: "boot", init: initFeatureTweaks });
 registerFeature({
   id: "hqThumbnailsFocusObserver",

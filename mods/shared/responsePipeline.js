@@ -81,6 +81,8 @@ export function registerResponseHook(fn, options) {
     fn: fn,
     priority: typeof opts.priority === "number" ? opts.priority : 0,
     name: opts.name || "",
+    // For hooks that need the response as the visitors leave it.
+    afterVisitors: opts.afterVisitors === true,
     seq: ++visitorSeq,
     reportedError: false,
   };
@@ -637,8 +639,20 @@ export function installResponsePipeline(filters) {
     }
 
     var hooksSnapshot = registeredHooks.slice();
-    for (var h = 0; h < hooksSnapshot.length; h++) {
-      var hook = hooksSnapshot[h];
+    runHooks(hooksSnapshot, false, result, text);
+
+    if (registeredVisitors.length > 0) {
+      runSinglePassVisitors(result, { text: text });
+    }
+
+    runHooks(hooksSnapshot, true, result, text);
+    return result;
+  }
+
+  function runHooks(hooks, afterVisitors, result, text) {
+    for (var h = 0; h < hooks.length; h++) {
+      var hook = hooks[h];
+      if (hook.afterVisitors !== afterVisitors) continue;
       try {
         hook.fn(result, text);
       } catch (err) {
@@ -648,12 +662,6 @@ export function installResponsePipeline(filters) {
         }
       }
     }
-
-    if (registeredVisitors.length > 0) {
-      runSinglePassVisitors(result, { text: text });
-    }
-
-    return result;
   }
 
   function hookResponsePrototypeJson() {

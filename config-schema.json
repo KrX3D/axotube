@@ -89,6 +89,7 @@
     "removeLiveVideos": false,
     "removeTopLiveGames": false,
     "removeMostRelevant": false,
+    "mergeSubscriptionRows": false,
     "hideUpdateReminder": true,
     "enableDeArrowTitles": true,
     "enableDeArrowThumbnails": true,

@@ -4,6 +4,12 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+### Subscriptions as One Feed
+- **Merge Subscriptions rows** (Settings → Home & Browsing → Home Feed, off by default): the videos of all rows on the Subscriptions page are shown once, newest first, in full rows. Rows that load while scrolling are sorted in as well.
+- The upload time is read from the tile in English and German. In other languages the rows are merged and duplicates removed, but the order stays as YouTube sends it.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes
