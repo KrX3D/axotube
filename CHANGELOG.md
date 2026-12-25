@@ -4,6 +4,13 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+### Playback & Player
+- **Sleep Timer from 10 Minutes to 24 Hours (`sleepTimer.js`, `sleepTimer/picker.js`, `sleepTimer/dialog.js`):** The **Sleep Timer** entries in Settings and in the player's three-dot menu now open a picker instead of stepping through fixed times: Up/Down changes the time in 10-minute steps and shows when it ends, and it offers **End of current video** and **Turn off**. The last time is remembered. The remote shortcut still cycles 15, 30, 60, 90 minutes and end of video.
+- **End Screen with a Choice:** When the timer ends, the black screen offers **Keep watching** or **Leave YouTube** instead of closing on any key. Keep watching (also Back or Play) resumes the video the timer stopped. **Exit app on timer end** still exits without asking.
+- **Timer Survives Reloads and Standby:** A page reload no longer loses a running timer, and a timer that ran out while the TV was asleep no longer stops the video the next day.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes

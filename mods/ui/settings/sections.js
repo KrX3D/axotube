@@ -174,7 +174,7 @@ function settingsModeRow(isSimple) {
 function sleepTimerRow() {
   return {
     name: t("settings.playback.sleepTimer.cycle") + " (" + (typeof getSleepTimerLabel === "function" ? getSleepTimerLabel(t) : "Off") + ")",
-    icon: "TIMER", action: "AXO_CYCLE_SLEEP_TIMER"
+    icon: "TIMER", action: "AXO_SLEEP_TIMER_SHOW"
   };
 }
 function resetSectionRow(sectionId) {
