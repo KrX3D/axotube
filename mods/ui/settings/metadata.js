@@ -344,6 +344,7 @@ var SETTING_ICON = {
   removeLiveVideos: "LIVE",
   removeTopLiveGames: "GAMEPAD",
   removeMostRelevant: "FILTER",
+  hideDuplicateVideos: "FILTER",
   hideUpdateReminder: "VISIBILITY_OFF",
   sortSubscriptionsByAlphabet: "SORT",
   disableChannelsOnSidebar: "SUBSCRIPTIONS",

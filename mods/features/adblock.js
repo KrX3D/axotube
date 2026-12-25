@@ -18,6 +18,7 @@
  *   playerNotices.js        paid promo, end screens, you-there, sign-in prompts
  *   sponsorBlockActions.js  SponsorBlock skip buttons
  *   queuedVideosShelf.js    queued videos shelf
+ *   duplicateVideoHider.js  videos repeated on one page
  *   playbackContextStringify.js  JSON.stringify playback fix
  *
  * Guide filtering is registered alongside these filters in the response pipeline.
@@ -83,6 +84,7 @@ import {
 import { initCommentsPanelFix } from "./commentsPanelFix.js";
 import { applySponsorBlockActions } from "./sponsorBlockActions.js";
 import { injectQueuedVideosShelf } from "./queuedVideosShelf.js";
+import { hideDuplicateVideos } from "./duplicateVideoHider.js";
 import { installPlaybackStringifyFix } from "./playbackContextStringify.js";
 import { installTelemetryHooks } from "./telemetry/hooks.js";
 
@@ -121,6 +123,7 @@ function readFlags() {
     removeTopLiveGames: !!configRead("removeTopLiveGames"),
     removeMostRelevant: !!configRead("removeMostRelevant"),
     hideUpdateReminder: configRead("hideUpdateReminder") !== false,
+    hideDuplicateVideos: configRead("hideDuplicateVideos") === true,
     disableEnlargingThumbnails: configRead("disableEnlargingThumbnails") === true,
     enableShrinkingThumbnails: configRead("enableShrinkingThumbnails") === true,
     sponsorManualSkips: configRead("sponsorBlockManualSkips"),
@@ -553,6 +556,9 @@ function filterYoutubeResponse(r, text) {
     */
 
   runGuarded("sponsorBlock", function () { applySponsorBlockActions(r, flags); });
+
+  // After every shelf filter above, so a tile they removed is not the "first" one.
+  if (flags.hideDuplicateVideos) runGuarded("duplicateVideos", function () { hideDuplicateVideos(r); });
 
   // Last step: when the single-pass AST visitor pipeline is not active (e.g.
   // direct filter invocation on large responses), run boundedAdSearch as fallback.

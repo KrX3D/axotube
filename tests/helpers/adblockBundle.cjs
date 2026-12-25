@@ -25,6 +25,8 @@ const MODULES = [
   "mods/features/sponsorBlockActions.js",
   "mods/features/queuedVideosShelf.js",
   "mods/features/playbackContextStringify.js",
+  "mods/shared/lockupHelper.js",
+  "mods/features/duplicateVideoHider.js",
   "mods/features/avatarQuality.js",
   "mods/features/adblock.js",
 ];
