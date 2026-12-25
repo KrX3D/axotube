@@ -13,6 +13,7 @@ import {
   buildSmartHubPreviewPayload,
   parseActionData,
 } from "./smartHubExtractor.js";
+import { readSmartHubCounts, hidesEverySmartHubKind, limitSharedSection } from "./smartHubCounts.js";
 
 export var PREVIEW_THROTTLE_MS = 10 * 60 * 1000;
 
@@ -53,7 +54,11 @@ export function publishSmartHubPreviewWithState(options, depsOverride, stateList
     return { published: false, reason: "disabled" };
   }
 
-  var cw = opts.continueWatching !== undefined ? opts.continueWatching : collectContinueWatching(d);
+  var counts = readSmartHubCounts(d.configRead);
+  var cw =
+    opts.continueWatching !== undefined
+      ? opts.continueWatching
+      : collectContinueWatching(d, counts.continueWatching);
   var subs =
     opts.subscriptionsAndPlaylists !== undefined
       ? opts.subscriptionsAndPlaylists
@@ -61,15 +66,20 @@ export function publishSmartHubPreviewWithState(options, depsOverride, stateList
         ? opts.subscriptions
         : (stateLists && stateLists.subscriptions) || [];
   var list = opts.suggestions !== undefined ? opts.suggestions : (stateLists && stateLists.suggestions) || [];
-  var payload = buildSmartHubPreviewPayload(list, cw, subs);
-  if (!payload.sections.length) {
+  var payload = buildSmartHubPreviewPayload(
+    (list || []).slice(0, counts.recommended),
+    (cw || []).slice(0, counts.continueWatching),
+    limitSharedSection(subs || [], counts)
+  );
+  // With every kind hidden, the empty row is sent so the old one goes away.
+  if (!payload.sections.length && !hidesEverySmartHubKind(counts)) {
     return { published: false, reason: "empty" };
   }
 
   var serialized = JSON.stringify(payload);
   var nowTs = d.now();
   if (!opts.force && lastPublishAt > 0 && nowTs - lastPublishAt < PREVIEW_THROTTLE_MS) {
-    return { published: false, reason: "throttled", payload: payload };
+    return { published: false, reason: "throttled", payload: payload, retryInMs: PREVIEW_THROTTLE_MS - (nowTs - lastPublishAt) };
   }
   if (!opts.force && serialized === lastPublishedSignature && lastPublishAt > 0) {
     return { published: false, reason: "unchanged", payload: payload };

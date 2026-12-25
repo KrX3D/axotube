@@ -578,6 +578,124 @@
       "tizen"
     ]
   },
+  "smartHubContinueCount": {
+    "type": "number",
+    "default": 4,
+    "section": "system",
+    "group": "TV Extras",
+    "order": 30,
+    "label": "Smart Hub: Continue",
+    "description": "How many Continue Watching entries the Smart Hub preview shows. 0 hides them.",
+    "control": "range",
+    "min": 0,
+    "max": 12,
+    "step": 1,
+    "requiresCapability": "supportsSmartHubPreview",
+    "dependencies": [
+      "enableTizenSmartHubPreview"
+    ],
+    "dependsOn": [
+      "enableTizenSmartHubPreview"
+    ],
+    "searchAliases": [
+      "smart hub",
+      "home bar",
+      "preview count",
+      "continue watching",
+      "history"
+    ],
+    "platforms": [
+      "tizen"
+    ]
+  },
+  "smartHubSubscriptionCount": {
+    "type": "number",
+    "default": 12,
+    "section": "system",
+    "group": "TV Extras",
+    "order": 30,
+    "label": "Smart Hub: Subscriptions",
+    "description": "How many subscription videos the Smart Hub preview shows. 0 hides them. While this and playlists are both 12, they share 12 places.",
+    "control": "range",
+    "min": 0,
+    "max": 12,
+    "step": 1,
+    "requiresCapability": "supportsSmartHubPreview",
+    "dependencies": [
+      "enableTizenSmartHubPreview"
+    ],
+    "dependsOn": [
+      "enableTizenSmartHubPreview"
+    ],
+    "searchAliases": [
+      "smart hub",
+      "home bar",
+      "preview count",
+      "subscriptions"
+    ],
+    "platforms": [
+      "tizen"
+    ]
+  },
+  "smartHubPlaylistCount": {
+    "type": "number",
+    "default": 12,
+    "section": "system",
+    "group": "TV Extras",
+    "order": 30,
+    "label": "Smart Hub: Playlists",
+    "description": "How many playlists the Smart Hub preview shows. 0 hides them. While this and subscriptions are both 12, they share 12 places.",
+    "control": "range",
+    "min": 0,
+    "max": 12,
+    "step": 1,
+    "requiresCapability": "supportsSmartHubPreview",
+    "dependencies": [
+      "enableTizenSmartHubPreview"
+    ],
+    "dependsOn": [
+      "enableTizenSmartHubPreview"
+    ],
+    "searchAliases": [
+      "smart hub",
+      "home bar",
+      "preview count",
+      "playlists"
+    ],
+    "platforms": [
+      "tizen"
+    ]
+  },
+  "smartHubRecommendedCount": {
+    "type": "number",
+    "default": 12,
+    "section": "system",
+    "group": "TV Extras",
+    "order": 30,
+    "label": "Smart Hub: Recommended",
+    "description": "How many recommended videos the Smart Hub preview shows. 0 hides them.",
+    "control": "range",
+    "min": 0,
+    "max": 12,
+    "step": 1,
+    "requiresCapability": "supportsSmartHubPreview",
+    "dependencies": [
+      "enableTizenSmartHubPreview"
+    ],
+    "dependsOn": [
+      "enableTizenSmartHubPreview"
+    ],
+    "searchAliases": [
+      "smart hub",
+      "home bar",
+      "preview count",
+      "recommended",
+      "suggestions"
+    ],
+    "platforms": [
+      "tizen"
+    ]
+  },
   "enableAndroidHomeChannel": {
     "type": "boolean",
     "default": true,

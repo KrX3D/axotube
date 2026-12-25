@@ -4,6 +4,11 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+### New Settings
+- **Smart Hub Entries per Kind (`smartHubCounts.js`, `settings/system.json`):** Choose how many Continue Watching, subscription, playlist and recommended entries the Samsung Smart Hub preview shows (0 to 12, 0 hides a kind). Subscriptions and playlists are counted separately. The defaults keep the row as it was.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes

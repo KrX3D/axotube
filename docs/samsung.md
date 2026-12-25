@@ -77,6 +77,8 @@ When installed via the standalone `.wgt`, AxoTube integrates with the Samsung Sm
 - **Continue Watching & Recommended tiles** — As you browse or play videos, `mods/platforms/tizen/smartHubPreview.js` collects ad-free, non-Shorts video suggestions via the single-pass `responsePipeline.js` visitor and publishes them through `webapis.preview.setPreviewData` (respecting Samsung's 10-minute throttle) as well as the local control server (`POST /axotube/preview`, served at `GET /axotube/preview.json`).
 - **Direct deep-link playback** — Selecting any preview tile on the Samsung Smart Hub launches or resumes AxoTube directly into that video via Tizen `appcontrol` payloads or `webapis.preview.setActionDataEventListener`.
 - **Settings toggle** — Can be turned on or off anytime under **AxoTube Settings** (`enableTizenSmartHubPreview`).
+- **Entries per kind** — **TV Extras** has a count from 0 to 12 for Continue Watching (`smartHubContinueCount`, default 4), subscriptions (`smartHubSubscriptionCount`, 12), playlists (`smartHubPlaylistCount`, 12) and recommended videos (`smartHubRecommendedCount`, 12). 0 hides a kind. Subscriptions and playlists share one section: while both are 12 it holds the first 12 entries of either kind; once one is lowered, each kind has its own count. A change is sent after a few seconds, or when Samsung's 10-minute window ends.
+- **TV support** — With the same Samsung feature in TizenTube, a Tizen 5.5 TV showed the row, while a Tizen 6.5 TV accepted the data but showed nothing.
 
 ## Signing Certificate Expiry (2027-01-01)
 
