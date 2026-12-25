@@ -4,6 +4,12 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+### Browsing
+- **Hide by Title Keyword (`titleKeywordHider.js`, `settings/ads.json`):** New setting, off by default, that removes videos whose title contains one of your keywords. It starts with a list aimed at AI-made videos; edit it on the phone settings page. Channels and playlists stay.
+- **Clearer AI Label Setting (`settings/ads.json`):** "Hide AI-made videos" is now "Hide AI-labeled videos", because it only acts on YouTube's own label.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes

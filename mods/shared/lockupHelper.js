@@ -1,7 +1,7 @@
 // Centralized ES5-safe helpers for unified handling of legacy tileRenderer
 // and 2026 lockupViewModel Innertube card nodes.
 
-function readTextRuns(node) {
+export function readTextRuns(node) {
   if (!node) return "";
   if (typeof node === "string") return node;
   if (typeof node.content === "string") return node.content;

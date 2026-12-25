@@ -323,6 +323,7 @@ var SETTING_ICON = {
   enableSponsorBlockSubmit: "FLAG",
   hideAskAiButton: "SLASH_CIRCLE_LEFT",
   hideAiDisclosedVideos: "MODERATOR",
+  enableKeywordHider: "FILTER",
   enableHideEndScreenCards: "VISIBILITY_OFF",
   // Home & Browsing
   enableShorts: "YOUTUBE_SHORTS_FILL_24",

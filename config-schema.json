@@ -75,6 +75,16 @@
     "enableSponsorBlockFullBadge": false,
     "hideAskAiButton": true,
     "hideAiDisclosedVideos": false,
+    "enableKeywordHider": false,
+    "hiddenTitleKeywords": [
+      "ai generated",
+      "ai-generated",
+      "ai voice",
+      "ai story",
+      "ai animation",
+      "ai movie",
+      "ai video"
+    ],
     "enableSponsorBlockSubmit": false,
     "enableCleanNetworkMachine": false,
     "enableSsaiRecovery": true,

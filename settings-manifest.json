@@ -1424,14 +1424,61 @@
       "section": "ads",
       "group": "AI & Clutter",
       "order": 31,
-      "label": "Hide AI-made videos",
-      "description": "Hide videos marked by YouTube as altered or AI-generated.",
+      "label": "Hide AI-labeled videos",
+      "description": "Hide videos that carry YouTube's own label for altered or AI-generated content. The title does not matter here.",
       "control": "switch",
       "searchAliases": [
         "ai",
         "synthetic",
         "altered",
         "slop"
+      ]
+    },
+    "enableKeywordHider": {
+      "type": "boolean",
+      "default": false,
+      "section": "ads",
+      "group": "AI & Clutter",
+      "order": 31.2,
+      "label": "Hide by title keyword",
+      "description": "Hide videos whose title contains one of your keywords, on every page. This only reads the title. YouTube's AI label has its own setting.",
+      "control": "switch",
+      "searchAliases": [
+        "keyword",
+        "title",
+        "word",
+        "filter",
+        "ai",
+        "slop"
+      ],
+      "tier": "advanced"
+    },
+    "hiddenTitleKeywords": {
+      "type": "array",
+      "default": [
+        "ai generated",
+        "ai-generated",
+        "ai voice",
+        "ai story",
+        "ai animation",
+        "ai movie",
+        "ai video"
+      ],
+      "section": "ads",
+      "group": "AI & Clutter",
+      "order": 31.4,
+      "label": "Title keywords",
+      "description": "Words or phrases to look for. Upper and lower case do not matter. Words of up to 4 letters, like \"ai\", must stand alone, so \"ai\" does not hide \"Thailand\". The first list targets AI-made videos; replace it with your own.",
+      "control": "tags",
+      "dependsOn": [
+        "enableKeywordHider"
+      ],
+      "searchAliases": [
+        "keyword",
+        "title",
+        "word",
+        "list",
+        "ai"
       ]
     },
     "enableSponsorBlockSubmit": {

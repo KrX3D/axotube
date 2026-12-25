@@ -1154,8 +1154,8 @@
       ]
     },
     "hideAiDisclosedVideos": {
-      "label": "Hide AI-made videos",
-      "description": "Hide videos marked by YouTube as altered or AI-generated.",
+      "label": "Hide AI-labeled videos",
+      "description": "Hide videos that carry YouTube's own label for altered or AI-generated content. The title does not matter here.",
       "section": "ads",
       "group": "AI & Clutter",
       "order": 31,
@@ -1165,6 +1165,41 @@
         "synthetic",
         "altered",
         "slop"
+      ]
+    },
+    "enableKeywordHider": {
+      "label": "Hide by title keyword",
+      "description": "Hide videos whose title contains one of your keywords, on every page. This only reads the title. YouTube's AI label has its own setting.",
+      "section": "ads",
+      "group": "AI & Clutter",
+      "order": 31.2,
+      "control": "switch",
+      "tier": "advanced",
+      "searchAliases": [
+        "keyword",
+        "title",
+        "word",
+        "filter",
+        "ai",
+        "slop"
+      ]
+    },
+    "hiddenTitleKeywords": {
+      "label": "Title keywords",
+      "description": "Words or phrases to look for. Upper and lower case do not matter. Words of up to 4 letters, like \"ai\", must stand alone, so \"ai\" does not hide \"Thailand\". The first list targets AI-made videos; replace it with your own.",
+      "section": "ads",
+      "group": "AI & Clutter",
+      "order": 31.4,
+      "control": "tags",
+      "dependencies": [
+        "enableKeywordHider"
+      ],
+      "searchAliases": [
+        "keyword",
+        "title",
+        "word",
+        "list",
+        "ai"
       ]
     },
     "enableSponsorBlockSubmit": {

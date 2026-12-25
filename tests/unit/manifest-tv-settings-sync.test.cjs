@@ -254,3 +254,19 @@ test("the log categories can be picked on the TV while detailed logs are on", ()
   assert.deepEqual(Array.from(node.options, (o) => o.value), Object.keys(MANIFEST.settings.logCategories.options));
   assert.equal(node.options[0].name, "Navigation");
 });
+
+test("the title keyword switch sits in AI & Clutter and shows how many keywords are set while it is on", () => {
+  const genSrc = read("mods/ui/settings/manifestSettings.generated.js");
+  const clutter = (config, caps = { hasControlServer: true }) => {
+    const h = loadTreeBuilderWithGenerated(genSrc, config, caps);
+    const ads = h.api.buildSettingsTree().find((n) => n && n.name === "settings.sections.ads.title");
+    const menu = ads.options.find((n) => n && n.name === "settings.submenus.aiClutter.title");
+    assert.ok(!ads.options.some((n) => n && n.value === "enableKeywordHider"), "not repeated at the end of Ads");
+    assert.ok(collectRenderedKeys(menu.options).has("enableKeywordHider"));
+    return Array.from(menu.options).filter((n) => n && n.text).map((n) => n.text);
+  };
+  assert.deepEqual(clutter({ enableKeywordHider: false }), []);
+  assert.deepEqual(clutter({ enableKeywordHider: true, hiddenTitleKeywords: ["ai"] }), ["settings.titleKeywords.count"]);
+  assert.deepEqual(clutter({ enableKeywordHider: true, hiddenTitleKeywords: [] }), ["settings.titleKeywords.none"]);
+  assert.deepEqual(clutter({ enableKeywordHider: true }, { hasControlServer: false }), []);
+});
