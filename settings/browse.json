@@ -476,6 +476,50 @@
       "continue"
     ]
   },
+  "loadWholePlaylists": {
+    "type": "boolean",
+    "default": false,
+    "section": "browse",
+    "group": "Watched Videos",
+    "order": 14,
+    "label": "Load whole playlists",
+    "description": "Load all parts of a playlist in the background so watched videos are hidden everywhere in it. Works when Watched videos is set to Hide; the page may reload once.",
+    "control": "switch",
+    "dependencies": [
+      {
+        "key": "watchedVideosMode",
+        "notValue": "off"
+      }
+    ],
+    "dependsOn": [
+      {
+        "key": "watchedVideosMode",
+        "notValue": "off"
+      }
+    ],
+    "searchAliases": [
+      "watched",
+      "playlist",
+      "hide watched",
+      "load all"
+    ]
+  },
+  "enablePlaylistContinueButton": {
+    "type": "boolean",
+    "default": false,
+    "section": "browse",
+    "group": "Watched Videos",
+    "order": 15,
+    "label": "Continue playlist button",
+    "description": "Add a button to playlists that plays the first video you have not watched yet.",
+    "control": "switch",
+    "searchAliases": [
+      "playlist",
+      "continue",
+      "unwatched",
+      "resume"
+    ]
+  },
   "enableContinueWatchingShelf": {
     "type": "boolean",
     "default": true,

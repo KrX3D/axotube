@@ -42,6 +42,10 @@ import {
   destroyWatchedVideosDimmerLazy as destroyWatchedVideosDimmer,
   initContinueWatchingShelfLazy as initContinueWatchingShelf,
   destroyContinueWatchingShelfLazy as destroyContinueWatchingShelf,
+  initPlaylistLoadAllLazy as initPlaylistLoadAll,
+  destroyPlaylistLoadAllLazy as destroyPlaylistLoadAll,
+  initPlaylistContinueLazy as initPlaylistContinue,
+  destroyPlaylistContinueLazy as destroyPlaylistContinue,
 } from "./chunks/browseFeedsLazy.js";
 import { scheduleIdlePrewarm } from "./core/chunkLoader.js";
 
@@ -231,6 +235,20 @@ registerFeature({
 });
 registerFeature({ id: "adblock", stage: "boot", init: initAdblock });
 registerFeature({ id: "watchedVideosDimmer", stage: "boot", init: initWatchedVideosDimmer, destroy: destroyWatchedVideosDimmer });
+registerFeature({
+  id: "playlistLoadAll",
+  stage: "boot",
+  enabledWhen: "loadWholePlaylists",
+  init: initPlaylistLoadAll,
+  destroy: destroyPlaylistLoadAll
+});
+registerFeature({
+  id: "playlistContinue",
+  stage: "boot",
+  enabledWhen: "enablePlaylistContinueButton",
+  init: initPlaylistContinue,
+  destroy: destroyPlaylistContinue
+});
 registerFeature({ id: "featureTweaks", stage: "boot", init: initFeatureTweaks });
 registerFeature({
   id: "hqThumbnailsFocusObserver",
