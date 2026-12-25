@@ -150,6 +150,7 @@ import {
   initPlaybackTweaksLazy,
   destroyPlaybackTweaksLazy,
 } from "./chunks/watchPlaybackLazy.js";
+import { initPlaylistEndStopper, destroyPlaylistEndStopper } from "./features/playlistEndStopper.js";
 import { initNavigationLog, destroyNavigationLog, initPlaybackLog, destroyPlaybackLog } from "./features/youtubeLog.js";
 import { debugLogsOn } from "./shared/debugLog.js";
 import { initPreferredVideoQuality, seedYtPlayerQuality } from "./features/preferredVideoQuality.js";
@@ -230,6 +231,13 @@ registerFeature({
   init: initPerformanceMode
 });
 registerFeature({ id: "adblock", stage: "boot", init: initAdblock });
+registerFeature({
+  id: "playlistEndStopper",
+  stage: "boot",
+  enabledWhen: "enableStopAtPlaylistEnd",
+  init: initPlaylistEndStopper,
+  destroy: destroyPlaylistEndStopper,
+});
 registerFeature({ id: "watchedVideosDimmer", stage: "boot", init: initWatchedVideosDimmer, destroy: destroyWatchedVideosDimmer });
 registerFeature({ id: "featureTweaks", stage: "boot", init: initFeatureTweaks });
 registerFeature({
