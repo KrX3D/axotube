@@ -4,6 +4,11 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+### Security
+- **Size Limit for Debugger Messages (`service/cdp/websocket.js`):** A debugger message above 4 MB closes the connection as soon as its size is known, instead of filling the TV's memory first. After that, the debugger connects again at the next launch.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes
