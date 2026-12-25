@@ -446,6 +446,7 @@ var SETTING_ICON = {
   enableDetachedMediaGuard: "VOLUME_UP",
   enableCdnResilience: "PRIVACY_PUBLIC",
   preferRedirectEnd: "PRIVACY_PUBLIC",
+  hideBelowPlayer: "VISIBILITY_OFF",
   enableDeviceBudget: "CLEAR_COOKIES",
   enableExitLifecycleFix: "EXIT_APP",
   enableCommentsPanelFix: "COMMENT"

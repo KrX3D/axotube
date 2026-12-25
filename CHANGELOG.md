@@ -4,6 +4,10 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
+## Unreleased
+
+- **Hide Rows Below Player (`belowPlayerHider.js`):** New switch under **Playback > Video Behavior**, off by default. It removes all rows under a playing video, so an accidental D-pad press does not cover the video. Queued videos keep their row.
+
 ## v1.92.1
 
 ### Updater, CDP & Service Fixes

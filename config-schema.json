@@ -43,6 +43,7 @@
     "enableCdnResilience": true,
     "blockAiSuperResolution": false,
     "preferRedirectEnd": true,
+    "hideBelowPlayer": false,
     "enableSpeedPerChannel": false,
     "showEndingTime": false,
     "enableLiveEdgeAutoSnap": false,
