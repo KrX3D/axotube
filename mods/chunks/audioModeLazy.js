@@ -38,10 +38,26 @@ export function destroyAudioModeLazy() {
   return true;
 }
 
+// A timer that was running before a page reload (key written by features/sleepTimer.js).
+function hasStoredSleepTimer() {
+  try {
+    return !!window.sessionStorage.getItem("axotube:sleepTimer");
+  } catch (e) {
+    return false;
+  }
+}
+
 export function initSleepTimerLazy() {
   sleepTimerEnabled = true;
   var loaded = getLoadedChunk("audio-mode");
-  if (loaded) ensureSleepTimerInit(loaded);
+  if (loaded) {
+    ensureSleepTimerInit(loaded);
+  } else if (hasStoredSleepTimer()) {
+    loadChunk("audio-mode").then(
+      function (mod) { if (sleepTimerEnabled) ensureSleepTimerInit(mod); },
+      function (err) { handleChunkError("chunks:audio-mode:sleepTimer", err); },
+    );
+  }
   return true;
 }
 
@@ -94,6 +110,25 @@ export function cycleSleepTimer(deps) {
     function (err) {
       handleChunkError("chunks:audio-mode:sleepTimer", err, { notifyUser: true });
       return "off";
+    },
+  );
+}
+
+export function showSleepTimerPicker(onChange) {
+  var loaded = getLoadedChunk("audio-mode");
+  if (loaded && typeof loaded.showSleepTimerPicker === "function") {
+    ensureSleepTimerInit(loaded);
+    return loaded.showSleepTimerPicker(onChange);
+  }
+  return loadChunk("audio-mode").then(
+    function (mod) {
+      if (!mod || typeof mod.showSleepTimerPicker !== "function") return false;
+      ensureSleepTimerInit(mod);
+      return mod.showSleepTimerPicker(onChange);
+    },
+    function (err) {
+      handleChunkError("chunks:audio-mode:sleepTimer", err, { notifyUser: true });
+      return false;
     },
   );
 }

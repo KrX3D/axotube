@@ -182,6 +182,23 @@ for OLED burn-in protection while audio playback continues:
   `173`–`175`) and Play/Pause (`179`, `415`, `19`) keys without waking, and
   consumes any other key to wake cleanly.
 
+### Sleep Timer (`mods/features/sleepTimer.js`)
+
+One timer with the modes 10 to 1440 minutes and "end of video". It lives in the
+`audio-mode` chunk, next to Audio-Only Mode:
+
+- `sleepTimer/picker.js`: the time picker (Settings row and the player's three-dot
+  menu, action `AXO_SLEEP_TIMER_SHOW`). Up/Down changes the time in 10-minute
+  steps; the last time is kept in the hidden setting `sleepTimerMinutes`. The
+  remote shortcut `cycleSleepTimer` still steps through `SLEEP_TIMER_MODES`.
+- `sleepTimer/dialog.js`: the full-screen dialog with a row of buttons, used by
+  the picker and by the end screen (Keep watching / Leave YouTube). Videos cannot
+  start while the end screen is open. `sleepTimerExitApp` skips the end screen.
+- The clock is checked every minute. A timer that ran out more than two minutes
+  ago, because the TV was asleep, is dropped.
+- A running timer survives a page reload (`sessionStorage`); then
+  `audioModeLazy.js` loads the chunk at startup. Closing the app ends it.
+
 ## Modular Node 4 Service, Proxy & Hardened SDB/CDP Injection (`service/`)
 
 All non-vendor `service/**/*.js` files are strictly **Node 4 ES5** (verified by
@@ -213,7 +230,7 @@ All non-vendor `service/**/*.js` files are strictly **Node 4 ES5** (verified by
 
 ## Settings Manifest, Config Policy & Host Protocol
 
-- `settings/*.json` (assembled into `settings-manifest.json` by `scripts/assemble-settings.cjs`) is the single source of truth for all **213 settings**
+- `settings/*.json` (assembled into `settings-manifest.json` by `scripts/assemble-settings.cjs`) is the single source of truth for all **214 settings**
   (defaults, types, enums, ranges, UI sections/groups, capability gates, and
   migrations). `scripts/build-web-pages.cjs` generates `config-schema.json`
   and `service/web/config-ui.json` from it, and `scripts/build-web-pages.cjs`
@@ -249,8 +266,9 @@ The control server treats config revisions as compare-and-swap tokens:
 
 | Store | Key / File | Purpose |
 | --- | --- | --- |
-| `localStorage` | `axotube:config:v2` | Revisioned user settings envelope (213 settings, migrated by `shared/configPolicy.js`). |
+| `localStorage` | `axotube:config:v2` | Revisioned user settings envelope (214 settings, migrated by `shared/configPolicy.js`). |
 | `localStorage` / `sessionStorage` | `axotube:boot:watchdog` | Consecutive boot-failure counter used by `mods/ui/bootLoader.js` to trigger Crash-Loop Safe Mode. |
+| `sessionStorage` | `axotube:sleepTimer` | Running sleep timer (mode and end time), so a page reload does not lose it (`sleepTimer.js`). |
 | `localStorage` | `yt-player-quality` | Pre-stream preferred resolution seed read by YouTube's player at boot (`preferredVideoQuality.js`). |
 | `localStorage` | `tt-problem-cdns-v1` | Persistent journal of failing `*.googlevideo.com` CDN hosts (`cdnResilience.js`). |
 | Service disk | `axotube-launch.json` | Persisted standalone launch/injection mode settings (`service/launchSettings.js`). |

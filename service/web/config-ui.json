@@ -485,9 +485,24 @@
         "timestamp"
       ]
     },
+    "sleepTimerMinutes": {
+      "label": "Sleep timer minutes",
+      "description": "The time the sleep timer picker starts with, in minutes.",
+      "section": "playback",
+      "group": "Sleep Timer",
+      "order": 49,
+      "control": "hidden",
+      "step": 10,
+      "hiddenReason": "Saved by the sleep timer picker. Not a separate setting.",
+      "searchAliases": [
+        "sleep",
+        "timer",
+        "minutes"
+      ]
+    },
     "sleepTimerExitApp": {
       "label": "Exit app on timer end",
-      "description": "Close AxoTube when the sleep timer finishes instead of pausing on a dark screen.",
+      "description": "Close AxoTube when the sleep timer finishes instead of asking whether to keep watching.",
       "section": "playback",
       "group": "Sleep Timer",
       "order": 50,
