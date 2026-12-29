@@ -71,7 +71,7 @@
     "home": {
       "startup": {
         "title": "Startup page",
-        "subtitle": "The page AxoTube opens at launch."
+        "subtitle": "The page AxoTube opens at launch. Only shows pages that are not hidden in the sidebar."
       },
       "sidebarItems": {
         "title": "Hidden sidebar items",
@@ -275,6 +275,10 @@
         "title": "AI & Clutter",
         "subtitle": "Hide AI prompts, AI-made videos, and end cards."
       },
+      "hideElements": {
+        "title": "Hide Elements",
+        "subtitle": "Turn on what you don't want to see."
+      },
       "deArrow": {
         "title": "DeArrow",
         "subtitle": "Replace clickbait titles and thumbnails with community picks."
@@ -353,7 +357,7 @@
       },
       "sidebar": {
         "title": "Sidebar",
-        "subtitle": "Sort subscriptions and choose hidden sidebar items and Library tabs."
+        "subtitle": "Sort subscriptions and choose hidden sidebar items."
       },
       "sidePanel": {
         "title": "Side Panel",

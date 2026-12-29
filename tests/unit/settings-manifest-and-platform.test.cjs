@@ -245,6 +245,19 @@ test("syslog sits in the Experimental menu, with its server shown while it is on
   assert.deepEqual(experimental({ syslogEnabled: true, syslogHost: "" }).texts, ["settings.syslog.noServer"]);
 });
 
+test("Hide Elements holds the same settings on the TV and on the phone page", () => {
+  const h = loadTreeBuilderWithGenerated(read("mods/ui/settings/manifestSettings.generated.js"), {}, { hasControlServer: true });
+  const browse = h.api.buildSettingsTree().find((n) => n && n.name === "settings.sections.browse.title");
+  const menu = browse.options.find((n) => n && n.name === "settings.submenus.hideElements.title");
+  const phone = Object.values(JSON.parse(read("service/web/config-ui.json")).settings)
+    .filter((s) => s.group === "Hide Elements")
+    .sort((a, b) => a.order - b.order)
+    .map((s) => s.label);
+  assert.ok(phone.includes("Members-only videos"));
+  assert.deepEqual(Array.from(menu.options, (n) => n.name), phone);
+  assert.equal(browse.options.some((n) => n && phone.includes(n.name)), false, "not listed a second time outside the menu");
+});
+
 test("the log categories can be picked on the TV while detailed logs are on", () => {
   const genSrc = read("mods/ui/settings/manifestSettings.generated.js");
   const categories = (enableDebugLogs) => {
@@ -259,12 +272,12 @@ test("the log categories can be picked on the TV while detailed logs are on", ()
   assert.equal(node.options[0].name, "Navigation");
 });
 
-test("the Library tabs to hide can be picked in the Sidebar menu, once", () => {
+test("the Library tabs to hide can be picked in the Hide Elements menu, once", () => {
   const genSrc = read("mods/ui/settings/manifestSettings.generated.js");
   const h = loadTreeBuilderWithGenerated(genSrc, {}, { hasControlServer: true });
   const browse = h.api.buildSettingsTree().find((n) => n && n.name === "settings.sections.browse.title");
-  const sidebar = browse.options.find((n) => n && n.name === "settings.submenus.sidebar.title");
-  const nodes = Array.from(sidebar.options).filter((n) => n && n.arrayToEdit === "hiddenLibraryTabs");
+  const menu = browse.options.find((n) => n && n.name === "settings.submenus.hideElements.title");
+  const nodes = Array.from(menu.options).filter((n) => n && n.arrayToEdit === "hiddenLibraryTabs");
   assert.equal(nodes.length, 1);
   assert.deepEqual(Array.from(nodes[0].options, (o) => o.name), Object.values(MANIFEST.settings.hiddenLibraryTabs.options));
   assert.equal(browse.options.some((n) => n && n.arrayToEdit === "hiddenLibraryTabs"), false);
