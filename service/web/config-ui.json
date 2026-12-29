@@ -1552,14 +1552,15 @@
       ]
     },
     "hideMembersOnlyVideos": {
-      "label": "Hide members-only videos",
+      "label": "Members-only videos",
       "description": "Hide videos that only paying channel members can watch, on every page.",
       "section": "browse",
-      "group": "Browsing",
-      "order": 2,
+      "group": "Hide Elements",
+      "order": 14,
       "control": "switch",
       "tier": "advanced",
       "searchAliases": [
+        "hide",
         "members only",
         "membership",
         "channel member",
