@@ -554,8 +554,8 @@ test("deeper sub-sub menus keep Playback, Home & Browsing, and Look & Comfort co
   const browseRows = open(h, "settings.sections.browse.title");
   assert.deepEqual(Array.from(browseRows, (r) => r.title), [
     "Show Shorts",
-    "Hide members-only videos",
     "settings.browsing.hideWatched.title",
+    "settings.submenus.hideElements.title",
     "settings.submenus.deArrow.title",
     "settings.submenus.hoverPreviews.title",
     "settings.submenus.thumbnails.title",

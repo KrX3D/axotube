@@ -213,17 +213,38 @@
     "type": "boolean",
     "default": false,
     "section": "browse",
-    "group": "Browsing",
-    "order": 2,
-    "label": "Hide members-only videos",
+    "group": "Hide Elements",
+    "order": 14,
+    "label": "Members-only videos",
     "description": "Hide videos that only paying channel members can watch, on every page.",
     "control": "switch",
     "searchAliases": [
+      "hide",
       "members only",
       "membership",
       "channel member",
       "join",
       "sponsors"
+    ],
+    "tier": "advanced"
+  },
+  "hideQualityBadges": {
+    "type": "boolean",
+    "default": false,
+    "section": "browse",
+    "group": "Hide Elements",
+    "order": 16,
+    "label": "4K & dubbed badges",
+    "description": "Remove the 4K, 8K, HDR and auto-dubbed badges from video tiles.",
+    "control": "switch",
+    "searchAliases": [
+      "hide",
+      "4k",
+      "8k",
+      "hdr",
+      "resolution badge",
+      "quality badge",
+      "auto-dubbed"
     ],
     "tier": "advanced"
   },
@@ -304,13 +325,17 @@
     "label": "Pages",
     "description": "Choose which pages hide or dim watched videos. Leave empty for all pages.",
     "control": "tags",
-    "suggestions": [
-      "home",
-      "search",
-      "subscriptions",
-      "channels",
-      "history"
-    ],
+    "options": {
+      "home": "Home",
+      "subscriptions": "Subscriptions",
+      "channels": "Channels",
+      "search": "Search Results",
+      "history": "History",
+      "music": "Music",
+      "gaming": "Gaming",
+      "library": "Library",
+      "more": "More"
+    },
     "dependencies": [
       {
         "key": "watchedVideosMode",
@@ -336,14 +361,47 @@
     "group": "Home Feed",
     "order": 50,
     "label": "Startup page",
-    "description": "Choose which page opens when AxoTube starts. Leave empty for Home.",
-    "control": "json",
+    "description": "Choose which page opens when AxoTube starts. Leave on Home for the normal start. Only shows pages that are not hidden in the sidebar.",
+    "control": "choice",
+    "options": {
+      "": "Home",
+      "{\"searchEndpoint\":{\"query\":\"\"}}": "Search",
+      "{\"browseEndpoint\":{\"browseId\":\"FEtopics_sports\"}}": "Sports",
+      "{\"browseEndpoint\":{\"browseId\":\"FEtopics_news\"}}": "News",
+      "{\"browseEndpoint\":{\"browseId\":\"FEtopics_music\"}}": "Music",
+      "{\"browseEndpoint\":{\"browseId\":\"FEtopics_podcasts\"}}": "Podcasts",
+      "{\"browseEndpoint\":{\"browseId\":\"FEtopics_movies\"}}": "Movies & TV",
+      "{\"browseEndpoint\":{\"browseId\":\"FEtopics_live\"}}": "Live",
+      "{\"browseEndpoint\":{\"browseId\":\"FEtopics_gaming\"}}": "Gaming",
+      "{\"browseEndpoint\":{\"browseId\":\"FEsubscriptions\"}}": "Subscriptions",
+      "{\"browseEndpoint\":{\"browseId\":\"FElibrary\"}}": "Library",
+      "{\"browseEndpoint\":{\"browseId\":\"FEtopics_more\"}}": "More"
+    },
+    "optionAliases": {
+      "{\"browseEndpoint\":{\"browseId\":\"FEtopics\"}}": ""
+    },
+    "optionsHiddenBy": {
+      "key": "disabledSidebarContents",
+      "values": {
+        "{\"searchEndpoint\":{\"query\":\"\"}}": "SEARCH",
+        "{\"browseEndpoint\":{\"browseId\":\"FEtopics_sports\"}}": "TROPHY",
+        "{\"browseEndpoint\":{\"browseId\":\"FEtopics_news\"}}": "NEWS",
+        "{\"browseEndpoint\":{\"browseId\":\"FEtopics_music\"}}": "YOUTUBE_MUSIC",
+        "{\"browseEndpoint\":{\"browseId\":\"FEtopics_podcasts\"}}": "BROADCAST",
+        "{\"browseEndpoint\":{\"browseId\":\"FEtopics_movies\"}}": "CLAPPERBOARD",
+        "{\"browseEndpoint\":{\"browseId\":\"FEtopics_live\"}}": "LIVE",
+        "{\"browseEndpoint\":{\"browseId\":\"FEtopics_gaming\"}}": "GAMING",
+        "{\"browseEndpoint\":{\"browseId\":\"FEsubscriptions\"}}": "SUBSCRIPTIONS",
+        "{\"browseEndpoint\":{\"browseId\":\"FElibrary\"}}": "TAB_LIBRARY",
+        "{\"browseEndpoint\":{\"browseId\":\"FEtopics_more\"}}": "TAB_MORE"
+      }
+    },
     "advanced": true,
     "searchAliases": [
       "launch",
-      "json",
       "command",
-      "startup"
+      "startup",
+      "start page"
     ]
   },
   "reloadHomeOnStartup": {
@@ -370,7 +428,20 @@
     "label": "Hidden sidebar items",
     "description": "Choose which menu items to hide from the left sidebar.",
     "control": "tags",
-    "suggestions": [],
+    "options": {
+      "SEARCH": "Search",
+      "WHAT_TO_WATCH": "Home",
+      "TROPHY": "Sports",
+      "NEWS": "News",
+      "YOUTUBE_MUSIC": "Music",
+      "BROADCAST": "Podcasts",
+      "CLAPPERBOARD": "Movies & TV",
+      "LIVE": "Live",
+      "GAMING": "Gaming",
+      "SUBSCRIPTIONS": "Subscriptions",
+      "TAB_LIBRARY": "Library",
+      "TAB_MORE": "More"
+    },
     "searchAliases": [
       "sidebar",
       "hide menu",
@@ -576,24 +647,5 @@
       "thumbnail",
       "focus"
     ]
-  },
-  "hideQualityBadges": {
-    "type": "boolean",
-    "default": false,
-    "section": "browse",
-    "group": "Thumbnails",
-    "order": 37,
-    "label": "Hide 4K & dubbed badges",
-    "description": "Remove the 4K, 8K, HDR and auto-dubbed badges from video tiles.",
-    "control": "switch",
-    "searchAliases": [
-      "4k",
-      "8k",
-      "hdr",
-      "resolution badge",
-      "quality badge",
-      "auto-dubbed"
-    ],
-    "tier": "advanced"
   }
 }
