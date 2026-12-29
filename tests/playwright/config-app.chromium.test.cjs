@@ -359,6 +359,9 @@ test("sidebar items and pages are single buttons, and the startup page is a filt
       await page.evaluate(() => document.querySelector('[data-section="browse"]').click());
       const startup = '[data-key="launchToOnStartup"] select';
       const labels = () => page.$$eval(startup + " option", (all) => all.map((o) => o.textContent));
+      // Startup page sits under Advanced, which is folded again after each save.
+      const openAdvanced = () => page.click("details.advanced:not([open]) > summary");
+      await openAdvanced();
       await page.waitForSelector(startup);
 
       assert.equal(await page.$eval(startup, (x) => x.selectedOptions[0].textContent), "Home");
@@ -378,6 +381,7 @@ test("sidebar items and pages are single buttons, and the startup page is a filt
       assert.deepEqual(tv.config.disabledSidebarContents, ["TROPHY"]);
       assert.equal(tv.config.launchToOnStartup, '{"browseEndpoint":{"browseId":"FEtopics_music"}}');
 
+      await openAdvanced();
       await page.selectOption(startup, { label: "Home" });
       await page.click("#saveBtn");
       await page.waitForFunction(() => document.getElementById("conn").textContent.indexOf("revision 5") !== -1);
