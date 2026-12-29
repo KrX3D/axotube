@@ -1653,6 +1653,7 @@
       "group": "Home Feed",
       "order": 50,
       "control": "choice",
+      "advanced": true,
       "options": {
         "": "Home",
         "{\"searchEndpoint\":{\"query\":\"\"}}": "Search",

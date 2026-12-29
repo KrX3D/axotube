@@ -2078,6 +2078,7 @@
           "{\"browseEndpoint\":{\"browseId\":\"FEtopics_more\"}}": "TAB_MORE"
         }
       },
+      "advanced": true,
       "searchAliases": [
         "launch",
         "command",
