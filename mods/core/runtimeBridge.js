@@ -14,6 +14,9 @@ import {
   KEY_PRIORITIES,
   consumeKeyUp,
   swallowNextKeyUp,
+  markNavBusy,
+  isNavBusy,
+  getNavBusyRemainingMs,
 } from "../shared/keyDispatcher.js";
 import * as ytSelectors from "../shared/ytSelectors.js";
 import { getPlatformCapabilities, getActivePlatformId } from "../platforms/index.js";
@@ -55,6 +58,7 @@ import { debugLog, debugLogsOn } from "../shared/debugLog.js";
 import { subscribeDom, subscribeBodyClass, subscribeElement, observeDirectChildren, resetDomBus } from "../shared/domBus.js";
 import { setStyle, removeStyle, hasStyle, clearAllStyles } from "../shared/styleManager.js";
 import { scheduleInterval, scheduleTimeout, clearAllTimers, resetScheduler, getActiveTimeoutCount } from "../shared/scheduler.js";
+import { scanYttv, findInYttv, resetYttvScannerCache } from "../shared/yttvScanner.js";
 import {
   subscribeRoute,
   subscribeVisibility,
@@ -130,6 +134,9 @@ export function installRuntimeBridge(winOverride) {
     KEY_PRIORITIES: KEY_PRIORITIES || _eventBusKeyPriorities,
     consumeKeyUp: consumeKeyUp,
     swallowNextKeyUp: swallowNextKeyUp,
+    markNavBusy: markNavBusy,
+    isNavBusy: isNavBusy,
+    getNavBusyRemainingMs: getNavBusyRemainingMs,
     ytSelectors: ytSelectors,
     YT_SELECTORS: ytSelectors.YT_SELECTORS,
     isTextInputActive: ytSelectors.isTextInputActive,
@@ -212,6 +219,9 @@ export function installRuntimeBridge(winOverride) {
     clearAllTimers: clearAllTimers,
     resetScheduler: resetScheduler,
     getActiveTimeoutCount: getActiveTimeoutCount,
+    scanYttv: scanYttv,
+    findInYttv: findInYttv,
+    resetYttvScannerCache: resetYttvScannerCache,
     subscribeRoute: subscribeRoute,
     subscribeVisibility: subscribeVisibility,
     subscribeKey: subscribeKey,

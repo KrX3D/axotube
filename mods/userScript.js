@@ -209,7 +209,6 @@ registerFeature({
 registerFeature({
   id: "voiceCapability",
   stage: "pre-boot",
-  enabledWhen: "enableVoiceCapabilityFix",
   init: initVoiceCapabilityLazy,
   destroy: destroyVoiceCapabilityLazy
 });
@@ -320,7 +319,7 @@ registerFeature({
 registerFeature({
   id: "originalTitles",
   stage: "boot",
-  enabledWhen: "enableKeylessOriginalTitles",
+  enabledWhen: "enableNoTranslationTitles",
   init: initOriginalTitlesLazy,
   destroy: destroyOriginalTitlesLazy,
 });
@@ -333,7 +332,6 @@ registerFeature({
 registerFeature({
   id: "exitLifecycle",
   stage: "boot",
-  enabledWhen: "enableExitLifecycleFix",
   init: initExitLifecycleLazy,
   destroy: destroyExitLifecycleLazy,
 });
@@ -347,7 +345,6 @@ registerFeature({
 registerFeature({
   id: "detachedMediaGuard",
   stage: "boot",
-  enabledWhen: "enableDetachedMediaGuard",
   init: initDetachedMediaGuardLazy,
   destroy: destroyDetachedMediaGuardLazy,
 });
@@ -396,9 +393,7 @@ registerFeature({
 registerFeature({
   id: "autoSubtitles",
   stage: "player",
-  enabledWhen: function (ctx) {
-    return !!(ctx.configRead("enableAutoSubtitles") || ctx.configRead("autoSubtitleForceEnglishAuto"));
-  },
+  enabledWhen: "enableAutoSubtitles",
   init: initAutoSubtitlesLazy,
   destroy: destroyAutoSubtitlesLazy,
 });
@@ -602,13 +597,6 @@ registerFeature({ id: "shareQrModal", stage: "idle", init: function () {}, destr
 registerFeature({
   id: "androidTvUpgrades",
   stage: "idle",
-  enabledWhen: function (ctx) {
-    return !!(
-      ctx.configRead("enableAndroidVp9RedTintFix") ||
-      ctx.configRead("enableAndroidWatchNext") ||
-      ctx.configRead("enableAndroidVoiceSearch")
-    );
-  },
   init: initAndroidTvUpgradesLazy,
   destroy: destroyAndroidTvUpgradesLazy,
 });
