@@ -23,6 +23,7 @@ import {
 
 import { handleDevAccessStatus } from "./devAccess.js";
 import { scheduleTimeout } from "../shared/scheduler.js";
+import { isNavBusy, getNavBusyRemainingMs } from "../shared/keyDispatcher.js";
 import { debugLog } from "../shared/debugLog.js";
 const WEB_CONFIG_URL = "http://127.0.0.1:8090";
 const POLL_INTERVAL_MS = 5000;
@@ -517,11 +518,8 @@ function pushNowPlaying() {
   if (identity === lastNowPlayingIdentity && now - lastNowPlayingPushAt < NOW_PLAYING_PROGRESS_INTERVAL_MS) {
     return;
   }
-  const identityChanged = identity !== lastNowPlayingIdentity;
   lastNowPlayingIdentity = identity;
   lastNowPlayingPushAt = now;
-  if (identityChanged) (typeof noteCompanionActivity === "function" && noteCompanionActivity());
-
   const serialized = info ? nativeJSONStringify(info) : "none";
   nowPlayingPushing = true;
   fetchWithTimeout(`${serviceBaseUrl()}/api/nowplaying`, {
@@ -584,6 +582,11 @@ export function resetWebConfigBackoff() {
 function pollOnce() {
   webConfigPollTimer = null;
   if (circuitOpen) return;
+  if (typeof isNavBusy === "function" && isNavBusy()) {
+    const rem = typeof getNavBusyRemainingMs === "function" ? getNavBusyRemainingMs() : 250;
+    webConfigPollTimer = scheduleTimeout(pollOnce, Math.max(120, rem + 60));
+    return;
+  }
   pullAndApply();
   // While the service is unreachable (pollFailures > 0), only probe /api/config
   // instead of firing 4 parallel failing requests every poll cycle.
@@ -620,9 +623,6 @@ export function initWebConfig() {
         resetWebConfigBackoff();
       }
     };
-    userActivityListener = () => {
-      if (idlePolls > 0) noteCompanionActivity();
-    };
     // Sent by the service through the debugger (service/devAccess.js).
     pollNowListener = () => {
       if (typeof webConfigPollTimer === "function") webConfigPollTimer();
@@ -630,7 +630,6 @@ export function initWebConfig() {
     };
     window.addEventListener("axotube-poll-now", pollNowListener);
     window.addEventListener("online", onlineListener);
-    window.addEventListener("keydown", userActivityListener, true);
   }
   webConfigPollTimer = scheduleTimeout(pollOnce, 3000);
 }

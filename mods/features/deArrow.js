@@ -14,6 +14,8 @@ import { requestJsonWithRetry } from "../shared/apiClient.js";
 import { createBoundedCache } from "../shared/boundedCache.js";
 import { registerNodeVisitor } from "../shared/responsePipeline.js";
 import { subscribeDom } from "../shared/domBus.js";
+import { isNavBusy, getNavBusyRemainingMs } from "../shared/keyDispatcher.js";
+import { scheduleTimeout } from "../shared/scheduler.js";
 import { shouldAllowDeArrow } from "../shared/performanceMode.js";
 import { queryAll, findTileTitleElement } from "../shared/ytSelectors.js";
 import {
@@ -73,9 +75,13 @@ function createBudgetedCache(getLimit) {
 }
 
 var deArrowCache = createBudgetedCache(getDeArrowCacheLimit);
+var deArrowNotFoundCache = createBoundedCache(1024);
+var DEARROW_NOT_FOUND_TTL_MS = 30 * 60 * 1000;
 var originalByVideoId = createBudgetedCache(getDeArrowCacheLimit);
 var activeDeArrowFetches = 0;
 var deArrowFetchQueue = [];
+var deArrowNavRetryTimer = null;
+var deArrowDrainRetryTimer = null;
 
 var THUMB_ID_RE = /\/vi(?:_webp)?\/([a-zA-Z0-9_-]{11})\//;
 var DEARROW_VID_RE = /[?&]videoID=([a-zA-Z0-9_-]{11})(?:&|$)/;
@@ -506,6 +512,16 @@ export function flushPendingDomPatches(docOverride) {
     return 0;
   }
 
+  if (!docOverride && typeof isNavBusy === "function" && isNavBusy()) {
+    if (!deArrowNavRetryTimer) {
+      var patchRem = typeof getNavBusyRemainingMs === "function" ? getNavBusyRemainingMs() : 250;
+      deArrowNavRetryTimer = scheduleTimeout(function () {
+        deArrowNavRetryTimer = null;
+        flushPendingDomPatches();
+      }, Math.max(60, patchRem + 40));
+    }
+    return 0;
+  }
   var doc =
     docOverride && typeof docOverride.querySelectorAll === "function"
       ? docOverride
@@ -700,14 +716,24 @@ function recordOriginal(item, videoId) {
 
 function drainDeArrowQueue() {
   var limit = getDeArrowConcurrencyLimit();
+  if (deArrowFetchQueue.length > 0 && typeof isNavBusy === "function" && isNavBusy()) {
+    if (!deArrowDrainRetryTimer) {
+      var drainRem = typeof getNavBusyRemainingMs === "function" ? getNavBusyRemainingMs() : 250;
+      deArrowDrainRetryTimer = scheduleTimeout(function () {
+        deArrowDrainRetryTimer = null;
+        drainDeArrowQueue();
+      }, Math.max(60, drainRem + 40));
+    }
+    return;
+  }
   while (activeDeArrowFetches < limit && deArrowFetchQueue.length > 0) {
-    var job = deArrowFetchQueue.shift();
+    var item = deArrowFetchQueue.shift();
     activeDeArrowFetches += 1;
-    job();
+    item.start();
   }
 }
 
-function runDeArrowFetchQueued(videoId, onSuccess, onError) {
+function runDeArrowFetchQueued(videoId, entry, onSuccess, onError) {
   function start() {
     var finished = false;
     function done() {
@@ -735,26 +761,94 @@ function runDeArrowFetchQueued(videoId, onSuccess, onError) {
       }
     );
   }
-  if (activeDeArrowFetches < getDeArrowConcurrencyLimit()) {
+  var navBusy = typeof isNavBusy === "function" && isNavBusy();
+  if (!navBusy && activeDeArrowFetches < getDeArrowConcurrencyLimit()) {
     activeDeArrowFetches += 1;
     start();
   } else {
-    deArrowFetchQueue.push(start);
+    while (deArrowFetchQueue.length >= 64) {
+      var dropped = deArrowFetchQueue.shift();
+      if (dropped && dropped.videoId && deArrowCache.get(dropped.videoId) === dropped.entry) {
+        deArrowCache.delete(dropped.videoId);
+      }
+    }
+    deArrowFetchQueue.push({ videoId: videoId, entry: entry, start: start });
+    if (navBusy) drainDeArrowQueue();
   }
+}
+
+function hasLiveOverlayList(overlays) {
+  if (!Array.isArray(overlays)) return false;
+  for (var i = 0; i < overlays.length; i++) {
+    var ov = overlays[i];
+    var ts = ov && ov.thumbnailOverlayTimeStatusRenderer;
+    if (ts && (ts.style === "LIVE" || ts.style === "DEFAULT_LIVE")) return true;
+    var badge = ov && ov.thumbnailOverlayBadgeRenderer;
+    if (badge && badge.badgeStyle === "THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE") return true;
+  }
+  return false;
+}
+
+function isLiveDeArrowItem(item) {
+  var tile = item && item.tileRenderer;
+  if (tile) {
+    if (tile.header && tile.header.tileHeaderRenderer && hasLiveOverlayList(tile.header.tileHeaderRenderer.thumbnailOverlays)) {
+      return true;
+    }
+    if (Array.isArray(tile.badges)) {
+      for (var tb = 0; tb < tile.badges.length; tb++) {
+        var b = tile.badges[tb];
+        var mbr = b && b.metadataBadgeRenderer;
+        if (mbr && (mbr.style === "BADGE_STYLE_TYPE_LIVE_NOW" || (mbr.label && String(mbr.label).toUpperCase() === "LIVE"))) {
+          return true;
+        }
+      }
+    }
+  }
+  var alt = item && (item.playlistPanelVideoRenderer || item.compactVideoRenderer || item.videoRenderer);
+  if (alt && hasLiveOverlayList(alt.thumbnailOverlays)) {
+    return true;
+  }
+  var lockup = item && item.lockupViewModel;
+  if (lockup && lockup.contentImage && lockup.contentImage.thumbnailViewModel) {
+    var vmOverlays = lockup.contentImage.thumbnailViewModel.overlays;
+    if (Array.isArray(vmOverlays)) {
+      for (var j = 0; j < vmOverlays.length; j++) {
+        var vov = vmOverlays[j];
+        var tbo = vov && vov.thumbnailBottomOverlayViewModel;
+        var badges = tbo && tbo.badges;
+        if (Array.isArray(badges)) {
+          for (var bv = 0; bv < badges.length; bv++) {
+            var bvm = badges[bv] && badges[bv].thumbnailBadgeViewModel;
+            if (bvm && bvm.badgeStyle === "THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE") return true;
+            if (bvm && bvm.text && String(bvm.text).toUpperCase() === "LIVE") return true;
+          }
+        }
+      }
+    }
+  }
+  return false;
 }
 
 function processDeArrowItem(item, titlesEnabled, thumbnailsEnabled) {
   if (!unwrapCard(item)) return;
+  if (isLiveDeArrowItem(item)) return;
   var videoId = extractVideoIdFromItem(item);
   if (!videoId) return;
 
   recordOriginal(item, videoId);
 
   var waiter = { item: item, titlesEnabled: titlesEnabled, thumbnailsEnabled: thumbnailsEnabled };
+  var nfExp = deArrowNotFoundCache.get(videoId);
+  if (typeof nfExp === "number") {
+    if (Date.now() < nfExp) return;
+    deArrowNotFoundCache.delete(videoId);
+  }
   var cached = deArrowCache.get(videoId);
   if (cached) {
     if (cached.data) {
       applyDeArrow(item, videoId, cached.data, titlesEnabled, thumbnailsEnabled);
+      return;
     } else if (Array.isArray(cached.waiters)) {
       var alreadyQueued = false;
       for (var w = 0; w < cached.waiters.length; w++) {
@@ -764,8 +858,8 @@ function processDeArrowItem(item, titlesEnabled, thumbnailsEnabled) {
         }
       }
       if (!alreadyQueued) cached.waiters.push(waiter);
+      return;
     }
-    return;
   }
 
   var entry = { data: null, waiters: [waiter] };
@@ -773,8 +867,10 @@ function processDeArrowItem(item, titlesEnabled, thumbnailsEnabled) {
 
   runDeArrowFetchQueued(
     videoId,
+    entry,
     function (data) {
       if (!data) {
+        deArrowNotFoundCache.set(videoId, Date.now() + DEARROW_NOT_FOUND_TTL_MS);
         if (deArrowCache.get(videoId) === entry) deArrowCache.delete(videoId);
         return;
       }
@@ -806,7 +902,13 @@ function processDeArrowItem(item, titlesEnabled, thumbnailsEnabled) {
     },
     function (err) {
       debugLog("thumbnails", "DeArrow failed for", videoId, err);
-      if (deArrowCache.get(videoId) === entry) deArrowCache.delete(videoId);
+      var is404 = err && (err.status === 404 || err.statusCode === 404 || /\b404\b/.test(String(err.message || err)));
+      if (is404) {
+        deArrowNotFoundCache.set(videoId, Date.now() + DEARROW_NOT_FOUND_TTL_MS);
+      }
+      if (deArrowCache.get(videoId) === entry) {
+        deArrowCache.delete(videoId);
+      }
     }
   );
 }
@@ -885,4 +987,19 @@ export function resetDeArrowCache(videoID) {
   deArrowCache.clear();
   pendingDomPatches = {};
   detachPendingDomObserver();
+}
+
+export function destroyDeArrow() {
+  if (
+    configListenerBound &&
+    typeof configChangeEmitter !== "undefined" &&
+    configChangeEmitter &&
+    typeof configChangeEmitter.removeEventListener === "function"
+  ) {
+    try {
+      configChangeEmitter.removeEventListener("configChange", onDeArrowConfigChange);
+    } catch (e) {}
+  }
+  configListenerBound = false;
+  resetDeArrowCache();
 }
