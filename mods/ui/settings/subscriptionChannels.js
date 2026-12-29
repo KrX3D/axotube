@@ -1,4 +1,4 @@
-// The channel list behind "Hidden in Subscriptions" in the TV settings.
+// The channel list behind "Subscription channels" in the TV settings.
 //
 // YouTube TV has no plain list of subscribed channels, so it is put together when the screen is
 // opened: the channel tabs of the Subscriptions page, the uploaders of its newest videos (tiles

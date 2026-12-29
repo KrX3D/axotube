@@ -68,7 +68,7 @@
         }
       },
       "subscriptionChannels": {
-        "title": "Hidden in Subscriptions",
+        "title": "Subscription channels",
         "subtitle": "Videos of checked channels are left out of the Subscriptions page and stay visible everywhere else.",
         "loading": "Looking for your channels…",
         "empty": "No channels found. Open this list again in a moment."
@@ -77,7 +77,7 @@
     "home": {
       "startup": {
         "title": "Startup page",
-        "subtitle": "The page AxoTube opens at launch."
+        "subtitle": "The page AxoTube opens at launch. Only shows pages that are not hidden in the sidebar."
       },
       "sidebarItems": {
         "title": "Hidden sidebar items",
@@ -280,6 +280,10 @@
       "aiClutter": {
         "title": "AI & Clutter",
         "subtitle": "Hide AI prompts, AI-made videos, and end cards."
+      },
+      "hideElements": {
+        "title": "Hide Elements",
+        "subtitle": "Turn on what you don't want to see."
       },
       "deArrow": {
         "title": "DeArrow",
