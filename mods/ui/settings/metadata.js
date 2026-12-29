@@ -1,7 +1,7 @@
 // Declarative manifest metadata, capability gating, dependency filtering, and node helpers.
 // Strictly ES5 / Chromium 38-47 safe.
 import { nativeHost } from "../../shared/nativeHost.js";
-import { getPlatformCapabilities } from "../../platforms/index.js";
+import { getPlatformCapabilities, getActivePlatformId } from "../../platforms/index.js";
 import { isWebOS } from "../../shared/webos.js";
 import { t } from "../../translations/t.js";
 import { MANIFEST_SECTIONS, MANIFEST_SETTINGS, MANIFEST_THEME_COLORS } from "./manifestSettings.generated.js";
@@ -192,11 +192,13 @@ function withHint(node, hint) {
   node.hint = hint;
   return node;
 }
-function launchChoice(name, icon, debuggerOn) {
+function launchChoice(name, icon, mode) {
+  var resolvedMode = typeof mode === "string" ? mode : (mode ? "debugger" : "proxy");
   return {
     name: name,
     icon: icon,
-    launchDebugger: debuggerOn
+    launchMode: resolvedMode,
+    launchDebugger: resolvedMode === "debugger"
   };
 }
 export function platformCaps() {
@@ -222,7 +224,15 @@ export function isSettingAllowed(entry, caps) {
       if (!frameRateSupported()) return false;
     } else if (caps && caps[entry.requiresCapability] === false) return false;
   }
-  if (Array.isArray(entry.platforms) && entry.platforms.length && typeof isWebOS === "function" && isWebOS() && entry.platforms.indexOf("webos") === -1) return false;
+  if (Array.isArray(entry.platforms) && entry.platforms.length) {
+    var activePlatform = "";
+    if (typeof getActivePlatformId === "function") {
+      activePlatform = getActivePlatformId();
+    } else if (typeof isWebOS === "function" && isWebOS()) {
+      activePlatform = "webos";
+    }
+    if (activePlatform && entry.platforms.indexOf(activePlatform) === -1) return false;
+  }
   return true;
 }
 export function isDependencyMet(def) {
@@ -353,7 +363,6 @@ var SETTING_ICON = {
   enableAutoSubtitles: "CAPTIONS",
   autoSubtitleLanguage: "LANGUAGE",
   autoSubtitleAllowAuto: "CLOSED_CAPTION",
-  autoSubtitleForceEnglishAuto: "LOCK",
   enableNoTranslationAudio: "AUDIO",
   enableNoTranslationTitles: "TRANSLATE",
   enableShowUserLanguage: "BOOKMARK",
@@ -395,7 +404,6 @@ var SETTING_ICON = {
   enableSigninReminder: "NOTIFICATIONS",
   // TV & System
   performanceMode: "SPARK",
-  enablePerformanceMode: "SPARK",
   enableLowMemoryMode: "CLEAR_COOKIES",
   enableReducedMotion: "SLOW_MOTION_VIDEO",
   enableFixedUI: "AUTO_AWESOME",
