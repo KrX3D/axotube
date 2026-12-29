@@ -32,7 +32,10 @@ var configRoutes = require("./routes/config.js");
 var diagnosticsRoutes = require("./routes/diagnostics.js");
 var previewRoutes = require("./routes/preview.js");
 var qrRoutes = require("./routes/qr.js");
+var commandRoutes = require("./routes/commands.js");
 var devAccess = require("./devAccess.js");
+var commandStore = commandRoutes.createCommandStore({ maxQueue: 50 });
+var normalizeCommand = commandRoutes.normalizeCommand;
 
 var SERVICE_VERSION = (function () {
   if (typeof global.axotubeServiceVersion === "string" && global.axotubeServiceVersion) {
@@ -176,9 +179,14 @@ function syncSyslog() {
         }
       });
     }
-    return syslogInstance.configure(cfg);
+    var ok = syslogInstance.configure(cfg);
+    if (!ok) {
+      syslogInstance = null;
+    }
+    return ok;
   } catch (err) {
     console.warn("[AxoTube:service] syslog start failed:", err && err.message ? err.message : err);
+    syslogInstance = null;
     return false;
   }
 }
@@ -202,28 +210,46 @@ app.use(httpRouter.cors({
 
 // Cast presence & DIAL/SSDP server (zero-dependency shared engine).
 function launchYouTubeApp(launchData) {
+  var tbPackageId = tizenGetPackageId();
+  var targetAppId = tbPackageId
+    ? (tbPackageId + "." + (global.isAxoTubeStandalone ? "AxoTubeStandalone" : "TizenBrewStandalone"))
+    : null;
+
   if (global.isAxoTubeStandalone) {
     var parsed = parseLaunchData(launchData);
     var videoId = String((parsed && (parsed.v || parsed.videoId)) || "").trim();
     var playlistId = String((parsed && (parsed.list || parsed.playlistId)) || "").trim();
-    if (videoId && commandQueue.length < MAX_COMMAND_QUEUE) {
-      var playCmd = { action: "play", videoId: videoId };
+    var pairingCode = String((parsed && parsed.pairingCode) || "").trim();
+    var startRaw = parsed && (parsed.start_time !== undefined ? parsed.start_time : parsed.t);
+    var indexRaw = parsed && parsed.index;
+
+    if (videoId || playlistId || pairingCode) {
+      var playCmd = { action: "play" };
+      if (videoId) playCmd.videoId = videoId;
       if (playlistId) playCmd.playlistId = playlistId;
-      commandQueue.push({
-        id: nextCommandId++,
-        command: playCmd
-      });
+      if (pairingCode) playCmd.pairingCode = pairingCode;
+      if (startRaw !== undefined && startRaw !== null && String(startRaw).trim()) {
+        playCmd.startTimeSeconds = String(startRaw).trim();
+        playCmd.start_time = String(startRaw).trim();
+      }
+      if (indexRaw !== undefined && indexRaw !== null && String(indexRaw).trim()) {
+        playCmd.index = String(indexRaw).trim();
+      }
+      commandStore.enqueue(playCmd);
+      // Wake/foreground the standalone WGT via Tizen AppControl only for real cast launches.
+      if (targetAppId) {
+        var standaloneControl = buildYouTubeAppControl(launchData);
+        if (standaloneControl) {
+          tizenLaunchAppControl(standaloneControl, targetAppId);
+        }
+      }
     }
     return;
   }
-  var tbPackageId = tizenGetPackageId();
-  if (!tbPackageId) return;
+  if (!targetAppId) return;
   var control = buildYouTubeAppControl(launchData);
   if (!control) return;
-  tizenLaunchAppControl(
-    control,
-    tbPackageId + "." + (global.isAxoTubeStandalone ? "AxoTubeStandalone" : "TizenBrewStandalone")
-  );
+  tizenLaunchAppControl(control, targetAppId);
 }
 
 function randomUuidV4() {
@@ -273,7 +299,10 @@ function getDialServer() {
       getHttpPort: function () { return PORT; },
       onLaunch: function (rawBody, parsedData, callback) {
         console.log("Got request to launch YouTube with launch data: " + rawBody);
-        if (parsedData && typeof parsedData.yumi !== "undefined") {
+        // dialServer sanitizes parsedData through ALLOWED_LAUNCH_PARAM_PATTERNS, which strips yumi.
+        // Inspect rawBody directly so YouTube's self-registration POST never relaunches the app.
+        var rawParsed = parseLaunchData(rawBody);
+        if ((rawParsed && typeof rawParsed.yumi !== "undefined") || (parsedData && typeof parsedData.yumi !== "undefined")) {
           if (dialServerInstance && typeof dialServerInstance.setAppState === "function") {
             dialServerInstance.setAppState("running");
           }
@@ -349,7 +378,12 @@ var dialHelpers = {
 // Mount DIAL HTTP endpoints before JSON body parser so form-encoded DIAL POSTs read raw bodies cleanly.
 function isDialPath(p) {
   var pathStr = String(p || "/");
-  return pathStr === "/ssdp/device-desc.xml" || pathStr.indexOf("/dial/") === 0 || pathStr === "/dial";
+  return (
+    pathStr === "/ssdp/device-desc.xml" ||
+    pathStr.indexOf("/dial/") === 0 ||
+    pathStr === "/dial" ||
+    pathStr.indexOf("/apps/") === 0
+  );
 }
 
 app.use(function (req, res, next) {
@@ -385,22 +419,46 @@ var auth = authRoutes.mountAuthRoutes(app, {
   getAuthToken: configStore.getAuthToken
 });
 
-// Launch mode: "proxy" (default, YouTube opens at once) or the debugger launch.
+// Launch mode: "auto" (default), "proxy", or "debugger".
 app.get("/api/launch", function (req, res) {
-  res.json({ debugger: launchSettings.read().debugger });
+  var s = launchSettings.read();
+  res.json({
+    mode: s.mode,
+    debugger: s.mode === "debugger",
+    autoFallback: s.autoFallback || null,
+  });
 });
 
 app.post("/api/launch", function (req, res) {
-  var value = req.body && req.body.debugger;
-  if (typeof value !== "boolean") {
-    res.status(400).json({ ok: false, error: "debugger must be true or false" });
+  var body = req.body || {};
+  var mode;
+  if (body.mode !== undefined) {
+    if (body.mode !== "auto" && body.mode !== "proxy" && body.mode !== "debugger") {
+      res.status(400).json({ ok: false, error: "mode must be auto, proxy, or debugger" });
+      return;
+    }
+    mode = body.mode;
+  } else if (body.debugger !== undefined) {
+    if (typeof body.debugger !== "boolean") {
+      res.status(400).json({ ok: false, error: "debugger must be true or false" });
+      return;
+    }
+    mode = body.debugger ? "debugger" : "proxy";
+  } else {
+    res.status(400).json({ ok: false, error: "mode or debugger is required" });
     return;
   }
-  if (!launchSettings.setDebugger(value)) {
+  if (!launchSettings.setMode(mode)) {
     res.status(500).json({ ok: false, error: "could not save the launch mode" });
     return;
   }
-  res.json({ ok: true, debugger: value });
+  var updated = launchSettings.read();
+  res.json({
+    ok: true,
+    mode: updated.mode,
+    debugger: updated.mode === "debugger",
+    autoFallback: updated.autoFallback || null,
+  });
 });
 
 diagnosticsRoutes.mountControlDiagnosticsRoutes(app, { diagnostics: diagnostics, storeDir: STORE_DIR });
@@ -409,55 +467,10 @@ previewRoutes.mountPreviewRoutes(app, previewStore, auth.requireApiAuth);
 qrRoutes.mountQrRoutes(app);
 devAccess.shared.mount(app, configStore.getAuthToken, auth.pairingCode);
 
-var MAX_COMMAND_QUEUE = 50;
-var commandQueue = [];
-var nextCommandId = 1;
-var nowPlaying = null;
-
 // Service-side messages for the page's toast. They share the phone command queue,
 // but only this code can add them: normalizeCommand() never accepts "toast".
 function queueToast(text) {
-  if (commandQueue.length >= MAX_COMMAND_QUEUE) return;
-  var shown = String(text).slice(0, 200);
-  commandQueue.push({
-    id: nextCommandId++,
-    command: {
-      action: "toast",
-      text: shown
-    }
-  });
-}
-
-function normalizeCommand(body) {
-  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
-  var action = body.action;
-  var videoId = body.videoId;
-  var playlistId = body.playlistId;
-  var query = body.query;
-  var browseId = body.browseId;
-  if (action === "play" && typeof videoId === "string" && videoId.trim()) {
-    return {
-      action: "play",
-      videoId: videoId.trim(),
-      playlistId: typeof playlistId === "string" && playlistId ? playlistId : undefined
-    };
-  }
-  if (action === "search" && typeof query === "string" && query.trim()) {
-    return {
-      action: "search",
-      query: query.trim()
-    };
-  }
-  if (action === "browse" && typeof browseId === "string" && browseId.trim()) {
-    return {
-      action: "browse",
-      browseId: browseId.trim()
-    };
-  }
-  if (action === "reload") {
-    return { action: "reload" };
-  }
-  return null;
+  commandStore.enqueueToast(text);
 }
 
 app.post("/api/command", function (req, res) {
@@ -466,15 +479,11 @@ app.post("/api/command", function (req, res) {
     res.status(400).json({ ok: false, error: "Unsupported command" });
     return;
   }
-  if (commandQueue.length >= MAX_COMMAND_QUEUE) {
+  var queued = commandStore.enqueue(command);
+  if (!queued) {
     res.status(429).json({ ok: false, error: "Command queue full" });
     return;
   }
-  var queued = {
-    id: nextCommandId++,
-    command: command
-  };
-  commandQueue.push(queued);
   res.json({
     ok: true,
     id: queued.id,
@@ -483,7 +492,7 @@ app.post("/api/command", function (req, res) {
 });
 
 app.get("/api/command", function (req, res) {
-  var queued = commandQueue[0] || null;
+  var queued = commandStore.peek();
   var answer = queued ? { id: queued.id, command: queued.command } : { id: null, command: null };
   var access = devAccess.shared.status();
   if (access.state !== "off") answer.devAccess = access;
@@ -491,33 +500,26 @@ app.get("/api/command", function (req, res) {
 });
 
 app.post("/api/command/ack", function (req, res) {
-  var id = req.body && Number(req.body.id);
-  if (typeof id !== "number" || !isFinite(id)) {
-    res.status(400).json({ ok: false, error: "Invalid command id" });
+  var result = commandStore.ack(req.body && req.body.id);
+  if (!result.ok) {
+    res.status(result.status).json({ ok: false, error: result.error });
     return;
   }
-  if (commandQueue.length && commandQueue[0].id === id) {
-    commandQueue.shift();
-    res.json({ ok: true });
-    return;
-  }
-  res.status(409).json({ ok: false, error: "Command is no longer pending" });
+  res.json({ ok: true });
 });
 
 app.post("/api/nowplaying", function (req, res) {
-  var body = req.body;
   // {} means nothing is playing.
-  var hasFields = body && typeof body === "object" && !Array.isArray(body) && Object.keys(body).length > 0;
-  nowPlaying = hasFields ? body : null;
+  commandStore.setNowPlaying(req.body);
   res.json({ ok: true });
 });
 
 app.get("/api/nowplaying", function (req, res) {
-  res.json({ nowPlaying: nowPlaying });
+  res.json({ nowPlaying: commandStore.getNowPlaying() });
 });
 
 app.get("/api/now-playing", function (req, res) {
-  res.json({ nowPlaying: nowPlaying });
+  res.json({ nowPlaying: commandStore.getNowPlaying() });
 });
 
 var serviceStopped = false;
@@ -539,6 +541,7 @@ function startBackgroundWatchers() {
       if (typeof tizen === "undefined") return;
       try {
         tizen.application.getAppsContext(function (appsContext) {
+          if (!Array.isArray(appsContext)) return;
           var tbPackageId = tizenGetPackageId();
           if (!tbPackageId) return;
           var targetId = tbPackageId + "." + (global.isAxoTubeStandalone ? "AxoTubeStandalone" : "TizenBrewStandalone");
@@ -549,12 +552,19 @@ function startBackgroundWatchers() {
               break;
             }
           }
-          if (!running && dialServerInstance && typeof dialServerInstance.getYouTubeApp === "function") {
+          if (dialServerInstance && typeof dialServerInstance.getYouTubeApp === "function") {
             var ytApp = dialServerInstance.getYouTubeApp();
             if (ytApp) {
-              ytApp.state = "stopped";
-              ytApp.pid = null;
-              ytApp.additionalData = {};
+              if (running) {
+                if (ytApp.state === "stopped") {
+                  ytApp.state = "running";
+                  ytApp.pid = "run";
+                }
+              } else {
+                ytApp.state = "stopped";
+                ytApp.pid = null;
+                ytApp.additionalData = {};
+              }
             }
           }
         });
@@ -589,16 +599,17 @@ var dialStarted = false;
 var castRestartTimer = null;
 var bootInitTimer = null;
 var lastCastRestartAt = 0;
+var lastCastAnnounceAt = 0;
 
 function restartCastDiscovery(reason) {
   if (!dialStarted) return { restarted: false, reason: "discovery-not-running" };
   if (castRestartTimer) return { restarted: false, reason: "in-progress" };
   var dialServer = getDialServer();
   if (reason === "focus" && typeof dialServer.isSsdpBound === "function" && dialServer.isSsdpBound()) {
-    if (Date.now() - lastCastRestartAt < CAST_RESTART_MIN_INTERVAL_MS) {
+    if (Date.now() - lastCastAnnounceAt < CAST_RESTART_MIN_INTERVAL_MS) {
       return { restarted: false, reason: "already-healthy" };
     }
-    lastCastRestartAt = Date.now();
+    lastCastAnnounceAt = Date.now();
     if (typeof dialServer.announceAlive === "function") {
       try {
         dialServer.announceAlive();
@@ -706,6 +717,11 @@ dialListener.on("error", function (err) {
     "error",
     "control port " + PORT + " is not available (" + err.code + "); phone pairing and DIAL casting are off"
   );
+  if (typeof global.axotubeOnListenError === "function") {
+    try {
+      global.axotubeOnListenError(err);
+    } catch (e) {}
+  }
 });
 
 if (global.isAxoTubeStandalone) {
@@ -843,11 +859,7 @@ function normalizeFcastCommand(evt) {
 function handleFcastCommand(evt) {
   var cmd = normalizeFcastCommand(evt);
   if (!cmd) return;
-  if (commandQueue.length >= MAX_COMMAND_QUEUE) return;
-  commandQueue.push({
-    id: nextCommandId++,
-    command: cmd
-  });
+  commandStore.enqueue(cmd);
 }
 
 function syncFcastReceiver() {
@@ -900,10 +912,21 @@ function syncFcastReceiver() {
     if (fcastReceiverInstance && typeof fcastReceiverInstance.on === "function") {
       fcastReceiverInstance.on("command", handleFcastCommand);
     }
-    if (fcastReceiverInstance && typeof fcastReceiverInstance.start === "function") {
-      fcastReceiverInstance.start();
+    var startedInstance = fcastReceiverInstance;
+    var nextConfig = { port: fcastPort, lanOnlyMedia: lanOnlyMedia };
+    if (startedInstance && typeof startedInstance.start === "function") {
+      startedInstance.start(function (startErr, ok) {
+        if (fcastReceiverInstance !== startedInstance) return;
+        if (startErr || !ok) {
+          fcastReceiverInstance = null;
+          fcastReceiverConfig = null;
+        } else {
+          fcastReceiverConfig = nextConfig;
+        }
+      });
+    } else {
+      fcastReceiverConfig = nextConfig;
     }
-    fcastReceiverConfig = { port: fcastPort, lanOnlyMedia: lanOnlyMedia };
     return true;
   } catch (err) {
     console.warn("[AxoTube:service] FCast receiver start failed:", err && err.message ? err.message : err);
@@ -929,6 +952,9 @@ function clearServiceTimers() {
   if (castRestartTimer !== null) {
     clearTimeout(castRestartTimer);
     castRestartTimer = null;
+  }
+  if (previewRoutes && typeof previewRoutes.clearPreviewPublishTimer === "function") {
+    previewRoutes.clearPreviewPublishTimer();
   }
 }
 
