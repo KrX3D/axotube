@@ -393,3 +393,28 @@ test("sidebar items and pages are single buttons, and the startup page is a filt
     await server.close();
   }
 });
+
+test("a list without fixed options takes typed values", { skip: SKIP, timeout: 60000 }, async () => {
+  const tv = makeTv({ revision: 3, config: Object.assign({}, DEFAULT_CONFIG, { subscriptionHiddenChannels: ["One"] }) });
+  const server = await startServer(tv);
+  try {
+    await withBrowser(async (browser) => {
+      const { page, errors, context } = await openPaired(browser, server, { viewport: { width: 390, height: 800 } });
+      await waitForSettings(page);
+      await page.evaluate(() => document.querySelector('[data-section="browse"]').click());
+      const list = '[data-key="subscriptionHiddenChannels"]';
+      await page.fill(list + " input", "  Two ");
+      await page.press(list + " input", "Enter");
+      await page.fill(list + " input", "Three");
+      await page.click(list + ' button:text-is("Add")');
+      await page.click(list + ' button.suggest:has-text("One")');
+      await page.click("#saveBtn");
+      await page.waitForFunction(() => document.getElementById("conn").textContent.indexOf("revision 4") !== -1);
+      assert.deepEqual(tv.config.subscriptionHiddenChannels, ["Two", "Three"]);
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
+  } finally {
+    await server.close();
+  }
+});

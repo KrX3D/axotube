@@ -24,6 +24,7 @@ function loadTreeBuilderWithGenerated(generatedSource, initialConfig = {}, capsO
   const source = [
     generatedSource,
     read("mods/ui/settings/metadata.js"),
+    read("mods/ui/settings/subscriptionChannels.js"),
     read("mods/ui/settings/sections.js"),
     read("mods/ui/settings/treeBuilder.js"),
   ].join("\n");
@@ -267,7 +268,7 @@ test("Hide Elements holds the same settings on the TV and on the phone page", ()
     .sort((a, b) => a.order - b.order)
     .map((s) => s.label);
   assert.ok(phone.includes("Members-only videos"));
-  assert.deepEqual(Array.from(menu.options, (n) => n.name), phone);
+  assert.deepEqual(Array.from(menu.options, (n) => (n.arrayToEdit ? MANIFEST.settings[n.arrayToEdit].label : n.name)), phone);
   assert.equal(browse.options.some((n) => n && phone.includes(n.name)), false, "not listed a second time outside the menu");
 });
 
