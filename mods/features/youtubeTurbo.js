@@ -26,6 +26,47 @@ export var TURBO_TIER_A_FLAGS = {
   csi_on_gel: false,
   web_session_replay_sample_rate: 0,
   web_tracing_enabled_spans: [],
+  enableListLatencyMeasurements: false,
+  lrLoggingAvoidBlockingDuringNavigation: true,
+  disableLifecycleLogging: true,
+  disableMdxFlowLogging: true,
+  enableIpValidationGelEvents: false,
+  enableMdxShortsReporting: false,
+  enableReportCastMisattribution: false,
+  enableShortsReportingForPlaybackStart: false,
+  enableUserFeedbackLogging: false,
+  enableKabukiReminderForAudioLogging: false,
+  interactionLatencyLogPct: 0,
+  deviceSnapshotLoggingIntervalMs: 0,
+  enablePageServiceCache: true,
+  leftNavDebounceAll: true,
+  enableMemoryTotalKbytesLogging: false,
+  enablePreloadMainCssCleanup: true,
+  enableKeyPressLogging: false,
+  enableSignInStreamzLogging: false,
+  enableCleanExitLogging: false,
+  enableCobaltHangReporting: false,
+  enableVisibilityLoggingForPartiallyVisibleItems: false,
+  enableWatchdogPingMonitoring: false,
+  enablePeriodicDeviceSnapshots: false,
+  enableAdPlayerActionsContainer: false,
+  enableNetworkCollectorForThumbnailLoading: false,
+  enableAttentionLogging: false,
+  enableAttentionLoggingExportToGel: false,
+  enableGelSliLogging: false,
+  logPlayerInSqueezeback: false,
+  preloadWatchPageFromPreviewDelayMs: 4000,
+  html5_log_trigger_events_with_debug_data: false,
+  web_enable_wiz_next_hover_logging: false,
+  embeds_web_enable_fullscreen_conversion_ve_logging: false,
+  att_web_record_metrics: false,
+  web_fix_reused_component_impression_logging: false,
+  log_heartbeat_with_lifecycles: false,
+  log_window_onerror_fraction: 0,
+  prefetch_coordinator_error_logging_sampling_rate: 0,
+  initial_gel_batch_timeout: 30000,
+  web_logging_max_batch: 60,
+  enable_active_view_display_ad_renderer_web_home: false,
 };
 
 export var TURBO_TIER_B_FLAGS = {
@@ -529,7 +570,7 @@ export function initYoutubeTurbo(winOverride, docOverride) {
   if (!turboConfigListener && configChangeEmitter && typeof configChangeEmitter.addEventListener === "function") {
     turboConfigListener = function (event) {
       var key = event && event.detail ? event.detail.key : null;
-      if (key === "performanceMode" || key === "enablePerformanceMode") {
+      if (key === "performanceMode") {
         applyYoutubeTurbo(activeWin, activeDoc);
       }
     };

@@ -18,6 +18,7 @@ import {
 } from "../shared/hqThumbnails.js";
 
 import { scheduleTimeout } from "../shared/scheduler.js";
+import { isNavBusy, getNavBusyRemainingMs } from "../shared/keyDispatcher.js";
 
 var YTIMG_VIDEO_ID_RE = /(?:^|\/\/)[^/]*ytimg\.com\/vi(?:_webp)?\/([a-zA-Z0-9_-]+)\//i;
 var YTIMG_FILE_RE = /\/(maxresdefault|sddefault|hqdefault|mqdefault|default)(_live)?\.(?:jpg|webp)(?:[?#]|$)/i;
@@ -176,34 +177,38 @@ function initFocusObserver() {
     settleTimer = null;
     settleTarget = null;
   };
+  let runSettleUpgrade = function () {
+    settleTimer = null;
+    const target = settleTarget;
+    settleTarget = null;
+    if (getHqMode() === "off") return;
+    if (!target || target.isConnected === false) return;
+    if (typeof isNavBusy === "function" && isNavBusy()) {
+      var rem = typeof getNavBusyRemainingMs === "function" ? getNavBusyRemainingMs() : 250;
+      settleTarget = target;
+      settleTimer = scheduleTimeout(runSettleUpgrade, Math.max(60, rem + 40));
+      return;
+    }
+    const scopeRoot = getScopeRoot();
+    const focused = (scopeRoot && scopeRoot.querySelector ? scopeRoot.querySelector(".zylon-focus") : null) || document.querySelector(".zylon-focus");
+    if (!focused) return;
+    // Still the focused tile, or one that contains it, or one inside it.
+    if (focused !== target && !target.contains(focused) && !focused.contains(target)) return;
+    findTargetsAndUpgrade(target);
+  };
   let scheduleUpgrade = function (container) {
     if (getHqMode() === "off") return;
     settleTarget = container;
     if (typeof settleTimer === "function") settleTimer();
-    settleTimer = scheduleTimeout(function () {
-      settleTimer = null;
-      const target = settleTarget;
-      settleTarget = null;
-      if (getHqMode() === "off") return;
-      if (!target || target.isConnected === false) return;
-      const scopeRoot = getScopeRoot();
-      const focused = (scopeRoot && scopeRoot.querySelector ? scopeRoot.querySelector(".zylon-focus") : null) || document.querySelector(".zylon-focus");
-      if (!focused) return;
-      // Still the focused tile, or one that contains it, or one inside it.
-      if (focused !== target && !target.contains(focused) && !focused.contains(target)) return;
-      findTargetsAndUpgrade(target);
-    }, FOCUS_SETTLE_MS);
+    settleTimer = scheduleTimeout(runSettleUpgrade, FOCUS_SETTLE_MS);
   };
 
   let closestFocused = function (element) {
     let current = element;
-    while (current) {
+    let depth = 0;
+    while (current && depth < 16) {
       if (current.classList && current.classList.contains("zylon-focus")) {
         return current;
-      }
-      if (current.closest) {
-        let viaClosest = current.closest(".zylon-focus");
-        if (viaClosest) return viaClosest;
       }
       let nextParent = current.parentElement;
       if (!nextParent && current.getRootNode) {
@@ -211,18 +216,15 @@ function initFocusObserver() {
         nextParent = (rootNode && rootNode.host) || null;
       }
       current = nextParent;
+      depth += 1;
     }
     return null;
   };
 
   let isInsideOverlayStage = function (el) {
-    if (!el) return false;
-    if (typeof el.closest === "function") {
-      try { if (el.closest("yt-unified-overlay-stage")) return true; } catch (e) {}
-    }
     var node = el;
     var depth = 0;
-    while (node && depth < 8) {
+    while (node && depth < 10) {
       if (node.tagName && String(node.tagName).toLowerCase() === "yt-unified-overlay-stage") return true;
       node = node.parentNode;
       depth += 1;
@@ -256,6 +258,7 @@ function initFocusObserver() {
     if (typeof hasOpenOverlayInDom === "function" && hasOpenOverlayInDom(typeof document !== "undefined" ? document : null)) return;
     try {
       let focusedEl = null;
+      let focusedLookupDone = false;
       const preferred = currentPreference();
       for (let m = 0; m < mutations.length; m++) {
         let mutation = mutations[m];
@@ -315,9 +318,11 @@ function initFocusObserver() {
         }
 
         if (mutation.type === "childList") {
+          if (!mutation.addedNodes || mutation.addedNodes.length === 0) continue;
           if (isInsideOverlayStage(element)) continue;
           if (onWatchPage && !isInsideWatchNextShelf(element)) continue;
-          if (!focusedEl) {
+          if (!focusedLookupDone) {
+            focusedLookupDone = true;
             let scopeRoot = getScopeRoot();
             focusedEl = (scopeRoot && scopeRoot.querySelector ? scopeRoot.querySelector(".zylon-focus") : null) || document.querySelector(".zylon-focus");
           }
@@ -384,7 +389,6 @@ function initFocusObserver() {
     "enableHqThumbnails",
     "hqThumbnailQuality",
     "performanceMode",
-    "enablePerformanceMode",
     "enableReducedMotion",
     "enableLowMemoryMode",
   ];
