@@ -1,8 +1,9 @@
 // The channel list behind "Subscription channels" in the TV settings.
 //
-// YouTube TV has no plain list of subscribed channels, so it is put together when the screen is
-// opened: the channel tabs of the Subscriptions page, the uploaders of its newest videos (tiles
-// can show an artist instead), channels seen earlier, and the ones already left out.
+// The Subscriptions page has a tab for every subscribed channel, read when the screen is opened.
+// Without those tabs the list is put together from the uploaders of the newest videos (tiles can
+// show an artist or "X and 2 more" instead) and channels seen earlier. Channels already left out
+// are always listed.
 // The filter itself is mods/features/subscriptionFilter.js.
 // Strictly ES5 / Chromium 47+ safe.
 import { configRead } from "../../config.js";
@@ -18,6 +19,7 @@ var FEED_VIDEOS = 60;
 var BROWSE_TIMEOUT_MS = 15000;
 var RELOAD_AFTER_MS = 300000;
 var CHANNEL_ID_RE = /^UC[A-Za-z0-9_-]{10,}$/;
+var CHANNEL_ID_IN_PARAMS_RE = /UC[A-Za-z0-9_-]{22}/;
 
 var channels = [];
 // Shared with the settings tree and refilled in place, so an open panel sees new channels.
@@ -84,6 +86,18 @@ function textOf(value) {
   return value.simpleText || value.content || "";
 }
 
+// The channel tabs open FEsubscriptions, with the channel id inside the base64 params.
+function namesChannel(endpoint) {
+  if (CHANNEL_ID_RE.test(String(endpoint.browseId))) return true;
+  if (typeof endpoint.params !== "string") return false;
+  try {
+    var params = decodeURIComponent(endpoint.params).replace(/-/g, "+").replace(/_/g, "/");
+    return CHANNEL_ID_IN_PARAMS_RE.test(atob(params));
+  } catch (e) {
+    return false; // Not base64.
+  }
+}
+
 // The name of a tab that opens a channel, "" for the others.
 function channelTabName(tab) {
   var opensChannel = false;
@@ -94,7 +108,7 @@ function channelTabName(tab) {
     walkJsonTree(part, [{
       types: ["browseEndpoint"],
       fn: function (endpoint) {
-        if (CHANNEL_ID_RE.test(String(endpoint.browseId))) opensChannel = true;
+        if (namesChannel(endpoint)) opensChannel = true;
       },
     }]);
   });
@@ -107,7 +121,8 @@ function readFeed(response) {
     types: ["tileRenderer", "lockupViewModel", "tabRenderer", "nextContinuationData", "continuationItemRenderer"],
     fn: function (node, ctx) {
       if (ctx.key === "tabRenderer") {
-        feed.tabs.push(channelTabName(node));
+        var name = channelTabName(node);
+        if (name) feed.tabs.push(name);
       } else if (ctx.key === "nextContinuationData") {
         feed.tokens.push(node.continuation);
       } else if (ctx.key === "continuationItemRenderer") {
@@ -166,6 +181,8 @@ function fetchFeedPages(client) {
       if (!feed) return all;
       all.pages++;
       all.tabs = all.tabs.concat(feed.tabs);
+      // The tabs name every channel, so the videos are not needed.
+      if (all.tabs.length) return { videoIds: [], tabs: all.tabs, pages: all.pages };
       feed.videoIds.forEach(function (id) {
         if (all.videoIds.length < FEED_VIDEOS && all.videoIds.indexOf(id) === -1) all.videoIds.push(id);
       });
@@ -190,31 +207,46 @@ function loadChannels() {
       addNames(found, hidden);
       addNames(found, feed.tabs);
       addNames(found, feed.videoIds.map(uploaderOf));
-      addNames(found, knownUploaders());
+      // Looked-up uploaders can be channels without a subscription, as in shared videos.
+      if (!feed.tabs.length) addNames(found, knownUploaders());
       // Left-out channels first, so they are found without scrolling.
       channels = found.sort(function (a, b) {
         var byHidden = (hidden.indexOf(b) !== -1) - (hidden.indexOf(a) !== -1);
         return byHidden || a.toLowerCase().localeCompare(b.toLowerCase());
       });
-      debugLog("filters", "subscription channel list:", channels.length, "channels from", feed.pages, "pages and", feed.videoIds.length, "videos");
+      debugLog("filters", "subscription channel list:", channels.length, "channels from", feed.tabs.length, "tabs,", feed.pages, "pages and", feed.videoIds.length, "videos");
       // A list without the feed is shown, but fetched again the next time.
       loadedAt = feed.pages ? Date.now() : 1;
     });
   });
 }
 
-function refresh(show) {
-  if (loadedAt && Date.now() - loadedAt < RELOAD_AFTER_MS) return;
+function isFresh() {
+  return !!loadedAt && Date.now() - loadedAt < RELOAD_AFTER_MS;
+}
+
+function ensureLoaded() {
+  if (isFresh()) return Promise.resolve();
   if (!loading) {
     loading = loadChannels().then(null, function (err) {
       loadedAt = 1;
       console.warn("[AxoTube] Subscription channel list failed:", err);
+    }).then(function () {
+      loading = null;
+      fillRows();
     });
   }
-  loading.then(function () {
-    loading = null;
-    fillRows();
-    show();
+  return loading;
+}
+
+function refresh(show) {
+  if (!isFresh()) ensureLoaded().then(show);
+}
+
+// For the phone page. Resolves to null when there is nothing to send.
+export function listSubscriptionChannels() {
+  return ensureLoaded().then(function () {
+    return isFresh() && channels.length ? channels.slice() : null;
   });
 }
 

@@ -34,6 +34,7 @@
   var devAccessTimer = null;
   var diag = { summary: "", log: "" };
   var nowPlayingState = null;
+  var tvChannels = null; // Promise for the subscribed channels, null until asked for
   var sbSubmit = { videoId: "", startTime: "", endTime: "", category: "sponsor", note: "", error: "", busy: false };
   var toastTimer = null;
 
@@ -312,6 +313,7 @@
     conflicts = null;
     fieldErrors = {};
     launch = { saved: null, draft: false, note: "", error: "" };
+    tvChannels = null;
     showDevAccess({ state: "" });
     main.textContent = "";
     showPairing();
@@ -583,6 +585,29 @@
       restartBar.hidden = true;
       flash("Restart request sent to YouTube");
     }).catch(function (err) { failure(err, "Restart failed"); });
+  }
+
+  // The subscribed channels, or null when the TV sends none. YouTube looks for the question
+  // every 5 to 15 seconds, so the answer is polled for a while.
+  var CHANNELS_POLL_MS = 1500;
+  var CHANNELS_WAIT_MS = 45000;
+
+  function loadTvChannels() {
+    if (tvChannels) return tvChannels;
+    var started = Date.now();
+    function ask() {
+      return request("/api/subscription-channels").then(function (data) {
+        if (Array.isArray(data.channels)) return data.channels;
+        if (Date.now() - started >= CHANNELS_WAIT_MS) return null;
+        return new Promise(function (resolve) { setTimeout(resolve, CHANNELS_POLL_MS); }).then(ask);
+      });
+    }
+    tvChannels = ask().catch(function () { return null; }).then(function (names) {
+      // Asked again the next time the section is opened.
+      if (!names) tvChannels = null;
+      return names;
+    });
+    return tvChannels;
   }
 
   function loadNowPlaying(silent) {
@@ -1129,7 +1154,7 @@
     row.setAttribute("role", "group");
     row.setAttribute("aria-labelledby", "lbl-" + key);
     // A saved value this page does not know still gets a button, so it can be removed.
-    // A list without options (channel names) consists only of such values.
+    // A list without options (channel names) starts with such values.
     var values = Object.keys(reg.s.options || {});
     (draft[key] || []).forEach(function (value) {
       if (values.indexOf(value) === -1) values.push(value);
@@ -1181,6 +1206,21 @@
     entry.appendChild(input);
     entry.appendChild(button("Add", "btn", addValue));
     row.appendChild(entry);
+    if (!reg.s.optionsFromTv) return;
+    var status = el("p", "setting-desc", "Getting your channels from the TV\u2026");
+    status.setAttribute("role", "status");
+    ctrl.appendChild(status);
+    loadTvChannels().then(function (names) {
+      status.hidden = !!names;
+      status.textContent = names ? "" : "No channels received. Open YouTube on the TV and then this section again, or type a name.";
+      // The filter ignores upper and lower case, so a typed name is not offered twice.
+      var known = {};
+      buttons.forEach(function (item) { known["$" + item.value.toLowerCase()] = true; });
+      (names || []).forEach(function (name) {
+        if (!known["$" + name.toLowerCase()]) addButton(name);
+      });
+      render();
+    });
   }
 
   // The option a saved command stands for: "" when nothing is saved, and the same

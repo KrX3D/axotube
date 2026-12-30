@@ -29,6 +29,7 @@ function setup(hidden = [], { hash = SUBS, uploaders = {}, feed = null, wrapClie
     location: { hash },
     debugLog() {},
     t: (key) => key,
+    atob,
     scheduleTimeout: (fn, ms) => {
       const timer = { fn, ms, on: true };
       timers.push(timer);
@@ -48,7 +49,7 @@ function setup(hidden = [], { hash = SUBS, uploaders = {}, feed = null, wrapClie
     parse: function (value) { return installResponsePipeline([])(JSON.stringify(value)); } });`);
   load("mods/features/subscriptionFilter.js", `Object.assign(globalThis, { init: initSubscriptionFilter, destroy: destroySubscriptionFilter,
     cardVideoId, knownUploaders, resolveUploaders, uploaderOf });`);
-  load("mods/ui/settings/subscriptionChannels.js", "globalThis.node = subscriptionChannelsNode;");
+  load("mods/ui/settings/subscriptionChannels.js", "Object.assign(globalThis, { node: subscriptionChannelsNode, list: listSubscriptionChannels });");
   if (feed) {
     const client = {
       fetch: ({ payload }) => ({
@@ -184,12 +185,30 @@ const openList = async (h) => {
   return { node, shown };
 };
 
-test("the channel list reads the unfiltered feed, page by page", async () => {
-  const tab = (title, browseId) => ({ tabRenderer: { title, endpoint: { browseEndpoint: { browseId } } } });
+// As on a real TV: a channel tab opens the Subscriptions page, with the channel in its params.
+const tab = (title, params) => ({ tabRenderer: { title, endpoint: { browseEndpoint: { browseId: "FEsubscriptions", params } } } });
+const GNU = "igMaChhVQ01BbWhPdmJjSmFNOXdXSTZNWmJjdUE%3D";
+const COLIN = "igMaChhVQ2RtY0F3YmRpWFFXczlkNFFkNEt6RHc%3D";
+
+test("the channel list is the channel tabs, without the channels that only share a video", async () => {
+  const h = setup(["Gone"], {
+    storage: { "axotube:video-uploaders:v1": JSON.stringify({ [vid("old")]: "Not subscribed" }) },
+    uploaders: { [vid("a")]: "Guest" },
+    feed: () => page("FEsubscriptions",
+      tab("All"), tab("Sorted", "not base64"), tab("Verspieltes Gnu", GNU), { tabRenderer: { title: "A–Z", unselectable: true } },
+      tab("colinfurze", COLIN), tab("Verspieltes Gnu", GNU),
+      shelf(tile("a", "Verspieltes Gnu and 2 more")), { x: { nextContinuationData: { continuation: "T1" } } }),
+  });
+  assert.deepEqual(names((await openList(h)).node), ["Gone", "colinfurze", "Verspieltes Gnu"]);
+  assert.equal(h.requests.length, 1, "no further pages");
+  assert.equal(h.lookups.length, 0, "no uploader lookups");
+});
+
+test("without channel tabs the list reads the unfiltered feed, page by page", async () => {
   const h = setup(["Zed", "gone"], {
     uploaders: { [vid("a")]: "Zed", [vid("b")]: "beta", [vid("c")]: "Alpha" },
     feed: (payload) => payload.browseId
-      ? page("FEsubscriptions", tab("All", "FEsubscriptions"), tab("Tabbed", "UCabcdefghijklmnop"), shelf(tile("a", "Zed"), tile("b", "Artist")), { x: { nextContinuationData: { continuation: "T1" } } })
+      ? page("FEsubscriptions", tab("All"), shelf(tile("a", "Zed"), tile("b", "Artist")), { x: { nextContinuationData: { continuation: "T1" } } })
       : { continuationContents: { gridContinuation: { items: [lockup("c", "Alpha")], continuations: [{ nextContinuationData: { continuation: "T1" } }] } } },
   });
   // Another filter that empties the page, like hiding watched videos.
@@ -198,10 +217,10 @@ test("the channel list reads the unfiltered feed, page by page", async () => {
   const { node, shown } = await openList(h);
   assert.equal(shown, 1);
   assert.equal(JSON.stringify(h.requests), '[{"browseId":"FEsubscriptions"},{"continuation":"T1"}]');
-  assert.deepEqual(names(node), ["gone", "Zed", "Alpha", "beta", "Tabbed"], "left-out channels first, no artists");
+  assert.deepEqual(names(node), ["gone", "Zed", "Alpha", "beta"], "left-out channels first, no artists");
 
   h.config.subscriptionHiddenChannels = ["gone"];
-  assert.deepEqual(names(h.ctx.node()), ["gone", "Zed", "Alpha", "beta", "Tabbed"], "unchecking moves no row");
+  assert.deepEqual(names(h.ctx.node()), ["gone", "Zed", "Alpha", "beta"], "unchecking moves no row");
   await openList(h);
   assert.equal(h.requests.length, 2, "opening it again soon does not fetch again");
 });
@@ -219,6 +238,15 @@ test("without the feed the list still offers what is known, and tries again next
   assert.deepEqual(names((await openList(h)).node), ["X"]);
   assert.equal(h.requests.length, 2);
   assert.deepEqual(names((await openList(setup(["X"]))).node), ["X"], "no client yet");
+});
+
+test("the phone page gets the same list, or null when the page could not be read", async () => {
+  const h = setup(["Gone"], { feed: () => page("FEsubscriptions", tab("colinfurze", COLIN)) });
+  assert.deepEqual(Array.from(await h.ctx.list()), ["Gone", "colinfurze"]);
+  assert.deepEqual(names(h.ctx.node()), ["Gone", "colinfurze"], "the TV screen has it too");
+  await h.ctx.list();
+  assert.equal(h.requests.length, 1);
+  assert.equal(await setup(["Gone"], { feed: () => null }).ctx.list(), null);
 });
 
 test("the runtime bridge hands the settings chunk every filter function it uses", () => {
