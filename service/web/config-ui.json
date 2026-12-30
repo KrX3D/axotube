@@ -1604,7 +1604,7 @@
       "label": "Playlist rows",
       "description": "Choose which playlists are not shown as a row of videos.",
       "section": "browse",
-      "group": "Hide Elements",
+      "group": "Hide Elements: Library",
       "order": 17,
       "control": "tags",
       "options": {
@@ -1623,7 +1623,7 @@
       "label": "Playlist tiles",
       "description": "Choose which playlists are not shown as a tile, for example on the Library and Playlists pages.",
       "section": "browse",
-      "group": "Hide Elements",
+      "group": "Hide Elements: Library",
       "order": 18,
       "control": "tags",
       "options": {
@@ -1642,7 +1642,7 @@
       "label": "Library tabs",
       "description": "Choose which tabs to hide on the Library page.",
       "section": "browse",
-      "group": "Hide Elements",
+      "group": "Hide Elements: Library",
       "order": 19,
       "control": "tags",
       "options": {
@@ -1666,7 +1666,7 @@
       "label": "Subscription channels",
       "description": "Videos of these channels are left out of the Subscriptions page and stay visible everywhere else. On the TV you can pick them from a list.",
       "section": "browse",
-      "group": "Hide Elements",
+      "group": "Hide Elements: Subscriptions",
       "order": 19.5,
       "control": "tags",
       "placeholder": "Channel name",

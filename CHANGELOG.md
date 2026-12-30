@@ -7,15 +7,15 @@ Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section
 ## Unreleased
 
 ### Channels Left Out of Subscriptions
-- **Subscription channels** (Settings → Home & Browsing → Hide Elements): pick channels from a list; their videos disappear from the Subscriptions page and stay visible everywhere else. The phone page can edit the list too.
+- **Subscription channels** (Settings → Home & Browsing → Hide Elements → Subscriptions): pick channels from a list; their videos disappear from the Subscriptions page and stay visible everywhere else. The phone page can edit the list too.
 - The list holds the channels of your newest subscription videos, the channel tabs of the page, and channels seen earlier, because YouTube TV offers no plain list of subscriptions.
 - Channels are matched by name. When a tile shows an artist or several channels instead, the uploader is looked up in the background, so such a video disappears from the next time the page is opened.
 
 ### Browsing
 - **Hide Channel Rows (`channelShelfHider.js`, `settings/browse.json`):** New **Channel rows** switch (off by default) in the **Hide Elements** menu removes rows made of channel tiles, such as "Your top channels", from the feeds. Rows are recognised by their content instead of their title, so it works in every language. Search results and channel grids are left alone.
-- **Hide Watch Later & Liked Videos (`specialPlaylistHider.js`, `settings/browse.json`):** New **Playlist rows** and **Playlist tiles** lists (both empty by default) in the **Hide Elements** menu hide the Watch Later and/or Liked Videos playlists as a row of videos, as a playlist tile, or both. They are recognised by playlist id, so it works in every language.
+- **Hide Watch Later & Liked Videos (`specialPlaylistHider.js`, `settings/browse.json`):** New **Playlist rows** and **Playlist tiles** lists (both empty by default) in the **Hide Elements → Library** menu hide the Watch Later and/or Liked Videos playlists as a row of videos, as a playlist tile, or both. They are recognised by playlist id, so it works in every language.
 - **Hide 4K/8K and Dubbed Badges (`qualityBadgeHider.js`, `videoBadges.js`, `settings/browse.json`):** New **4K & dubbed badges** switch (off by default) in the **Hide Elements** menu takes the resolution (4K, 8K, UHD, HDR) and auto-dubbed badges off video tiles. Other badges stay; with detailed logs for filters on, each one is logged once with its text.
-- **Hide Library Tabs (`libraryTabHider.js`, `settings/browse.json`):** New **Library tabs** list in the **Hide Elements** menu hides Music, Movies & Shows, Podcasts, My Videos, History, Watch Later or Playlists on the Library page. Nothing is hidden by default.
+- **Hide Library Tabs (`libraryTabHider.js`, `settings/browse.json`):** New **Library tabs** list in the **Hide Elements → Library** menu hides Music, Movies & Shows, Podcasts, My Videos, History, Watch Later or Playlists on the Library page. Nothing is hidden by default.
 - **Phone Page Pickers (`service/web/config.js`, `settings/browse.json`, `settings/ads.json`):** Hidden sidebar items, Watched Videos pages and SponsorBlock mute-only categories are now one labelled button per value; click to select or unselect. Startup page (under Advanced) is a drop-down instead of a JSON box.
 - **Startup Page List (`mods/ui/settings/metadata.js`):** On the TV and the phone page the list leaves out pages hidden in the sidebar. Home and the current page always stay. Watched Videos pages on the TV gained History.
 - **DeArrow Peek Fix (`mods/features/deArrowPeek.js`):** "View Original Title" and "View Original Thumbnail" no longer show up at the bottom of settings menus.
