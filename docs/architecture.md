@@ -110,6 +110,10 @@ when it names no page and Subscriptions is open. Tiles are matched by the shown
 name and by the uploader, which is looked up through oEmbed. While the list is
 empty its `shouldRun` returns false. The channel list in the settings is built by
 `mods/ui/settings/subscriptionChannels.js` when that screen is opened.
+- `mods/features/specialPlaylistHider.js` removes the Watch Later and Liked Videos
+  playlists as rows (`hiddenSpecialPlaylistShelves`) and as tiles
+  (`hiddenSpecialPlaylistTiles`). Both lists are empty by default, and its visitors
+  are skipped while they are.
 
 The original parser retains its native argument forwarding, reviver, receiver,
 thrown syntax errors, and primitive results. Filters only operate on parsed
@@ -228,7 +232,7 @@ All non-vendor `service/**/*.js` files are strictly **Node 4 ES5** (verified by
 
 ## Settings Manifest, Config Policy & Host Protocol
 
-- `settings/*.json` (assembled into `settings-manifest.json` by `scripts/assemble-settings.cjs`) is the single source of truth for all **207 settings**
+- `settings/*.json` (assembled into `settings-manifest.json` by `scripts/assemble-settings.cjs`) is the single source of truth for all **209 settings**
   (defaults, types, enums, ranges, UI sections/groups, capability gates, and
   migrations). `scripts/build-web-pages.cjs` generates `config-schema.json`
   and `service/web/config-ui.json` from it, and `scripts/build-web-pages.cjs`
@@ -264,7 +268,7 @@ The control server treats config revisions as compare-and-swap tokens:
 
 | Store | Key / File | Purpose |
 | --- | --- | --- |
-| `localStorage` | `axotube:config:v2` | Revisioned user settings envelope (207 settings, migrated by `shared/configPolicy.js`). |
+| `localStorage` | `axotube:config:v2` | Revisioned user settings envelope (209 settings, migrated by `shared/configPolicy.js`). |
 | `localStorage` / `sessionStorage` | `axotube:boot:watchdog` | Consecutive boot-failure counter used by `mods/ui/bootLoader.js` to trigger Crash-Loop Safe Mode. |
 | `localStorage` | `axotube:video-uploaders:v1` | Channel names of up to 800 videos, looked up for the Subscriptions filter (`subscriptionFilter.js`). |
 | `localStorage` | `yt-player-quality` | Pre-stream preferred resolution seed read by YouTube's player at boot (`preferredVideoQuality.js`). |

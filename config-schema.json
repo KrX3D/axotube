@@ -99,6 +99,8 @@
     "enableShorts": true,
     "hideMembersOnlyVideos": false,
     "hideChannelShelves": false,
+    "hiddenSpecialPlaylistShelves": [],
+    "hiddenSpecialPlaylistTiles": [],
     "subscriptionHiddenChannels": [],
     "enablePreviews": true,
     "previewLengthSeconds": 40,

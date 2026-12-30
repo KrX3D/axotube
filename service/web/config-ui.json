@@ -1582,6 +1582,44 @@
         "shelves"
       ]
     },
+    "hiddenSpecialPlaylistShelves": {
+      "label": "Playlist rows",
+      "description": "Choose which playlists are not shown as a row of videos.",
+      "section": "browse",
+      "group": "Hide Elements",
+      "order": 17,
+      "control": "tags",
+      "options": {
+        "WL": "Watch Later",
+        "LL": "Liked Videos"
+      },
+      "searchAliases": [
+        "hide",
+        "watch later",
+        "liked videos",
+        "playlists",
+        "library"
+      ]
+    },
+    "hiddenSpecialPlaylistTiles": {
+      "label": "Playlist tiles",
+      "description": "Choose which playlists are not shown as a tile, for example on the Library and Playlists pages.",
+      "section": "browse",
+      "group": "Hide Elements",
+      "order": 18,
+      "control": "tags",
+      "options": {
+        "WL": "Watch Later",
+        "LL": "Liked Videos"
+      },
+      "searchAliases": [
+        "hide",
+        "watch later",
+        "liked videos",
+        "playlists",
+        "library"
+      ]
+    },
     "subscriptionHiddenChannels": {
       "label": "Subscription channels",
       "description": "Videos of these channels are left out of the Subscriptions page and stay visible everywhere else. On the TV you can pick them from a list.",
