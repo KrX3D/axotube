@@ -136,7 +136,10 @@ service keeps it in memory only.
   `hiddenChannels` from every page, and any shelf that this empties. The long-press
   entry "Hide This Channel" fills the list. It matches names with
   `isCardOfChannels` from `subscriptionFilter.js`, but looks up no uploaders
-  itself. While the list is empty its `shouldRun` returns false.
+  itself. While the list is empty its `shouldRun` returns false. YouTube shows a
+  loaded Home again without a request, so a changed list triggers its
+  `SOFT_RELOAD_PAGE` signal: at once after hiding on a browse page, otherwise when
+  Home opens next.
 - `mods/features/viewCountHider.js` (`hideViewCounts`, off by default) removes the
   view count from tiles. It finds the count by the play icon, the spoken label or
   the field name, never by a translated word. Live viewer numbers stay.
