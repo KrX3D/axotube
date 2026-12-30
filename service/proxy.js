@@ -7,122 +7,20 @@ var httpRouter = require("./httpRouter.js");
 var app = httpRouter();
 var PORT = 8081;
 var CONTROL_PORT = 8090;
-var TIMEDTEXT_CACHE_MAX_ENTRIES = 30;
-var TIMEDTEXT_CACHE_TTL_MS = 5 * 60 * 1000;
-var TIMEDTEXT_BACKOFF_STEPS_MS = [10000, 30000, 60000];
 var UPSTREAM_TIMEOUT_MS = 10000;
-var BOTGUARD_HARD_TIMEOUT_MS = 8000;
-var GENERATE_IT_DIAG_MAX_BYTES = 16384;
-
-function isBotGuardOrAttestationRequest(parsedTarget) {
-  if (!parsedTarget) return false;
-  var host = String(parsedTarget.hostname || "").toLowerCase();
-  var pathname = String(parsedTarget.pathname || "");
-  var isGoogleHost =
-    host === "www.google.com" ||
-    host === "google.com" ||
-    host.slice(-11) === ".google.com" ||
-    host === "www.gstatic.com" ||
-    host === "gstatic.com" ||
-    host.slice(-12) === ".gstatic.com";
-  if (isGoogleHost && pathname.indexOf("/js/th/") !== -1) return true;
-  if (pathname.indexOf("/api/jnn/v1/GenerateIT") !== -1 || pathname.indexOf("Waa/GenerateIT") !== -1) return true;
-  if (pathname.indexOf("/att/get") !== -1 || pathname.indexOf("/youtubei/v1/att/get") !== -1) return true;
-  return false;
-}
-
-function isGenerateItPath(parsedTarget) {
-  if (!parsedTarget || typeof parsedTarget.pathname !== "string") return false;
-  var p = parsedTarget.pathname;
-  return p.indexOf("/api/jnn/v1/GenerateIT") !== -1 || p.indexOf("Waa/GenerateIT") !== -1;
-}
-
-function getAttestationEndpointLabel(parsedTarget) {
-  if (!parsedTarget || typeof parsedTarget.pathname !== "string") return null;
-  var p = parsedTarget.pathname;
-  if (p.indexOf("/api/jnn/v1/GenerateIT") !== -1 || p.indexOf("Waa/GenerateIT") !== -1) return "GenerateIT";
-  if (p.indexOf("/api/jnn/v1/Create") !== -1 || p.indexOf("Waa/Create") !== -1) return "Waa/Create";
-  if (p.indexOf("/youtubei/v1/att/get") !== -1 || p.indexOf("/att/get") !== -1) return "att/get";
-  if (p.indexOf("/youtubei/v1/att/esr") !== -1 || p.indexOf("/att/esr") !== -1) return "att/esr";
-  return null;
-}
-
-function summarizeGenerateItElement(val) {
-  if (val === null) return "null";
-  if (val === undefined) return "undef";
-  if (Array.isArray(val)) return "arr(" + val.length + ")";
-  var t = typeof val;
-  if (t === "string") return "str(" + val.length + ")";
-  if (t === "number") return "num(" + val + ")";
-  if (t === "boolean") return "bool(" + (val ? "1" : "0") + ")";
-  return t;
-}
-
-function summarizeGenerateItRequest(reqBody) {
-  if (!reqBody) return "req=0";
-  var bufLen = Buffer.isBuffer(reqBody) ? reqBody.length : String(reqBody).length;
-  var out = "req=" + bufLen;
-  if (bufLen === 0 || bufLen >= 65536) return out;
-  var rawStr = Buffer.isBuffer(reqBody) ? reqBody.toString("utf8") : String(reqBody);
-  var reqParsed;
-  try {
-    reqParsed = JSON.parse(rawStr);
-  } catch (e) {
-    return out;
-  }
-  if (!Array.isArray(reqParsed)) return out;
-  var bgCandidate = typeof reqParsed[1] === "string" ? reqParsed[1] : null;
-  if (bgCandidate === null) {
-    for (var i = 0; i < reqParsed.length; i++) {
-      if (typeof reqParsed[i] === "string" && (bgCandidate === null || reqParsed[i].length > bgCandidate.length)) {
-        bgCandidate = reqParsed[i];
-      }
-    }
-  }
-  if (bgCandidate !== null) {
-    out += " bg=" + bgCandidate.length;
-    if (bgCandidate.charAt(0) === "!") out += " bgErr=1";
-  }
-  return out;
-}
-
-function formatGenerateItDiagnostic(status, bodyText, extraOpts) {
-  var len = typeof bodyText === "string" ? bodyText.length : 0;
-  if (len === 0 || len >= GENERATE_IT_DIAG_MAX_BYTES) return null;
-  var parsed;
-  try {
-    parsed = JSON.parse(bodyText);
-  } catch (e) {
-    return null;
-  }
-  if (!Array.isArray(parsed)) return null;
-  var elemCount = parsed.length;
-  var tokenLen = typeof parsed[0] === "string" ? parsed[0].length : -1;
-  var hint = "unknown";
-  if (tokenLen >= 84 && tokenLen <= 88) hint = "healthy";
-  else if (tokenLen >= 92) hint = "degraded";
-  var line =
-    "GenerateIT status=" + status +
-    " elements=" + elemCount +
-    " tokenLen=" + tokenLen +
-    " health=" + hint;
-  if (extraOpts && typeof extraOpts === "object") {
-    var host = extraOpts.parsedTarget && extraOpts.parsedTarget.hostname
-      ? String(extraOpts.parsedTarget.hostname)
-      : "";
-    if (host) line += " host=" + host;
-    if (extraOpts.reqBody !== undefined) {
-      line += " " + summarizeGenerateItRequest(extraOpts.reqBody);
-    }
-    var shapes = [];
-    var limit = elemCount < 6 ? elemCount : 6;
-    for (var i = 0; i < limit; i++) {
-      shapes.push(summarizeGenerateItElement(parsed[i]));
-    }
-    if (shapes.length > 0) line += " shape=[" + shapes.join(",") + "]";
-  }
-  return line;
-}
+var LOUNGE_STREAM_TIMEOUT_MS = 65000;
+var attestation = require("./proxy/attestation.js");
+var BOTGUARD_HARD_TIMEOUT_MS = attestation.BOTGUARD_HARD_TIMEOUT_MS;
+var GENERATE_IT_DIAG_MAX_BYTES = attestation.GENERATE_IT_DIAG_MAX_BYTES;
+var isBotGuardOrAttestationRequest = attestation.isBotGuardOrAttestationRequest;
+var isGenerateItPath = attestation.isGenerateItPath;
+var getAttestationEndpointLabel = attestation.getAttestationEndpointLabel;
+var formatGenerateItDiagnostic = attestation.formatGenerateItDiagnostic;
+var rewriteCacheMod = require("./proxy/rewriteCache.js");
+var createRewriteCache = rewriteCacheMod.createRewriteCache;
+var timedtextGuardMod = require("./proxy/timedtextGuard.js");
+var isTimedtextTarget = timedtextGuardMod.isTimedtextTarget;
+var createTimedtextGuard = timedtextGuardMod.createTimedtextGuard;
 
 var fetch = require("./httpClient.js");
 var crypto = require("crypto");
@@ -138,17 +36,7 @@ var httpUtils = require("./shared/httpUtils.cjs");
 var toBuffer = httpUtils.toBuffer;
 var legacyTlsProxyLib = require("./shared/legacyTlsProxy.cjs");
 
-var dohResolverInstance = null;
-var dohResolverTimeoutMs = 3000;
-function getDohResolver(timeoutMs) {
-  var targetMs = typeof timeoutMs === "number" && isFinite(timeoutMs) ? timeoutMs : 3000;
-  if (!dohResolverInstance || dohResolverTimeoutMs !== targetMs) {
-    var dohLib = require("./shared/dohResolver.cjs");
-    dohResolverTimeoutMs = targetMs;
-    dohResolverInstance = dohLib.createDohResolver({ timeoutMs: targetMs });
-  }
-  return dohResolverInstance;
-}
+
 
 var legacyTlsProxyHelper = null;
 function getLegacyTlsProxyHelper(forceCreate) {
@@ -180,26 +68,11 @@ function getDnsStatus() {
 function proxyDnsLookup(hostname, options, callback) {
   var opts = typeof options === "function" ? {} : (options || {});
   var cb = typeof options === "function" ? options : callback;
-  fetch.cachedDnsLookup(hostname, opts, function (err, address, family) {
-    if (!err && address) {
-      return cb(null, address, family);
-    }
-    var cfg = readProxyConfigSnapshot();
-    if (cfg && cfg.enableDohFallback === false) {
-      return cb(err);
-    }
-    try {
-      var resolver = getDohResolver(cfg && cfg.dohTimeoutMs);
-      resolver.lookup(hostname, opts, function (dohErr, dohAddr, dohFamily) {
-        if (!dohErr && dohAddr) {
-          return cb(null, dohAddr, dohFamily || 4);
-        }
-        return cb(err || dohErr);
-      });
-    } catch (e) {
-      return cb(err);
-    }
-  });
+  var cfg = readProxyConfigSnapshot();
+  if (fetch && typeof fetch.setDohFallbackEnabled === "function") {
+    fetch.setDohFallbackEnabled(!(cfg && cfg.enableDohFallback === false));
+  }
+  fetch.cachedDnsLookup(hostname, opts, cb);
 }
 
 function getNodeMajorVersion() {
@@ -401,301 +274,7 @@ function isServiceWorkerPath(reqUrl) {
   return pathname === "/tv/sw.js" || pathname === "/sw.js";
 }
 
-function createRewriteCache(maxEntries, maxBytes) {
-  var entryLimit = typeof maxEntries === "number" && maxEntries > 0 ? maxEntries : REWRITE_CACHE_MAX_ENTRIES;
-  var byteLimit = typeof maxBytes === "number" && maxBytes > 0 ? maxBytes : REWRITE_CACHE_MAX_BYTES;
-  var map = {};
-  var order = [];
-  var totalBytes = 0;
-  var hits = 0;
-  var misses = 0;
-
-  function calcBytes(entry) {
-    if (!entry) return 0;
-    return (entry.raw ? entry.raw.length : 0) + (entry.gzip ? entry.gzip.length : 0);
-  }
-
-  function removeKey(key) {
-    if (!Object.prototype.hasOwnProperty.call(map, key)) return;
-    totalBytes -= map[key].bytes;
-    delete map[key];
-    var idx = order.indexOf(key);
-    if (idx !== -1) order.splice(idx, 1);
-  }
-
-  function touch(key) {
-    var idx = order.indexOf(key);
-    if (idx !== -1) order.splice(idx, 1);
-    order.push(key);
-  }
-
-  function get(key) {
-    if (Object.prototype.hasOwnProperty.call(map, key)) {
-      hits += 1;
-      touch(key);
-      return map[key];
-    }
-    misses += 1;
-    return null;
-  }
-
-  function set(key, entry) {
-    if (!key || !entry || !entry.raw) return false;
-    var size = calcBytes(entry);
-    if (size > byteLimit) return false;
-    if (Object.prototype.hasOwnProperty.call(map, key)) {
-      removeKey(key);
-    }
-    while (order.length >= entryLimit || (totalBytes + size > byteLimit && order.length > 0)) {
-      var oldest = order.shift();
-      if (oldest !== undefined && Object.prototype.hasOwnProperty.call(map, oldest)) {
-        totalBytes -= map[oldest].bytes;
-        delete map[oldest];
-      }
-    }
-    if (totalBytes + size > byteLimit) return false;
-    var stored = {
-      raw: entry.raw,
-      gzip: entry.gzip || null,
-      contentType: entry.contentType || "",
-      etag: entry.etag || "",
-      bytes: size
-    };
-    map[key] = stored;
-    order.push(key);
-    totalBytes += size;
-    return true;
-  }
-
-  function attachGzip(key, gzBuf) {
-    if (!gzBuf || !Object.prototype.hasOwnProperty.call(map, key)) return false;
-    var existing = map[key];
-    if (existing.gzip) return true;
-    var added = gzBuf.length;
-    if (existing.bytes + added > byteLimit) return false;
-    while (totalBytes + added > byteLimit && order.length > 1) {
-      var candidate = order[0];
-      if (candidate === key) break;
-      order.shift();
-      if (Object.prototype.hasOwnProperty.call(map, candidate)) {
-        totalBytes -= map[candidate].bytes;
-        delete map[candidate];
-      }
-    }
-    if (totalBytes + added > byteLimit) return false;
-    existing.gzip = gzBuf;
-    existing.bytes += added;
-    totalBytes += added;
-    return true;
-  }
-
-  function clear() {
-    map = {};
-    order = [];
-    totalBytes = 0;
-    hits = 0;
-    misses = 0;
-  }
-
-  function stats() {
-    return {
-      entries: order.length,
-      bytes: totalBytes,
-      hits: hits,
-      misses: misses,
-      maxEntries: entryLimit,
-      maxBytes: byteLimit
-    };
-  }
-
-  return {
-    get: get,
-    set: set,
-    attachGzip: attachGzip,
-    clear: clear,
-    stats: stats
-  };
-}
-
 var rewriteCache = createRewriteCache(REWRITE_CACHE_MAX_ENTRIES, REWRITE_CACHE_MAX_BYTES);
-
-function isTimedtextTarget(parsedTarget) {
-  if (!parsedTarget || typeof parsedTarget.pathname !== "string") return false;
-  return parsedTarget.pathname.indexOf("/api/timedtext") !== -1;
-}
-
-function createTimedtextGuard(opts) {
-  var o = opts || {};
-  var maxEntries = typeof o.maxEntries === "number" && o.maxEntries > 0 ? o.maxEntries : TIMEDTEXT_CACHE_MAX_ENTRIES;
-  var ttlMs = typeof o.ttlMs === "number" && o.ttlMs > 0 ? o.ttlMs : TIMEDTEXT_CACHE_TTL_MS;
-  var nowFn = typeof o.now === "function" ? o.now : function () { return Date.now(); };
-  var map = {};
-  var order = [];
-  var hits = 0;
-  var misses = 0;
-  var backoffBlocks = 0;
-  var consecutive429s = 0;
-  var cooldownUntil = 0;
-
-  function buildCacheKey(targetUrl) {
-    if (!targetUrl) return null;
-    var parsed = typeof targetUrl === "string" ? URL.parse(targetUrl, true) : targetUrl;
-    var q = (parsed && parsed.query) || {};
-    var v = String(q.v || "").trim();
-    if (!v) return null;
-    var lang = String(q.lang || "").trim().toLowerCase();
-    var tlang = String(q.tlang || "").trim().toLowerCase();
-    var kind = String(q.kind || "").trim().toLowerCase();
-    var fmt = String(q.fmt || "").trim().toLowerCase();
-    return "v=" + v + "&lang=" + lang + "&tlang=" + tlang + "&kind=" + kind + "&fmt=" + fmt;
-  }
-
-  function removeKey(key) {
-    if (!Object.prototype.hasOwnProperty.call(map, key)) return;
-    delete map[key];
-    var idx = order.indexOf(key);
-    if (idx !== -1) order.splice(idx, 1);
-  }
-
-  function pruneExpired(now) {
-    for (var i = order.length - 1; i >= 0; i--) {
-      var k = order[i];
-      var entry = map[k];
-      if (!entry || now >= entry.expiresAt) {
-        delete map[k];
-        order.splice(i, 1);
-      }
-    }
-  }
-
-  function getCached(key) {
-    if (!key) {
-      misses += 1;
-      return null;
-    }
-    var now = nowFn();
-    if (Object.prototype.hasOwnProperty.call(map, key)) {
-      var entry = map[key];
-      if (entry && now < entry.expiresAt) {
-        hits += 1;
-        var idx = order.indexOf(key);
-        if (idx !== -1) order.splice(idx, 1);
-        order.push(key);
-        return entry;
-      }
-      removeKey(key);
-    }
-    misses += 1;
-    return null;
-  }
-
-  function setCached(key, entry) {
-    if (!key || !entry || !entry.body || entry.body.length === 0) return false;
-    var now = nowFn();
-    pruneExpired(now);
-    if (Object.prototype.hasOwnProperty.call(map, key)) {
-      removeKey(key);
-    }
-    while (order.length >= maxEntries && order.length > 0) {
-      var oldest = order.shift();
-      if (oldest !== undefined && Object.prototype.hasOwnProperty.call(map, oldest)) {
-        delete map[oldest];
-      }
-    }
-    map[key] = {
-      body: Buffer.isBuffer(entry.body) ? entry.body : toBuffer(entry.body),
-      contentType: entry.contentType || "text/xml; charset=utf-8",
-      contentEncoding: entry.contentEncoding || "",
-      status: 200,
-      cachedAt: now,
-      expiresAt: now + ttlMs
-    };
-    order.push(key);
-    return true;
-  }
-
-  function parseRetryAfterMs(headerVal, now) {
-    if (headerVal === null || headerVal === undefined) return 0;
-    var trimmed = String(headerVal).trim();
-    if (!trimmed) return 0;
-    if (/^\d+(?:\.\d+)?$/.test(trimmed)) {
-      var secs = parseFloat(trimmed);
-      if (isFinite(secs) && secs > 0) return Math.ceil(secs * 1000);
-      return 0;
-    }
-    var dateMs = Date.parse(trimmed);
-    if (!isNaN(dateMs) && dateMs > now) {
-      return dateMs - now;
-    }
-    return 0;
-  }
-
-  function recordRateLimit(retryAfterHeader) {
-    var now = nowFn();
-    consecutive429s += 1;
-    var delayMs = parseRetryAfterMs(retryAfterHeader, now);
-    if (!(delayMs > 0)) {
-      var stepIdx = Math.min(consecutive429s - 1, TIMEDTEXT_BACKOFF_STEPS_MS.length - 1);
-      delayMs = TIMEDTEXT_BACKOFF_STEPS_MS[stepIdx];
-    }
-    cooldownUntil = now + delayMs;
-    return {
-      delayMs: delayMs,
-      cooldownUntil: cooldownUntil,
-      consecutive429s: consecutive429s
-    };
-  }
-
-  function recordSuccess() {
-    consecutive429s = 0;
-    cooldownUntil = 0;
-  }
-
-  function getBackoffRemainingMs() {
-    var rem = cooldownUntil - nowFn();
-    return rem > 0 ? rem : 0;
-  }
-
-  function noteBackoffBlock() {
-    backoffBlocks += 1;
-  }
-
-  function clear() {
-    map = {};
-    order = [];
-    hits = 0;
-    misses = 0;
-    backoffBlocks = 0;
-    consecutive429s = 0;
-    cooldownUntil = 0;
-  }
-
-  function stats() {
-    return {
-      entries: order.length,
-      maxEntries: maxEntries,
-      ttlMs: ttlMs,
-      hits: hits,
-      misses: misses,
-      backoffBlocks: backoffBlocks,
-      consecutive429s: consecutive429s,
-      backoffRemainingMs: getBackoffRemainingMs()
-    };
-  }
-
-  return {
-    buildCacheKey: buildCacheKey,
-    getCached: getCached,
-    setCached: setCached,
-    recordRateLimit: recordRateLimit,
-    recordSuccess: recordSuccess,
-    getBackoffRemainingMs: getBackoffRemainingMs,
-    noteBackoffBlock: noteBackoffBlock,
-    clear: clear,
-    stats: stats
-  };
-}
-
 var timedtextGuard = createTimedtextGuard();
 
 function readRawBuffer(stream) {
@@ -834,10 +413,20 @@ var cachedProxyConfig = {
   enableDebugLogs: false,
   logCategories: null
 };
-function readProxyConfigSnapshot() {
-  var now = Date.now();
-  if (now - cachedProxyConfig.ts < 2000) return cachedProxyConfig;
-  cachedProxyConfig.ts = now;
+var proxyConfigPath = null;
+var proxyConfigRefreshInFlight = false;
+function applyParsedProxyConfig(parsed) {
+  var cfg = (parsed && parsed.config) || parsed || {};
+  cachedProxyConfig.enableAdBlock = cfg.enableAdBlock !== false;
+  cachedProxyConfig.userAgentProfile = typeof cfg.userAgentProfile === "string" ? cfg.userAgentProfile : "auto";
+  cachedProxyConfig.enableDohFallback = cfg.enableDohFallback !== false;
+  var rawDohMs = Number(cfg.dohTimeoutMs);
+  cachedProxyConfig.dohTimeoutMs = isFinite(rawDohMs) && rawDohMs >= 500 && rawDohMs <= 10000 ? rawDohMs : 3000;
+  cachedProxyConfig.enableLegacyTlsProxy = cfg.enableLegacyTlsProxy === true;
+  cachedProxyConfig.enableDebugLogs = cfg.enableDebugLogs === true;
+  cachedProxyConfig.logCategories = Array.isArray(cfg.logCategories) ? cfg.logCategories : null;
+}
+function findProxyConfigPath() {
   var candidates = [
     path.join(DATA_DIR, "axotube-config-store.json"),
     path.join(__dirname, "axotube-config-store.json"),
@@ -845,21 +434,41 @@ function readProxyConfigSnapshot() {
   ];
   for (var i = 0; i < candidates.length; i++) {
     try {
-      if (!fs.existsSync(candidates[i])) continue;
-      var raw = fs.readFileSync(candidates[i], "utf8");
-      var parsed = JSON.parse(raw);
-      var cfg = (parsed && parsed.config) || parsed || {};
-      cachedProxyConfig.enableAdBlock = cfg.enableAdBlock !== false;
-      cachedProxyConfig.userAgentProfile = typeof cfg.userAgentProfile === "string" ? cfg.userAgentProfile : "auto";
-      cachedProxyConfig.enableDohFallback = cfg.enableDohFallback !== false;
-      var rawDohMs = Number(cfg.dohTimeoutMs);
-      cachedProxyConfig.dohTimeoutMs = isFinite(rawDohMs) && rawDohMs >= 500 && rawDohMs <= 10000 ? rawDohMs : 3000;
-      cachedProxyConfig.enableLegacyTlsProxy = cfg.enableLegacyTlsProxy === true;
-      cachedProxyConfig.enableDebugLogs = cfg.enableDebugLogs === true;
-      cachedProxyConfig.logCategories = Array.isArray(cfg.logCategories) ? cfg.logCategories : null;
-      return cachedProxyConfig;
+      if (fs.existsSync(candidates[i])) return candidates[i];
     } catch (e) {}
   }
+  return null;
+}
+function readProxyConfigSnapshot() {
+  var now = Date.now();
+  var isCold = cachedProxyConfig.ts === 0;
+  if (!isCold && now - cachedProxyConfig.ts < 2000) return cachedProxyConfig;
+  cachedProxyConfig.ts = now;
+  if (isCold) {
+    proxyConfigPath = findProxyConfigPath();
+    if (proxyConfigPath) {
+      try {
+        applyParsedProxyConfig(JSON.parse(fs.readFileSync(proxyConfigPath, "utf8")));
+      } catch (e) {}
+    }
+    return cachedProxyConfig;
+  }
+  if (proxyConfigRefreshInFlight) return cachedProxyConfig;
+  if (!proxyConfigPath) {
+    proxyConfigPath = findProxyConfigPath();
+    if (!proxyConfigPath) return cachedProxyConfig;
+  }
+  proxyConfigRefreshInFlight = true;
+  fs.readFile(proxyConfigPath, "utf8", function (err, raw) {
+    proxyConfigRefreshInFlight = false;
+    if (err) {
+      proxyConfigPath = null;
+      return;
+    }
+    try {
+      applyParsedProxyConfig(JSON.parse(raw));
+    } catch (e) {}
+  });
   return cachedProxyConfig;
 }
 
@@ -888,11 +497,43 @@ function tryTimedtextTranslateFallback(req, res, targetUrl, timedtextKey, fetchO
   var baseKey = timedtextGuard.buildCacheKey(baseUrl);
   var cachedBase = baseKey ? timedtextGuard.getCached(baseKey) : null;
 
+  function decodeCachedBody(buf, encoding) {
+    var enc = String(encoding || "").toLowerCase().trim();
+    if (!enc || enc === "identity") {
+      return Promise.resolve(buf.toString("utf8"));
+    }
+    return new Promise(function (resolve, reject) {
+      if (enc === "gzip" || enc === "x-gzip") {
+        zlib.gunzip(buf, function (err, out) {
+          if (err) reject(err);
+          else resolve(out.toString("utf8"));
+        });
+        return;
+      }
+      if (enc === "deflate") {
+        zlib.inflate(buf, function (err, out) {
+          if (!err) {
+            resolve(out.toString("utf8"));
+            return;
+          }
+          zlib.inflateRaw(buf, function (rawErr, rawOut) {
+            if (rawErr) reject(rawErr);
+            else resolve(rawOut.toString("utf8"));
+          });
+        });
+        return;
+      }
+      resolve(buf.toString("utf8"));
+    });
+  }
+
   var basePromise;
   if (cachedBase && cachedBase.body) {
-    basePromise = Promise.resolve({
-      text: cachedBase.body.toString("utf8"),
-      contentType: cachedBase.contentType || "text/xml; charset=utf-8"
+    basePromise = decodeCachedBody(cachedBase.body, cachedBase.contentEncoding).then(function (decodedText) {
+      return {
+        text: decodedText,
+        contentType: cachedBase.contentType || "text/xml; charset=utf-8"
+      };
     });
   } else {
     basePromise = fetchUpstream(baseUrl, fetchOptions, 0).then(function (baseRes) {
@@ -957,11 +598,16 @@ function fetchUpstream(url, options, retriesLeft) {
 // Determines whether an upstream response requires buffering and text rewriting.
 // Images, video/audio chunks, fonts, binary blobs, redirects, and empty responses
 // are streamed directly (proxyRes.pipe(res)) with zero in-memory buffering.
+function isLoungeBindRequest(targetUrl) {
+  return !!(targetUrl && String(targetUrl).indexOf("/api/lounge/bc/bind") !== -1);
+}
+
 function shouldRewriteResponse(contentType, statusCode, method, targetUrl) {
   var m = String(method || "GET").toUpperCase();
   if (m === "HEAD" || statusCode === 204 || statusCode === 304) return false;
   if (typeof statusCode === "number" && statusCode >= 300 && statusCode < 400) return false;
   if (targetUrl && String(targetUrl).indexOf("/api/timedtext") !== -1) return false;
+  if (isLoungeBindRequest(targetUrl)) return false;
   var ct = String(contentType || "").toLowerCase();
   if (!ct) return false;
   return (
@@ -972,12 +618,13 @@ function shouldRewriteResponse(contentType, statusCode, method, targetUrl) {
   );
 }
 
-function readDecompressedText(response) {
+function readDecompressedText(response, onStream) {
   var encoding = response.headers && typeof response.headers.get === "function"
     ? response.headers.get("content-encoding")
     : "";
   if (response.body && response.rawIncoming && typeof fetch.decompressStream === "function") {
     var stream = fetch.decompressStream(response.body, encoding);
+    if (typeof onStream === "function") onStream(stream);
     return new Promise(function (resolve, reject) {
       var chunks = [];
       stream.on("data", function (c) { chunks.push(c); });
@@ -1226,9 +873,11 @@ app.use(function (req, res, next) {
   var size = 0;
   var failed = false;
   req.on("data", function (chunk) {
+    if (failed) return;
     size += chunk.length;
     if (size > MAX_REQUEST_BODY_BYTES) {
       failed = true;
+      chunks = [];
       if (!res.headersSent) res.status(413).send("Request body too large");
       req.resume();
       return;
@@ -1420,11 +1069,33 @@ app.all("*", function (req, res) {
   var hasBody = ["POST", "PUT", "PATCH"].indexOf(req.method) !== -1;
   var upstreamAbort = fetch.createAbortController();
   var activeUpstreamBody = null;
+  var activeDecompressStream = null;
   var clientAborted = false;
   var isBotGuardReq = isBotGuardOrAttestationRequest(parsedTarget);
-  var effectiveTimeoutMs = isBotGuardReq ? BOTGUARD_HARD_TIMEOUT_MS : UPSTREAM_TIMEOUT_MS;
+  var isLoungeBindReq = isLoungeBindRequest(targetUrl);
+  var effectiveTimeoutMs = isBotGuardReq
+    ? BOTGUARD_HARD_TIMEOUT_MS
+    : (isLoungeBindReq ? LOUNGE_STREAM_TIMEOUT_MS : UPSTREAM_TIMEOUT_MS);
   var botGuardTimer = null;
   var botGuardTimedOut = false;
+
+  function destroyActiveStreams() {
+    if (activeDecompressStream) {
+      try {
+        if (typeof activeDecompressStream.destroy === "function") activeDecompressStream.destroy();
+      } catch (e) {}
+      activeDecompressStream = null;
+    }
+    if (activeUpstreamBody) {
+      try {
+        if (typeof activeUpstreamBody.unpipe === "function") activeUpstreamBody.unpipe(res);
+      } catch (e) {}
+      try {
+        if (typeof activeUpstreamBody.destroy === "function") activeUpstreamBody.destroy();
+      } catch (e) {}
+      activeUpstreamBody = null;
+    }
+  }
 
   function clearBotGuardTimer() {
     if (botGuardTimer !== null) {
@@ -1438,14 +1109,7 @@ app.all("*", function (req, res) {
     clientAborted = true;
     clearBotGuardTimer();
     upstreamAbort.abort();
-    if (activeUpstreamBody) {
-      try {
-        if (typeof activeUpstreamBody.unpipe === "function") activeUpstreamBody.unpipe(res);
-      } catch (e) {}
-      try {
-        if (typeof activeUpstreamBody.destroy === "function") activeUpstreamBody.destroy();
-      } catch (e) {}
-    }
+    destroyActiveStreams();
   }
 
   req.on("aborted", onClientAbort);
@@ -1459,14 +1123,7 @@ app.all("*", function (req, res) {
       if (clientAborted || res.finished || res.writableEnded) return;
       botGuardTimedOut = true;
       upstreamAbort.abort();
-      if (activeUpstreamBody) {
-        try {
-          if (typeof activeUpstreamBody.unpipe === "function") activeUpstreamBody.unpipe(res);
-        } catch (e) {}
-        try {
-          if (typeof activeUpstreamBody.destroy === "function") activeUpstreamBody.destroy();
-        } catch (e) {}
-      }
+      destroyActiveStreams();
       if (!res.headersSent) {
         res.status(504).send("Upstream Timeout");
       } else if (!res.finished) {
@@ -1480,6 +1137,9 @@ app.all("*", function (req, res) {
 
   var upstreamHeaders = authTracker.buildUpstreamHeaders(req, parsedTarget, isCorsBypass);
   var cfgSnap = readProxyConfigSnapshot();
+  if (fetch && typeof fetch.setDohFallbackEnabled === "function") {
+    fetch.setDohFallbackEnabled(!(cfgSnap && cfgSnap.enableDohFallback === false));
+  }
   if (!isCorsBypass && (cfgSnap.userAgentProfile === "rotate" || cfgSnap.userAgentProfile === "ps4")) {
     upstreamHeaders["user-agent"] = uaRotator.getUserAgent(cfgSnap.userAgentProfile);
     if (typeof authHeaders.stripClientHintHeaders === "function") {
@@ -1686,6 +1346,7 @@ app.all("*", function (req, res) {
             }
           }
           response.body.on("error", function () {
+            if (!res.headersSent) res.status(502);
             if (!res.finished) res.end();
           });
           response.body.pipe(res);
@@ -1735,7 +1396,8 @@ app.all("*", function (req, res) {
         }
       }
 
-      return readDecompressedText(response).then(function (text) {
+      activeUpstreamBody = response.body || null;
+      return readDecompressedText(response, function (s) { activeDecompressStream = s; }).then(function (text) {
         if (clientAborted || res.finished) return;
         var isTvHtml = !isCorsBypass && lowerCt.indexOf("text/html") !== -1 && isHtmlShellPath(req.url);
         if (isTvHtml && authHeaders.isUnsupportedDeviceResponse(response.status, text)) {
@@ -1758,7 +1420,8 @@ app.all("*", function (req, res) {
             signal: upstreamAbort.signal,
             decompress: false
           }, 0).then(function (retryRes) {
-            return readDecompressedText(retryRes).then(function (retryText) {
+            activeUpstreamBody = retryRes && retryRes.body ? retryRes.body : null;
+            return readDecompressedText(retryRes, function (s) { activeDecompressStream = s; }).then(function (retryText) {
               if (clientAborted || res.finished) return;
               if (isAdBlockEnabled()) {
                 if (typeof rewrite.filterPreBootHomeAds === "function") retryText = rewrite.filterPreBootHomeAds(retryText, contentType);
@@ -1820,7 +1483,11 @@ app.all("*", function (req, res) {
           res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
         }
 
-        var skipLoopbackGzip = clientIsLoopback && !canCacheAsset && !isTvHtml && req.method === "POST";
+        var skipLoopbackGzip =
+          clientIsLoopback &&
+          !canCacheAsset &&
+          !isTvHtml &&
+          (req.method === "POST" || lowerCt.indexOf("application/json") !== -1);
         if (clientWantsGzip && !skipLoopbackGzip && rawBuf.length >= GZIP_MIN_BYTES) {
           zlib.gzip(rawBuf, function (gzErr, gzBuf) {
             if (clientAborted || res.finished) return;
@@ -1857,7 +1524,7 @@ app.all("*", function (req, res) {
       if (failedAttLabel) {
         diagnostics.record("warn", failedAttLabel + " error=" + (error && error.name ? error.name : "network"));
       }
-      if (error && error.name === "AbortError") {
+      if (error && (error.name === "AbortError" || error.code === "ETIMEDOUT" || error.code === "ESOCKETTIMEDOUT")) {
         if (!res.headersSent) res.status(504).send("Upstream Timeout");
         return;
       }
