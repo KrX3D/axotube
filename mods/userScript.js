@@ -54,6 +54,7 @@ import { initLibraryTabHider, destroyLibraryTabHider } from "./features/libraryT
 import { initBadgedVideoHider, destroyBadgedVideoHider } from "./features/badgedVideoHider.js";
 import { initQualityBadgeHider, destroyQualityBadgeHider } from "./features/qualityBadgeHider.js";
 import { initChannelHider, destroyChannelHider } from "./features/channelHider.js";
+import { initPlayerButtonHider, destroyPlayerButtonHider } from "./features/playerButtonHider.js";
 import {
   initCustomUILazy as initCustomUI,
   initHqThumbnailsFocusObserverLazy as initHqThumbnailsFocusObserver,
@@ -245,6 +246,7 @@ registerFeature({ id: "libraryTabHider", stage: "boot", init: initLibraryTabHide
 registerFeature({ id: "badgedVideoHider", stage: "boot", init: initBadgedVideoHider, destroy: destroyBadgedVideoHider });
 registerFeature({ id: "qualityBadgeHider", stage: "boot", init: initQualityBadgeHider, destroy: destroyQualityBadgeHider });
 registerFeature({ id: "channelHider", stage: "boot", init: initChannelHider, destroy: destroyChannelHider });
+registerFeature({ id: "playerButtonHider", stage: "boot", init: initPlayerButtonHider, destroy: destroyPlayerButtonHider });
 registerFeature({ id: "viewCountHider", stage: "boot", init: initViewCountHider, destroy: destroyViewCountHider });
 registerFeature({ id: "watchedVideosDimmer", stage: "boot", init: initWatchedVideosDimmer, destroy: destroyWatchedVideosDimmer });
 registerFeature({ id: "subscriptionFilter", stage: "boot", init: initSubscriptionFilter, destroy: destroySubscriptionFilter });
