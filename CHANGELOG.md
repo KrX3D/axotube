@@ -6,6 +6,11 @@ Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section
 
 ## Unreleased
 
+### Hide a Channel
+- **Hide This Channel**: a new entry in a video's long-press menu hides all videos of that channel on every page opened afterwards, including search and the rows below a video.
+- **Hidden channels**: the list in Settings → Home & Browsing → Hide Elements (and in Simple mode) shows them; selecting one shows its videos again. The phone page can edit the list too.
+- Channels are matched by name, because tiles carry no channel id. In a shared video ("X and 2 more") the first channel counts. A renamed channel shows up again, channels with the same name are hidden together, and tiles without a channel name (Shorts) stay.
+
 ### Channels Left Out of Subscriptions
 - **Subscription channels** (Settings → Home & Browsing → Hide Elements → Subscriptions): pick channels from a list; their videos disappear from the Subscriptions page and stay visible everywhere else. The phone page offers the same channels as buttons.
 - The list holds all your subscribed channels, read from the channel tabs of the Subscriptions page. Channels that only appear in a shared video ("X and 2 more") are not added. If YouTube sends no such tabs, the list is built from the newest subscription videos.
