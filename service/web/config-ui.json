@@ -693,22 +693,6 @@
         "prompt"
       ]
     },
-    "enableDetachedMediaGuard": {
-      "label": "Stop ghost audio",
-      "description": "Force-pause detached video or audio elements shortly after leaving the watch page.",
-      "section": "playback",
-      "group": "Video Behavior",
-      "order": 44,
-      "control": "switch",
-      "tier": "advanced",
-      "searchAliases": [
-        "ghost",
-        "audio",
-        "detached",
-        "pause",
-        "background"
-      ]
-    },
     "enableCdnResilience": {
       "label": "Auto-switch bad CDN",
       "description": "Remember stalling video servers across restarts and switch to a backup server on stalls or 503 errors.",
@@ -840,7 +824,7 @@
       ]
     },
     "enableAdBlock": {
-      "label": "Block ads",
+      "label": "Block video ads",
       "description": "Remove video and banner ads across YouTube.",
       "section": "ads",
       "group": "Ads",
@@ -852,6 +836,22 @@
         "advertising",
         "adblock",
         "commercials"
+      ]
+    },
+    "hidePromoShelves": {
+      "label": "Hide promo shelves",
+      "description": "Hide shopping carousels, product cards, QR promos, and commerce clutter independently of video ad blocking.",
+      "section": "ads",
+      "group": "Ads",
+      "order": 1.5,
+      "control": "switch",
+      "searchAliases": [
+        "promo",
+        "shopping",
+        "commerce",
+        "merch",
+        "products",
+        "qr"
       ]
     },
     "blockPlayerAdTracking": {
@@ -920,6 +920,7 @@
       "group": "SponsorBlock",
       "order": 90,
       "control": "derived",
+      "tier": "advanced",
       "searchAliases": [
         "manual skip",
         "skip button"
@@ -1241,6 +1242,7 @@
       "order": 91,
       "control": "json",
       "advanced": true,
+      "tier": "advanced",
       "dependencies": [
         "enableSponsorBlock"
       ],
@@ -1260,16 +1262,17 @@
       "group": "SponsorBlock",
       "order": 92,
       "control": "tags",
-      "suggestions": [
-        "sponsor",
-        "intro",
-        "outro",
-        "interaction",
-        "selfpromo",
-        "preview",
-        "filler",
-        "music_offtopic"
-      ],
+      "tier": "advanced",
+      "options": {
+        "sponsor": "Sponsors",
+        "intro": "Intros",
+        "outro": "Outros",
+        "interaction": "Interaction reminders",
+        "selfpromo": "Self-promotion",
+        "preview": "Previews and recaps",
+        "filler": "Tangents and jokes",
+        "music_offtopic": "Off-topic music"
+      },
       "dependencies": [
         "enableSponsorBlock"
       ],
@@ -1563,6 +1566,133 @@
         "short videos"
       ]
     },
+    "hideMembersOnlyVideos": {
+      "label": "Members-only videos",
+      "description": "Hide videos that only paying channel members can watch, on every page.",
+      "section": "browse",
+      "group": "Hide Elements",
+      "order": 14,
+      "control": "switch",
+      "tier": "advanced",
+      "searchAliases": [
+        "hide",
+        "members only",
+        "membership",
+        "channel member",
+        "join",
+        "sponsors"
+      ]
+    },
+    "hideChannelShelves": {
+      "label": "Channel rows",
+      "description": "Hide rows made of channels, such as Your top channels. Search results keep them.",
+      "section": "browse",
+      "group": "Hide Elements",
+      "order": 15,
+      "control": "switch",
+      "searchAliases": [
+        "hide",
+        "channels",
+        "top channels",
+        "shelves"
+      ]
+    },
+    "hideQualityBadges": {
+      "label": "4K & dubbed badges",
+      "description": "Remove the 4K, 8K, HDR and auto-dubbed badges from video tiles.",
+      "section": "browse",
+      "group": "Hide Elements",
+      "order": 16,
+      "control": "switch",
+      "tier": "advanced",
+      "searchAliases": [
+        "hide",
+        "4k",
+        "8k",
+        "hdr",
+        "resolution badge",
+        "quality badge",
+        "auto-dubbed"
+      ]
+    },
+    "hiddenSpecialPlaylistShelves": {
+      "label": "Playlist rows",
+      "description": "Choose which playlists are not shown as a row of videos.",
+      "section": "browse",
+      "group": "Hide Elements: Library",
+      "order": 17,
+      "control": "tags",
+      "options": {
+        "WL": "Watch Later",
+        "LL": "Liked Videos"
+      },
+      "searchAliases": [
+        "hide",
+        "watch later",
+        "liked videos",
+        "playlists",
+        "library"
+      ]
+    },
+    "hiddenSpecialPlaylistTiles": {
+      "label": "Playlist tiles",
+      "description": "Choose which playlists are not shown as a tile, for example on the Library and Playlists pages.",
+      "section": "browse",
+      "group": "Hide Elements: Library",
+      "order": 18,
+      "control": "tags",
+      "options": {
+        "WL": "Watch Later",
+        "LL": "Liked Videos"
+      },
+      "searchAliases": [
+        "hide",
+        "watch later",
+        "liked videos",
+        "playlists",
+        "library"
+      ]
+    },
+    "hiddenLibraryTabs": {
+      "label": "Library tabs",
+      "description": "Choose which tabs to hide on the Library page.",
+      "section": "browse",
+      "group": "Hide Elements: Library",
+      "order": 19,
+      "control": "tags",
+      "options": {
+        "FEmusic_last_played": "Music",
+        "FEstorefront": "Movies & Shows",
+        "FEcollection_podcasts": "Podcasts",
+        "FEmy_videos": "My Videos",
+        "FEhistory": "History",
+        "FEmy_youtube": "Watch Later",
+        "FEplaylist_aggregation": "Playlists"
+      },
+      "searchAliases": [
+        "hide",
+        "library",
+        "tabs",
+        "history",
+        "playlists"
+      ]
+    },
+    "subscriptionHiddenChannels": {
+      "label": "Subscription channels",
+      "description": "Videos of these channels are left out of the Subscriptions page and stay visible everywhere else.",
+      "section": "browse",
+      "group": "Hide Elements: Subscriptions",
+      "order": 19.5,
+      "control": "tags",
+      "optionsFromTv": true,
+      "placeholder": "Channel name",
+      "searchAliases": [
+        "hide",
+        "subscriptions",
+        "hide channel",
+        "leave out channel"
+      ]
+    },
     "enablePreviews": {
       "label": "Hover previews",
       "description": "Play a short video preview when a tile is highlighted.",
@@ -1592,20 +1722,6 @@
         "preview duration"
       ]
     },
-    "enableHideWatchedVideos": {
-      "label": "Hide watched videos",
-      "description": "Legacy setting replaced by Watched videos mode.",
-      "section": "browse",
-      "group": "Watched Videos",
-      "order": 106,
-      "control": "hidden",
-      "hiddenReason": "Superseded by Watched videos mode (watchedVideosMode). Kept for backward compatibility.",
-      "searchAliases": [
-        "watched",
-        "seen",
-        "hide"
-      ]
-    },
     "hideWatchedVideosThreshold": {
       "label": "Watched threshold",
       "description": "A video counts as watched once you have watched past this percentage.",
@@ -1633,13 +1749,17 @@
       "group": "Watched Videos",
       "order": 13,
       "control": "tags",
-      "suggestions": [
-        "home",
-        "search",
-        "subscriptions",
-        "channels",
-        "history"
-      ],
+      "options": {
+        "home": "Home",
+        "subscriptions": "Subscriptions",
+        "channels": "Channels",
+        "search": "Search Results",
+        "history": "History",
+        "music": "Music",
+        "gaming": "Gaming",
+        "library": "Library",
+        "more": "More"
+      },
       "dependencies": [
         {
           "key": "watchedVideosMode",
@@ -1654,17 +1774,50 @@
     },
     "launchToOnStartup": {
       "label": "Startup page",
-      "description": "Choose which page opens when AxoTube starts. Leave empty for Home.",
+      "description": "Choose which page opens when AxoTube starts. Leave on Home for the normal start. Only shows pages that are not hidden in the sidebar.",
       "section": "browse",
       "group": "Home Feed",
       "order": 50,
-      "control": "json",
+      "control": "choice",
       "advanced": true,
+      "options": {
+        "": "Home",
+        "{\"searchEndpoint\":{\"query\":\"\"}}": "Search",
+        "{\"browseEndpoint\":{\"browseId\":\"FEtopics_sports\"}}": "Sports",
+        "{\"browseEndpoint\":{\"browseId\":\"FEtopics_news\"}}": "News",
+        "{\"browseEndpoint\":{\"browseId\":\"FEtopics_music\"}}": "Music",
+        "{\"browseEndpoint\":{\"browseId\":\"FEtopics_podcasts\"}}": "Podcasts",
+        "{\"browseEndpoint\":{\"browseId\":\"FEtopics_movies\"}}": "Movies & TV",
+        "{\"browseEndpoint\":{\"browseId\":\"FEtopics_live\"}}": "Live",
+        "{\"browseEndpoint\":{\"browseId\":\"FEtopics_gaming\"}}": "Gaming",
+        "{\"browseEndpoint\":{\"browseId\":\"FEsubscriptions\"}}": "Subscriptions",
+        "{\"browseEndpoint\":{\"browseId\":\"FElibrary\"}}": "Library",
+        "{\"browseEndpoint\":{\"browseId\":\"FEtopics_more\"}}": "More"
+      },
+      "optionAliases": {
+        "{\"browseEndpoint\":{\"browseId\":\"FEtopics\"}}": ""
+      },
+      "optionsHiddenBy": {
+        "key": "disabledSidebarContents",
+        "values": {
+          "{\"searchEndpoint\":{\"query\":\"\"}}": "SEARCH",
+          "{\"browseEndpoint\":{\"browseId\":\"FEtopics_sports\"}}": "TROPHY",
+          "{\"browseEndpoint\":{\"browseId\":\"FEtopics_news\"}}": "NEWS",
+          "{\"browseEndpoint\":{\"browseId\":\"FEtopics_music\"}}": "YOUTUBE_MUSIC",
+          "{\"browseEndpoint\":{\"browseId\":\"FEtopics_podcasts\"}}": "BROADCAST",
+          "{\"browseEndpoint\":{\"browseId\":\"FEtopics_movies\"}}": "CLAPPERBOARD",
+          "{\"browseEndpoint\":{\"browseId\":\"FEtopics_live\"}}": "LIVE",
+          "{\"browseEndpoint\":{\"browseId\":\"FEtopics_gaming\"}}": "GAMING",
+          "{\"browseEndpoint\":{\"browseId\":\"FEsubscriptions\"}}": "SUBSCRIPTIONS",
+          "{\"browseEndpoint\":{\"browseId\":\"FElibrary\"}}": "TAB_LIBRARY",
+          "{\"browseEndpoint\":{\"browseId\":\"FEtopics_more\"}}": "TAB_MORE"
+        }
+      },
       "searchAliases": [
         "launch",
-        "json",
         "command",
-        "startup"
+        "startup",
+        "start page"
       ]
     },
     "reloadHomeOnStartup": {
@@ -1687,7 +1840,20 @@
       "group": "Sidebar",
       "order": 57,
       "control": "tags",
-      "suggestions": [],
+      "options": {
+        "SEARCH": "Search",
+        "WHAT_TO_WATCH": "Home",
+        "TROPHY": "Sports",
+        "NEWS": "News",
+        "YOUTUBE_MUSIC": "Music",
+        "BROADCAST": "Podcasts",
+        "CLAPPERBOARD": "Movies & TV",
+        "LIVE": "Live",
+        "GAMING": "Gaming",
+        "SUBSCRIPTIONS": "Subscriptions",
+        "TAB_LIBRARY": "Library",
+        "TAB_MORE": "More"
+      },
       "searchAliases": [
         "sidebar",
         "hide menu",
@@ -1721,7 +1887,7 @@
     },
     "enableDeArrowPeek": {
       "label": "Long-press peek",
-      "description": "Hold OK on a video to peek at its original title and thumbnail.",
+      "description": "Hold OK on a video to peek at its original title and thumbnail when DeArrow titles or thumbnails are enabled.",
       "section": "browse",
       "group": "DeArrow",
       "order": 22,
@@ -1936,21 +2102,6 @@
         "machine subtitles"
       ]
     },
-    "autoSubtitleForceEnglishAuto": {
-      "label": "Force English captions",
-      "description": "Always turn on English captions (works even if Auto subtitles is off).",
-      "section": "subtitles",
-      "group": "Auto Subtitles",
-      "order": 4,
-      "control": "switch",
-      "searchAliases": [
-        "english",
-        "asr",
-        "auto generated",
-        "force subtitles",
-        "translate"
-      ]
-    },
     "enableNoTranslationAudio": {
       "label": "Original audio track",
       "description": "Switch away from auto-dubbed audio to the video original language.",
@@ -1969,7 +2120,7 @@
     },
     "enableNoTranslationTitles": {
       "label": "Original titles",
-      "description": "Show original untranslated video titles on the watch screen.",
+      "description": "Show original untranslated video titles using keyless oEmbed/InnerTube lookup (or YouTube Data API if a key is set).",
       "section": "subtitles",
       "group": "Original Language",
       "order": 11,
@@ -1978,7 +2129,8 @@
         "title",
         "translation",
         "original",
-        "oembed"
+        "oembed",
+        "keyless"
       ]
     },
     "youtubeDataApiKey": {
@@ -1993,21 +2145,6 @@
         "youtube data",
         "original titles",
         "descriptions"
-      ]
-    },
-    "enableKeylessOriginalTitles": {
-      "label": "Keyless orig. titles",
-      "description": "Restore original untranslated video titles via keyless oEmbed and InnerTube lookup.",
-      "section": "subtitles",
-      "group": "Original Language",
-      "order": 15,
-      "control": "switch",
-      "searchAliases": [
-        "original titles",
-        "untranslated",
-        "oembed",
-        "keyless",
-        "translation"
       ]
     },
     "enableCaptionStylePersistence": {
@@ -2748,26 +2885,6 @@
         "seconds"
       ]
     },
-    "clockOnlyWhenPaused": {
-      "label": "Only when paused",
-      "description": "Hide the clock while a video is playing and show it when paused or browsing.",
-      "section": "appearance",
-      "group": "On-Screen Clock",
-      "order": 21,
-      "control": "switch",
-      "dependencies": [
-        {
-          "key": "clockMode",
-          "notValue": "off"
-        }
-      ],
-      "searchAliases": [
-        "clock",
-        "paused",
-        "time",
-        "hide while playing"
-      ]
-    },
     "enableReducedThumbnailBrightness": {
       "label": "Dark-Room Mode",
       "description": "Gently dim video thumbnails for night viewing while keeping the selected tile bright.",
@@ -2926,6 +3043,7 @@
       "group": "Speed & Memory",
       "order": 16,
       "control": "switch",
+      "tier": "advanced",
       "searchAliases": [
         "statistics",
         "qoe",
@@ -2961,19 +3079,6 @@
       ],
       "platforms": [
         "tizen"
-      ]
-    },
-    "enableFixedUI": {
-      "label": "Smooth animations",
-      "description": "Use full menu animations. Automatically turned off in Low-Memory or Reduce motion mode.",
-      "section": "system",
-      "group": "Speed & Memory",
-      "order": 13,
-      "control": "switch",
-      "searchAliases": [
-        "animations",
-        "fixed ui",
-        "transitions"
       ]
     },
     "enableDebugLogs": {
@@ -3091,6 +3196,7 @@
       "group": "Speed & Memory",
       "order": 15,
       "control": "switch",
+      "tier": "advanced",
       "searchAliases": [
         "tracking",
         "parse",
@@ -3104,6 +3210,7 @@
       "group": "Speed & Memory",
       "order": 14,
       "control": "switch",
+      "tier": "advanced",
       "searchAliases": [
         "prefetch",
         "scroll",
@@ -3118,6 +3225,7 @@
       "group": "Speed & Memory",
       "order": 17,
       "control": "switch",
+      "tier": "advanced",
       "searchAliases": [
         "log",
         "analytics",
@@ -3146,6 +3254,21 @@
         "greeting"
       ]
     },
+    "showPairingToast": {
+      "label": "Phone page message",
+      "description": "Show the phone page address and pairing code when AxoTube starts.",
+      "section": "system",
+      "group": "General",
+      "order": 2,
+      "control": "switch",
+      "searchAliases": [
+        "pairing",
+        "code",
+        "url",
+        "toast",
+        "phone"
+      ]
+    },
     "enableLowMemoryMode": {
       "label": "Low-Memory Mode",
       "description": "Turn off heavy extras to save TV memory.",
@@ -3153,6 +3276,7 @@
       "group": "Speed & Memory",
       "order": 11,
       "control": "switch",
+      "tier": "advanced",
       "searchAliases": [
         "memory",
         "ram",
@@ -3222,6 +3346,7 @@
       "group": "Speed & Memory",
       "order": 12,
       "control": "switch",
+      "tier": "advanced",
       "searchAliases": [
         "animation",
         "motion",
@@ -3252,21 +3377,6 @@
         "ultra",
         "balanced",
         "medium"
-      ]
-    },
-    "enablePerformanceMode": {
-      "label": "Performance Mode",
-      "description": "Reduce visual effects for smoother browsing on older TVs.",
-      "section": "system",
-      "group": "Speed & Memory",
-      "order": 10,
-      "control": "switch",
-      "hiddenReason": "Legacy boolean alias kept in sync with performanceMode enum",
-      "searchAliases": [
-        "speed",
-        "smooth",
-        "lag",
-        "slow"
       ]
     },
     "enableExperimentalResolution": {
@@ -3355,25 +3465,6 @@
         "toast",
         "notification",
         "luna"
-      ],
-      "platforms": [
-        "webos"
-      ]
-    },
-    "enableWebosExperimentalSpeed": {
-      "label": "Experimental speed",
-      "description": "Enable playback speed controls on LG webOS (may not work on all firmware).",
-      "section": "system",
-      "group": "TV Extras",
-      "order": 34,
-      "control": "switch",
-      "searchAliases": [
-        "webos",
-        "lg",
-        "speed",
-        "playback rate",
-        "experimental",
-        "2x"
       ],
       "platforms": [
         "webos"
@@ -3476,7 +3567,7 @@
     },
     "enableFidelityMode": {
       "label": "Fidelity mode",
-      "description": "Enable optional visual polish and focus prefetching on faster TVs. Off by default.",
+      "description": "Enable optional visual polish (focus dwell prefetch and thumbnail load cover) on faster TVs. Off by default.",
       "section": "system",
       "group": "Speed & Memory",
       "order": 20,
@@ -3490,11 +3581,15 @@
     },
     "enableDwellPrefetch": {
       "label": "Focus dwell prefetch",
-      "description": "Pre-warm thumbnails and metadata after pausing focus on a tile when Fidelity Mode is on.",
+      "description": "Pre-warm thumbnails and metadata after pausing focus on a tile.",
       "section": "system",
       "group": "Speed & Memory",
       "order": 21,
       "control": "switch",
+      "tier": "advanced",
+      "dependencies": [
+        "enableFidelityMode"
+      ],
       "searchAliases": [
         "dwell",
         "prefetch",
@@ -3505,11 +3600,15 @@
     },
     "enableThumbnailOverSpinner": {
       "label": "Thumbnail load cover",
-      "description": "Show the video thumbnail instead of a black spinner while playback buffers in Fidelity Mode.",
+      "description": "Show the video thumbnail instead of a black spinner while playback buffers.",
       "section": "system",
       "group": "Speed & Memory",
       "order": 22,
       "control": "switch",
+      "tier": "advanced",
+      "dependencies": [
+        "enableFidelityMode"
+      ],
       "searchAliases": [
         "thumbnail",
         "spinner",
@@ -3525,6 +3624,7 @@
       "group": "Speed & Memory",
       "order": 23,
       "control": "switch",
+      "tier": "advanced",
       "searchAliases": [
         "memory",
         "guard",
@@ -3559,6 +3659,7 @@
       "group": "Network",
       "order": 40,
       "control": "switch",
+      "tier": "advanced",
       "searchAliases": [
         "doh",
         "dns",
@@ -3576,6 +3677,7 @@
       "control": "range",
       "unit": "ms",
       "step": 500,
+      "tier": "advanced",
       "searchAliases": [
         "doh",
         "dns",
@@ -3590,6 +3692,7 @@
       "group": "Network",
       "order": 42,
       "control": "switch",
+      "tier": "advanced",
       "searchAliases": [
         "tls",
         "ssl",
@@ -3636,72 +3739,6 @@
         "android"
       ]
     },
-    "enableAndroidWatchNext": {
-      "label": "Android Watch Next",
-      "description": "Sync unfinished videos to the Android TV home screen Watch Next row.",
-      "section": "system",
-      "group": "TV Extras",
-      "order": 36,
-      "control": "switch",
-      "searchAliases": [
-        "android",
-        "watch next",
-        "continue watching",
-        "launcher"
-      ],
-      "platforms": [
-        "android"
-      ]
-    },
-    "enableAndroidVoiceSearch": {
-      "label": "Android voice search",
-      "description": "Route Android TV Assistant and microphone remote voice queries directly into AxoTube search.",
-      "section": "system",
-      "group": "TV Extras",
-      "order": 37,
-      "control": "switch",
-      "searchAliases": [
-        "android",
-        "voice",
-        "search",
-        "assistant",
-        "microphone"
-      ],
-      "platforms": [
-        "android"
-      ]
-    },
-    "enableExitLifecycleFix": {
-      "label": "Safe Back-key exit",
-      "description": "Prevent stuck exit popups and background auto-closes on Tizen multitasking.",
-      "section": "system",
-      "group": "TV Extras",
-      "order": 42,
-      "control": "switch",
-      "tier": "advanced",
-      "searchAliases": [
-        "exit",
-        "back",
-        "tizen",
-        "popup",
-        "lifecycle"
-      ]
-    },
-    "enableVoiceCapabilityFix": {
-      "label": "TV voice search fix",
-      "description": "Tell YouTube TV this device supports microphone input so voice search appears.",
-      "section": "system",
-      "group": "TV Extras",
-      "order": 45,
-      "control": "switch",
-      "tier": "advanced",
-      "searchAliases": [
-        "voice",
-        "mic",
-        "microphone",
-        "search"
-      ]
-    },
     "enableDeviceBudget": {
       "label": "Auto-scale RAM caches",
       "description": "Automatically shrink background caches and concurrent requests on lower-RAM TVs.",
@@ -3718,19 +3755,51 @@
         "low-ram"
       ]
     },
-    "enableCommentsPanelFix": {
-      "label": "Fix blank comments",
-      "description": "Prevent closing animations from collapsing the Comments and Description panel to zero height.",
+    "enableGridWatchNext": {
+      "label": "Grid Watch Next layout",
+      "description": "Use YouTube TV's grid layout for Up Next suggestions instead of a single row.",
       "section": "system",
       "group": "Speed & Memory",
-      "order": 60,
+      "order": 49,
       "control": "switch",
+      "tier": "advanced",
       "searchAliases": [
-        "comments",
-        "description",
-        "blank",
-        "zero height",
-        "panel"
+        "grid",
+        "watch next",
+        "up next",
+        "layout"
+      ]
+    },
+    "enablePremiumHbrSupport": {
+      "label": "High-bitrate support",
+      "description": "Allow YouTube TV's high-bitrate (1080p Enhanced) quality flag when available.",
+      "section": "system",
+      "group": "Speed & Memory",
+      "order": 50,
+      "control": "switch",
+      "tier": "advanced",
+      "searchAliases": [
+        "hbr",
+        "high bitrate",
+        "enhanced",
+        "1080p",
+        "quality"
+      ]
+    },
+    "abortPendingPageRequests": {
+      "label": "Abort stale requests",
+      "description": "Cancel pending network requests from the previous page when navigating away.",
+      "section": "system",
+      "group": "Speed & Memory",
+      "order": 51,
+      "control": "switch",
+      "tier": "advanced",
+      "searchAliases": [
+        "abort",
+        "cancel",
+        "navigation",
+        "requests",
+        "speed"
       ]
     }
   }

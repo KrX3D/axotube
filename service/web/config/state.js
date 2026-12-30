@@ -22,11 +22,12 @@ var fieldErrors = {};   // key -> message; any entry blocks saving
 var section = "overview";
 var query = "";
 var rows = [];          // rendered setting rows, updated in place on each change
-var launch = { saved: null, draft: false, note: "", error: "" };
+var launch = { saved: null, draft: "auto", autoFallback: null, note: "", error: "" };
 var devAccess = { state: "", remainingMs: 0, note: "", code: "" }; // state stays "" when the TV has no developer access
 var devAccessTimer = null;
 var diag = { summary: "", log: "" };
 var nowPlayingState = null;
+var tvChannels = null; // Promise for the subscribed channels, null until asked for
 var sbSubmit = { videoId: "", startTime: "", endTime: "", category: "sponsor", note: "", error: "", busy: false };
 var toastTimer = null;
 

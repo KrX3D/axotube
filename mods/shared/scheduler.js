@@ -11,6 +11,8 @@ var hbId = null;
 var hbMs = 0;
 var clockMs = 0;
 var lastWall = 0;
+var tickSnapshot = [];
+var tickDepth = 0;
 
 function nowMs() {
   return Date.now ? Date.now() : new Date().getTime();
@@ -47,13 +49,26 @@ function tick() {
   var step = delta >= hbMs ? delta : hbMs;
   clockMs += step > 0 ? step : MIN_MS;
   var hidden = isHidden();
-  var list = tasks.slice();
-  for (var i = 0; i < list.length; i++) {
-    var t = list[i];
-    if (!t.off && clockMs >= t.next) {
-      t.next = clockMs + t.ms;
-      if (!hidden || t.bg) try { t.cb(); } catch (e) {}
+  var list;
+  if (tickDepth === 0) {
+    list = tickSnapshot;
+    list.length = 0;
+    for (var k = 0; k < tasks.length; k++) list.push(tasks[k]);
+  } else {
+    list = tasks.slice();
+  }
+  tickDepth++;
+  try {
+    for (var i = 0; i < list.length; i++) {
+      var t = list[i];
+      if (!t.off && clockMs >= t.next) {
+        t.next = clockMs + t.ms;
+        if (!hidden || t.bg) try { t.cb(); } catch (e) {}
+      }
     }
+  } finally {
+    tickDepth--;
+    if (tickDepth === 0) tickSnapshot.length = 0;
   }
   if (!tasks.length) stopHb();
 }
@@ -94,27 +109,43 @@ export function scheduleInterval(intervalMs, cb, opts) {
   };
 }
 
+function removeTimeout(entry) {
+  var idx = entry.idx;
+  if (idx < 0 || idx >= timeouts.length || timeouts[idx] !== entry) return;
+  var lastIdx = timeouts.length - 1;
+  if (idx !== lastIdx) {
+    var moved = timeouts[lastIdx];
+    timeouts[idx] = moved;
+    moved.idx = idx;
+  }
+  timeouts.pop();
+  entry.idx = -1;
+}
+
 export function scheduleTimeout(fn, delayMs, opts) {
   if (typeof fn !== "function") return function () {};
-  var o = opts || {};
-  var setFn = typeof o.setTimeout === "function" ? o.setTimeout : typeof setTimeout === "function" ? setTimeout : null;
-  var clearFn = typeof o.clearTimeout === "function" ? o.clearTimeout : typeof clearTimeout === "function" ? clearTimeout : null;
+  var setFn = opts && typeof opts.setTimeout === "function"
+    ? opts.setTimeout
+    : (typeof setTimeout === "function" ? setTimeout : null);
   if (!setFn) return function () {};
+  var clearFn = opts && typeof opts.clearTimeout === "function"
+    ? opts.clearTimeout
+    : (typeof clearTimeout === "function" ? clearTimeout : null);
 
-  var ms = Number(delayMs);
+  var ms = typeof delayMs === "number" ? (delayMs > 0 && isFinite(delayMs) ? delayMs : 0) : Number(delayMs);
   if (!isFinite(ms) || ms < 0) ms = 0;
 
   var entry = {
     id: null,
     clearFn: clearFn,
     done: false,
+    idx: timeouts.length,
   };
 
   function cancel() {
     if (entry.done) return;
     entry.done = true;
-    var idx = timeouts.indexOf(entry);
-    if (idx !== -1) timeouts.splice(idx, 1);
+    removeTimeout(entry);
     if (entry.id !== null && entry.clearFn) {
       try {
         entry.clearFn(entry.id);
@@ -128,8 +159,7 @@ export function scheduleTimeout(fn, delayMs, opts) {
     entry.id = setFn(function () {
       if (entry.done) return;
       entry.done = true;
-      var idx = timeouts.indexOf(entry);
-      if (idx !== -1) timeouts.splice(idx, 1);
+      removeTimeout(entry);
       entry.id = null;
       try {
         fn();
@@ -137,8 +167,7 @@ export function scheduleTimeout(fn, delayMs, opts) {
     }, ms);
   } catch (e) {
     entry.done = true;
-    var errIdx = timeouts.indexOf(entry);
-    if (errIdx !== -1) timeouts.splice(errIdx, 1);
+    removeTimeout(entry);
     return function () {};
   }
 

@@ -106,6 +106,7 @@ function forgetToken() {
   conflicts = null;
   fieldErrors = {};
   launch = { saved: null, draft: false, note: "", error: "" };
+  tvChannels = null;
   showDevAccess({ state: "" });
   main.textContent = "";
   showPairing();
@@ -218,10 +219,18 @@ function chooseConflict(item, choice) {
 
 // ---- launch mode and diagnostics (their own endpoints and save state) -----
 
+function normalizeLaunchMode(data) {
+  if (data && (data.mode === "auto" || data.mode === "proxy" || data.mode === "debugger")) {
+    return data.mode;
+  }
+  return data && data.debugger === true ? "debugger" : "proxy";
+}
+
 function loadLaunch() {
   request("/api/launch").then(function (data) {
-    launch.saved = data.debugger === true;
+    launch.saved = normalizeLaunchMode(data);
     launch.draft = launch.saved;
+    launch.autoFallback = (data && data.autoFallback) || null;
     launch.note = "";
     launch.error = "";
     renderLaunchUi();
@@ -234,12 +243,17 @@ function loadLaunch() {
 
 function saveLaunch() {
   var wanted = launch.draft;
-  request("/api/launch", "POST", { debugger: wanted }).then(function () {
+  request("/api/launch", "POST", { mode: wanted, debugger: wanted === "debugger" }).then(function (data) {
     launch.saved = wanted;
+    launch.autoFallback = (data && data.autoFallback) || null;
     launch.error = "";
-    launch.note = wanted
-      ? "Saved. The next time YouTube opens, the TV app restarts under the debugger."
-      : "Saved. YouTube opens through the proxy, with no restart.";
+    if (wanted === "auto") {
+      launch.note = "Saved. Auto uses SDB/CDP when Developer Mode (127.0.0.1) is ready and falls back to Proxy otherwise.";
+    } else if (wanted === "debugger") {
+      launch.note = "Saved. The next time YouTube opens, the TV app restarts under the debugger.";
+    } else {
+      launch.note = "Saved. YouTube opens through the proxy, with no restart.";
+    }
     flash("Launch mode saved");
     renderLaunchUi();
   }).catch(function (err) {
@@ -250,11 +264,19 @@ function saveLaunch() {
 }
 
 function renderLaunchUi() {
-  var box = $("launchDebugger");
-  if (!box) return;
-  box.checked = !!launch.draft;
+  var sel = $("launchMode");
+  if (!sel) return;
+  sel.value = launch.draft || "auto";
   var note = $("launchNote");
-  note.textContent = launch.error || launch.note;
+  if (launch.error) {
+    note.textContent = launch.error;
+  } else if (launch.note) {
+    note.textContent = launch.note;
+  } else if (launch.saved === "auto" && launch.autoFallback && launch.autoFallback.reason) {
+    note.textContent = "Auto is currently using Proxy fallback (" + launch.autoFallback.reason + ").";
+  } else {
+    note.textContent = "";
+  }
   $("launchSave").disabled = launch.saved === null || launch.draft === launch.saved;
 }
 
@@ -356,6 +378,29 @@ function restartYouTube() {
     restartBar.hidden = true;
     flash("Restart request sent to YouTube");
   }).catch(function (err) { failure(err, "Restart failed"); });
+}
+
+// The subscribed channels, or null when the TV sends none. YouTube looks for the question
+// every 5 to 15 seconds, so the answer is polled for a while.
+var CHANNELS_POLL_MS = 1500;
+var CHANNELS_WAIT_MS = 45000;
+
+function loadTvChannels() {
+  if (tvChannels) return tvChannels;
+  var started = Date.now();
+  function ask() {
+    return request("/api/subscription-channels").then(function (data) {
+      if (Array.isArray(data.channels)) return data.channels;
+      if (Date.now() - started >= CHANNELS_WAIT_MS) return null;
+      return new Promise(function (resolve) { setTimeout(resolve, CHANNELS_POLL_MS); }).then(ask);
+    });
+  }
+  tvChannels = ask().catch(function () { return null; }).then(function (names) {
+    // Asked again the next time the section is opened.
+    if (!names) tvChannels = null;
+    return names;
+  });
+  return tvChannels;
 }
 
 function loadNowPlaying(silent) {

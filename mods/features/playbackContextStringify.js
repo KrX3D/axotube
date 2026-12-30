@@ -49,8 +49,10 @@ function stringifyWithNoAdFlag(origStringify, self, args) {
 export function installPlaybackStringifyFix() {
   var origStringify = JSON.stringify;
   JSON.stringify = function (value, replacer, space) {
+    // Fast-path non-objects/primitives/null/unrelated payloads without touching
+    // `arguments` (which prevents V8 fast-path dispatch during watch-idle telemetry).
     if (
-      !value ||
+      value === null ||
       typeof value !== "object" ||
       !value.playbackContext ||
       value.attestationRequest ||
@@ -58,12 +60,16 @@ export function installPlaybackStringifyFix() {
       value.settingItemIds ||
       value.botguardData
     ) {
-      return origStringify.apply(this, arguments);
+      return replacer === undefined && space === undefined
+        ? origStringify.call(this, value)
+        : origStringify.call(this, value, replacer, space);
     }
     try {
       return stringifyWithNoAdFlag(origStringify, this, arguments);
     } catch (_err) {
-      return origStringify.apply(this, arguments);
+      return replacer === undefined && space === undefined
+        ? origStringify.call(this, value)
+        : origStringify.call(this, value, replacer, space);
     }
   };
   try {
