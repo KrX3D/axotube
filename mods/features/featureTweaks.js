@@ -12,7 +12,7 @@
 //   5. Disable ad/telemetry/reporting switches that this build reads.
 //   6. Flip commonly-consumed UX switches (captions persistence, one-click
 //      seek, grid watch next, ...) that other chunks likely read.
-import { configChangeEmitter } from "../config.js";
+import { configChangeEmitter, configRead } from "../config.js";
 
 import { scheduleTimeout } from "../shared/scheduler.js";
 const tweaks = {
@@ -41,6 +41,58 @@ const tweaks = {
   enableCobaltHttpCacheLogging: false,
   reportAuthCredentialIntervalSeconds: 0,
 
+  // Additional live-TV YouTube telemetry, logging, and list/nav overhead flags.
+  enableListLatencyMeasurements: false,
+  lrLoggingAvoidBlockingDuringNavigation: true,
+  disableLifecycleLogging: true,
+  disableMdxFlowLogging: true,
+  enableIpValidationGelEvents: false,
+  enableMdxShortsReporting: false,
+  enableReportCastMisattribution: false,
+  enableShortsReportingForPlaybackStart: false,
+  enableUserFeedbackLogging: false,
+  enableKabukiReminderForAudioLogging: false,
+  interactionLatencyLogPct: 0,
+  deviceSnapshotLoggingIntervalMs: 0,
+  enablePageServiceCache: true,
+  leftNavDebounceAll: true,
+  enableMemoryTotalKbytesLogging: false,
+  enablePreloadMainCssCleanup: true,
+  enableKeyPressLogging: false,
+  enableSignInStreamzLogging: false,
+  enableCleanExitLogging: false,
+  enableCobaltHangReporting: false,
+  enableVisibilityLoggingForPartiallyVisibleItems: false,
+  enableWatchdogPingMonitoring: false,
+  enablePeriodicDeviceSnapshots: false,
+  enableAdPlayerActionsContainer: false,
+  enableNetworkCollectorForThumbnailLoading: false,
+  enableAttentionLogging: false,
+  enableAttentionLoggingExportToGel: false,
+  enableGelSliLogging: false,
+  logPlayerInSqueezeback: false,
+  preloadWatchPageFromPreviewDelayMs: 4000,
+  deviceSnapshotLoggingRatio: 0,
+  maxDeviceSnapshotLoggingCalls: 0,
+  spanTracingMaxSnapshots: 0,
+  spanTracingSnapshotIntervalMS: 0,
+  cobaltMetricsEventIntervalSecs: 0,
+  cobaltRequestHistogramsIntervalSecs: 0,
+  enableCobaltHttpCacheLoggingObserver: false,
+  enableCsiSpansWithBufferSize: 0,
+  reloadFlushLogsTimeoutMs: 0,
+  disableLogEventSliHoldback: true,
+  delayLaunchUrlLogging: true,
+  delayRenderOffscreenThumbnailOverlays: true,
+  enableConditionalLeftNavDebounceRequests: true,
+  enableLeftNavDebounceRequests: true,
+  // Verified live YouTube TV engine performance switches (preserve HQ thumbs, animations, MDX/Cast).
+  enableFasterInlineStyles: true,
+  disablePrettyPrintInnertubeResponses: true,
+  playbackPreviewDetachOnUnmount: true,
+  renderWatchUiAfterPlaybackStartWarm: true,
+  enableWatchPerfImprovements: true,
+
   // Plausible-other-chunk flags. main.js never reads these directly (map +
   // defaults snapshot only, hence "dead" inside this single bundle), but the
   // player/watch/search/settings chunks shipped separately likely consume
@@ -61,18 +113,40 @@ const tweaks = {
   useReduxForPlayerStyles: true,
 };
 
+var TWEAK_KEYS = Object.keys(tweaks);
+var REACTIVE_CONFIG_KEYS = {
+  enablePremiumHbrSupport: true,
+  abortPendingPageRequests: true,
+  enableGridWatchNext: true,
+};
+
 function apply() {
   try {
     if (
       typeof window === "undefined" ||
       !window.tectonicConfig ||
-      typeof window.tectonicConfig.featureSwitches !== "object"
+      typeof window.tectonicConfig.featureSwitches !== "object" ||
+      !window.tectonicConfig.featureSwitches
     ) {
       return false;
     }
 
-    window.tectonicConfig.disallowUnifiedFlagAccess = false;
-    Object.assign(window.tectonicConfig.featureSwitches, tweaks);
+    if (window.tectonicConfig.disallowUnifiedFlagAccess !== false) {
+      window.tectonicConfig.disallowUnifiedFlagAccess = false;
+    }
+    var fs = window.tectonicConfig.featureSwitches;
+    var hasConfigRead = typeof configRead === "function";
+    for (var i = 0; i < TWEAK_KEYS.length; i++) {
+      var key = TWEAK_KEYS[i];
+      var nextVal = tweaks[key];
+      if (hasConfigRead && REACTIVE_CONFIG_KEYS[key]) {
+        var cfgVal = configRead(key);
+        if (typeof cfgVal === "boolean") nextVal = cfgVal;
+      }
+      if (fs[key] !== nextVal) {
+        fs[key] = nextVal;
+      }
+    }
     return true;
   } catch (err) {
     return false;
@@ -103,7 +177,9 @@ export function initFeatureTweaks() {
   retries = 0;
   tryApply();
   if (configChangeEmitter && typeof configChangeEmitter.addEventListener === "function") {
-    tweakConfigListener = () => {
+    tweakConfigListener = function (event) {
+      var key = event && event.detail ? event.detail.key : null;
+      if (key && !REACTIVE_CONFIG_KEYS[key]) return;
       apply();
     };
     configChangeEmitter.addEventListener("configChange", tweakConfigListener);

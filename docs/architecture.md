@@ -92,9 +92,71 @@ payloads repeatedly:
 - Traversal enforces a `WeakSet` cycle guard, a `MAX_TRAVERSAL_DEPTH` cap (60),
   per-visitor error isolation, and publishes runtime counters to
   `window.__AXOTUBE_PIPELINE_METRICS__`.
+- `mods/features/libraryTabHider.js` hides the Library tabs picked in
+  `hiddenLibraryTabs` (none by default). It handles both shapes YouTube sends: a
+  tab row, and tiles in a shelf. A shelf left empty is removed. In a tab row the
+  open tab stays when no other tab carries content, or the page would be blank.
+- `mods/shared/videoBadges.js` reads the badges of a video card (`readBadges`,
+  `badgeCategories`) for any card type. `mods/features/badgedVideoHider.js` uses
+  it to remove members-only videos (`hideMembersOnlyVideos`), videos to rent or
+  buy (`hidePaidVideos`) and free films (`hideFreeWithAdsVideos`), all off by default, and
+  rows that would be left empty. `mods/features/qualityBadgeHider.js`
+  (`hideQualityBadges`, off by default) uses `removeBadges` to take the
+  resolution and auto-dubbed badges off the card. It has a later priority, so
+  filters that remove a video by its badge must stay below 60. Other badges are
+  kept and logged once each in the `filters` log.
 - Legacy non-tree-walk transforms remain supported through
   `registerResponseHook(fn, options)` and `installResponsePipeline(filters)`
   (including `mods/features/adblock.js` and `mods/ui/customGuideAction.js`).
+- `mods/features/channelShelfHider.js` removes rows made mostly of channel tiles
+  (`hideChannelShelves`, off by default). It checks where the tiles lead, not the
+  translated title, and skips search results and channel grids.
+- `mods/features/musicShelfHider.js` removes the YouTube Music row from Home only
+  (`hideMusicShelf`, off by default). It looks for a link to the music section
+  (`FEmusic*`, `FEtopics_music*`) in the row, not at the translated title.
+- `mods/features/specialPlaylistHider.js` removes the Watch Later and Liked Videos
+  playlists as rows (`hiddenSpecialPlaylistShelves`) and as tiles
+  (`hiddenSpecialPlaylistTiles`). Both lists are empty by default, and its visitors
+  are skipped while they are.
+
+`mods/features/subscriptionFilter.js` is a visitor for one page only: it removes
+the videos of the channels in `subscriptionHiddenChannels` from Subscriptions
+responses. A response is one when its `browse_id` tracking parameter says so, or
+when it names no page and Subscriptions is open. Tiles are matched by the shown
+name and by the uploader, which is looked up through oEmbed. Names are compared
+without case and spaces, because YouTube translates channel names in some places
+only ("Cloud Kid" on the tab, "CloudKid" on the tile). While the list is
+empty its `shouldRun` returns false. The channel list in the settings is built by
+`mods/ui/settings/subscriptionChannels.js` when that screen is opened, from the
+channel tabs of the Subscriptions page. The phone page shows the same list: its
+`GET /api/subscription-channels` makes the next `GET /api/command` answer carry
+`wantsChannels`, and `mods/features/webConfig.js` then posts the list back. The
+service keeps it in memory only. The drag list of the sidebar order works the same
+way, with `/api/sidebar-entries` and `wantsSidebar`.
+- `mods/features/channelHider.js` removes the videos of the channels in
+  `hiddenChannels` from every page, and any shelf that this empties. The long-press
+  entry "Hide This Channel" fills the list. It matches names with
+  `isCardOfChannels` from `subscriptionFilter.js`, but looks up no uploaders
+  itself. While the list is empty its `shouldRun` returns false.
+- `mods/features/homeReload.js` reloads Home with YouTube's `SOFT_RELOAD_PAGE`
+  signal, because YouTube shows a loaded Home again without a request. After "Hide
+  This Channel" the open browse page reloads at once; after a change to a setting in
+  `HOME_FILTER_KEYS`, Home reloads when it opens next. A new setting that takes
+  something off Home belongs in that list.
+- `mods/features/viewCountHider.js` (`hideViewCounts`, off by default) removes the
+  view count from tiles. It finds the count by the play icon, the spoken label or
+  the field name, never by a translated word. Live viewer numbers stay.
+- `mods/features/longPressMenu.js` adds AxoTube's long-press entries in two ways.
+  Tiles that carry their menu get them while the page is parsed (`addLongPress`).
+  Home tiles only point to the `PAcontext_menu` panel, which YouTube loads through
+  `get_panel` on long press; a visitor on `engagementPanelSectionListRenderer`
+  adds the entries to that answer.
+
+`mods/features/playlistEndStopper.js` (`enableStopAtPlaylistEnd`) edits the
+`/next` response of a playlist's last video. An autoplay set whose endpoint does
+not carry the playlist's own id loses its `autoplayVideoRenderer`, so the app
+stops, and the overlay keeps only the Replay card. `nextVideoRenderer` must stay:
+without it the app leaves the player.
 
 The original parser retains its native argument forwarding, reviver, receiver,
 thrown syntax errors, and primitive results. Filters only operate on parsed
@@ -182,6 +244,19 @@ for OLED burn-in protection while audio playback continues:
   `173`–`175`) and Play/Pause (`179`, `415`, `19`) keys without waking, and
   consumes any other key to wake cleanly.
 
+## Sidebar (`mods/ui/customGuideAction.js`, `mods/features/sidebarLayout.js`)
+
+- `customGuideAction.js` hides entries and channels in the guide response, and
+  reloads the guide when a sidebar setting changes.
+- `sidebarLayout.js` is a response hook, so it runs after that filter: it adds the
+  pinned channels, sorts the first section, removes the account row from `topbar`,
+  and adds the pin button to channel pages. Pinned channels therefore stay when
+  *Hide sidebar channels* is on. With the default settings it changes nothing.
+- `sidebarContentsOrder` holds page ids (or the icon name for entries without a
+  page). Entries it does not name follow at the end. `sidebarPinnedChannels` holds
+  `<channel id>|<name>`, because list settings can only store strings.
+- `mods/ui/settings/sidebarOrder.js` draws *Sort sidebar* from the last guide seen.
+
 ## Modular Node 4 Service, Proxy & Hardened SDB/CDP Injection (`service/`)
 
 All non-vendor `service/**/*.js` files are strictly **Node 4 ES5** (verified by
@@ -213,7 +288,7 @@ All non-vendor `service/**/*.js` files are strictly **Node 4 ES5** (verified by
 
 ## Settings Manifest, Config Policy & Host Protocol
 
-- `settings/*.json` (assembled into `settings-manifest.json` by `scripts/assemble-settings.cjs`) is the single source of truth for all **214 settings**
+- `settings/*.json` (assembled into `settings-manifest.json` by `scripts/assemble-settings.cjs`) is the single source of truth for all **224 settings**
   (defaults, types, enums, ranges, UI sections/groups, capability gates, and
   migrations). `scripts/build-web-pages.cjs` generates `config-schema.json`
   and `service/web/config-ui.json` from it, and `scripts/build-web-pages.cjs`
@@ -249,8 +324,9 @@ The control server treats config revisions as compare-and-swap tokens:
 
 | Store | Key / File | Purpose |
 | --- | --- | --- |
-| `localStorage` | `axotube:config:v2` | Revisioned user settings envelope (214 settings, migrated by `shared/configPolicy.js`). |
+| `localStorage` | `axotube:config:v2` | Revisioned user settings envelope (224 settings, migrated by `shared/configPolicy.js`). |
 | `localStorage` / `sessionStorage` | `axotube:boot:watchdog` | Consecutive boot-failure counter used by `mods/ui/bootLoader.js` to trigger Crash-Loop Safe Mode. |
+| `localStorage` | `axotube:video-uploaders:v1` | Channel names of up to 800 videos, looked up for the Subscriptions filter (`subscriptionFilter.js`). |
 | `localStorage` | `yt-player-quality` | Pre-stream preferred resolution seed read by YouTube's player at boot (`preferredVideoQuality.js`). |
 | `localStorage` | `tt-problem-cdns-v1` | Persistent journal of failing `*.googlevideo.com` CDN hosts (`cdnResilience.js`). |
 | Service disk | `axotube-launch.json` | Persisted standalone launch/injection mode settings (`service/launchSettings.js`). |

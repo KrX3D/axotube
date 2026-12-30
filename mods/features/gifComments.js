@@ -28,7 +28,6 @@ import {
   WRAP_CLASS,
   DETAIL_WRAP_CLASS,
   IMG_CLASS,
-  BADGE_CLASS,
   ORIG_TEXT_ATTR,
   GIF_URL_ATTR,
   GIF_SRC_ATTR,
@@ -110,6 +109,7 @@ var currentVideoEntryKeys = Object.create(null);
 var requestedTokens = Object.create(null);
 var tokenRing = [];
 var latestReloadToken = "";
+var hasInjectedGifDom = false;
 
 // Lifecycle state.
 var initialized = false;
@@ -777,6 +777,8 @@ function unloadImageEl(img) {
 }
 
 function unloadAllGifs(docOverride) {
+  if (!hasInjectedGifDom && !docOverride) return;
+  hasInjectedGifDom = false;
   var doc = docOverride || getDoc();
   if (!doc || typeof doc.querySelectorAll !== "function") return;
   var i;
@@ -935,13 +937,9 @@ function ensureGifDom(doc, slot, entry, isDetailView) {
   writeAttr(img, "draggable", "false");
   writeAttr(img, GIF_SRC_ATTR, entry.url);
 
-  var badge = doc.createElement("span");
-  badge.className = BADGE_CLASS;
-  badge.textContent = "GIF";
-
   wrap.appendChild(img);
-  wrap.appendChild(badge);
   slot.appendChild(wrap);
+  hasInjectedGifDom = true;
   return { wrap: wrap, img: img };
 }
 
@@ -1162,7 +1160,8 @@ function isOnlyNonPanelFocusMutation(mutations) {
   for (var i = 0; i < mutations.length; i++) {
     var m = mutations[i];
     if (!m) continue;
-    if (m.type !== "attributes" || m.attributeName !== "class") {
+    if (m.type === "characterData") continue;
+    if (m.type !== "attributes" || (m.attributeName !== "class" && m.attributeName !== "style")) {
       return false;
     }
     var target = m.target;
@@ -1337,7 +1336,7 @@ export function initGifComments(deps) {
     unsubDom = subDomFn(function (mutations) {
       if (isOnlyNonPanelFocusMutation(mutations)) return;
       scheduleScan();
-    });
+    }, { debounceMs: 120, ignoreFocusClass: true });
   }
 
   var subRouteFn = depsRef && typeof depsRef.subscribeRoute === "function" ? depsRef.subscribeRoute : subscribeRoute;

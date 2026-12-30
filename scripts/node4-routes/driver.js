@@ -370,6 +370,56 @@ step("nowplaying clears when the body is missing", function () {
   });
 });
 
+step("the phone page asks for the channels and the YouTube page answers", function () {
+  return loopback("GET", "/api/command").then(function (res) {
+    expect(!("wantsChannels" in res.json), "channels: wanted before anyone asked");
+    return loopback("GET", "/api/subscription-channels");
+  }).then(function (res) {
+    expectStatus(res, 200, "channels get");
+    expect(res.json.channels === null, "channels: not null at first");
+    return loopback("GET", "/api/command");
+  }).then(function (res) {
+    expect(res.json.wantsChannels === true, "channels: the YouTube page is not asked");
+    return loopback("POST", "/api/subscription-channels", {}, { channels: ["B", "", 5, "a"] });
+  }).then(function (res) {
+    expectStatus(res, 200, "channels post");
+    return loopback("GET", "/api/command");
+  }).then(function (res) {
+    expect(!("wantsChannels" in res.json), "channels: still wanted after the answer");
+    return loopback("GET", "/api/subscription-channels");
+  }).then(function (res) {
+    expect(JSON.stringify(res.json.channels) === '["B","a"]', "channels: names not stored");
+  });
+});
+
+step("the phone page asks for the sidebar and the YouTube page answers", function () {
+  return loopback("GET", "/api/sidebar-entries").then(function (res) {
+    expectStatus(res, 200, "sidebar get");
+    expect(res.json.entries === null, "sidebar: not null at first");
+    return loopback("GET", "/api/command");
+  }).then(function (res) {
+    expect(res.json.wantsSidebar === true, "sidebar: the YouTube page is not asked");
+    return loopback("POST", "/api/sidebar-entries", {}, { entries: ["SEARCH|Search", 5] });
+  }).then(function (res) {
+    expectStatus(res, 200, "sidebar post");
+    return loopback("GET", "/api/sidebar-entries");
+  }).then(function (res) {
+    expect(JSON.stringify(res.json.entries) === '["SEARCH|Search"]', "sidebar: entries not stored");
+    return loopback("GET", "/api/command");
+  }).then(function (res) {
+    expect(!("wantsSidebar" in res.json), "sidebar: still wanted after the answer");
+    return loopback("POST", "/api/sidebar-entries", {}, { entries: "x" });
+  }).then(function (res) {
+    expectStatus(res, 400, "sidebar no list");
+  });
+});
+
+step("a channel list that is no list is refused", function () {
+  return loopback("POST", "/api/subscription-channels", {}, { channels: "x" }).then(function (res) {
+    expectStatus(res, 400, "channels no list");
+  });
+});
+
 step("diagnostics summary is JSON", function () {
   return loopback("GET", "/api/diagnostics").then(function (res) {
     expectStatus(res, 200, "diagnostics");

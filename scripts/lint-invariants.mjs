@@ -119,9 +119,15 @@ const NODE4_ES5_SOURCES = [
   "service/serviceUpdater.cjs",
   "service/bundleUpdates.cjs",
   "service/proxy.js",
+  "service/proxy/paths.js",
   "service/proxy/authHeaders.js",
+  "service/proxy/attestation.js",
   "service/proxy/rewrite.js",
+  "service/proxy/rewriteCache.js",
+  "service/proxy/bundleCache.js",
   "service/proxy/bundleServe.js",
+  "service/proxy/adStrip.js",
+  "service/proxy/timedtextGuard.js",
   "service/proxy/timedtextFallback.js",
   "service/shared/certGuard.cjs",
   "service/standalone.js",
@@ -136,6 +142,7 @@ const NODE4_ES5_SOURCES = [
   "service/routes/diagnostics.js",
   "service/routes/preview.js",
   "service/routes/qr.js",
+  "service/routes/commands.js",
   "service/diagnostics.js",
   "service/launchSettings.js",
   "service/webConfigPage.js",
@@ -145,11 +152,15 @@ const NODE4_ES5_SOURCES = [
   "mods/shared/legacyPolyfills.js",
 ];
 
+const BUILT_ES5_SET = new Set(BUILT_ES5_TARGETS);
 for (const relPath of [...BUILT_ES5_TARGETS, ...NODE4_ES5_SOURCES]) {
   check(() => {
     const abs = path.join(ROOT, relPath);
     if (!fs.existsSync(abs)) {
-      fail(relPath, 1, "expected ES5 file is missing");
+      const hint = BUILT_ES5_SET.has(relPath)
+        ? " (run `npm run build && npm run build:standalone && npm run build:webos` first)"
+        : "";
+      fail(relPath, 1, `expected ES5 file is missing${hint}`);
       return;
     }
     parseEs5(fs.readFileSync(abs, "utf8"), relPath);
@@ -860,6 +871,18 @@ check(() => {
     }
   }
 
+  const corsShimText = read("mods/features/corsShim.js");
+  if (!corsShimText.includes("shared/host-protocol.json")) {
+    fail("mods/features/corsShim.js", 1, "must import exactCorsHosts/cookieCorsHosts from shared/host-protocol.json");
+  }
+  const authHeadersText = read("service/proxy/authHeaders.js");
+  if (!authHeadersText.includes("hostProtocol.exactCorsHosts")) {
+    fail("service/proxy/authHeaders.js", 1, "must derive EXACT_CORS_HOSTS from shared/host-protocol.json");
+  }
+  if (!Array.isArray(protocol.exactCorsHosts) || protocol.exactCorsHosts.length < 17) {
+    fail("shared/host-protocol.json", 1, "exactCorsHosts must list all canonical CORS hosts");
+  }
+
   if (CHECK_ANDROID_PARITY) {
   // Node <-> Android parity (CORS hosts, proxy routes, control routes, ports, bundlePackage)
   const extractBlock = (text, name, label) => {
@@ -873,10 +896,10 @@ check(() => {
   };
   const quoted = (text, re) => new Set([...text.matchAll(re)].map((m) => m[1]));
 
-  const jsCors = quoted(extractBlock(read("service/proxy/authHeaders.js"), "EXACT_CORS_HOSTS", "service/proxy/authHeaders.js"), /["']([a-z0-9.-]+)["']\s*:/g);
+  const jsCors = new Set((protocol.exactCorsHosts || []).map((h) => String(h).toLowerCase()));
   const javaCors = quoted(extractBlock(androidProxy, "CORS_HOSTS", `${JAVA}/LocalProxy.java`), /"([a-z0-9.-]+)"/g);
   if (JSON.stringify([...jsCors].sort()) !== JSON.stringify([...javaCors].sort())) {
-    fail(`${JAVA}/LocalProxy.java`, 1, "CORS_HOSTS out of sync with service/proxy/authHeaders.js");
+    fail(`${JAVA}/LocalProxy.java`, 1, "CORS_HOSTS out of sync with shared/host-protocol.json");
   }
 
   const normalize = (r) => r.replace(/\/+$/, "");
@@ -966,8 +989,26 @@ check(() => {
 });
 
 // ---------------------------------------------------------------------------
-// 9. Config-key & Leanback icon safety invariants
+// 9. Config-key, setting label length & Leanback icon safety invariants
 // ---------------------------------------------------------------------------
+check(() => {
+  const manifest = JSON.parse(read("settings-manifest.json"));
+  for (const sec of manifest.sections || []) {
+    if (typeof sec.label !== "string" || sec.label.length > 24) {
+      const len = typeof sec.label === "string" ? sec.label.length : typeof sec.label;
+      fail("settings/meta.json", 1, `section "${sec.id}" label "${sec.label}" must be <= 24 chars (${len})`);
+    }
+  }
+  for (const [key, s] of Object.entries(manifest.settings || {})) {
+    if (s && s.control !== "hidden") {
+      if (typeof s.label !== "string" || s.label.length > 24) {
+        const len = typeof s.label === "string" ? s.label.length : typeof s.label;
+        fail(`settings/${s.section || "<unknown>"}.json`, 1, `${key} label "${s.label}" exceeds 24 chars (${len})`);
+      }
+    }
+  }
+});
+
 check(() => {
   const manifest = JSON.parse(read("settings-manifest.json"));
   const validKeys = new Set(Object.keys(manifest.settings || {}));

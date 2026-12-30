@@ -40,6 +40,8 @@ import {
 import {
   hasKnownTopLevelKey,
   textMayHaveAds,
+  textMayHaveAdBadge,
+  clearAdTextScanCache,
   isAdItem,
   isShortsItem,
   isAdShelf,
@@ -66,6 +68,7 @@ import {
   SHOPPING_RENDERER_KEYS,
   SHOPPING_RENDERER_KEY_SET,
   textMayHaveCommerceClutter,
+  clearCommerceTextScanCache,
 } from "./ads/responseAds.js";
 import {
   stripPlayerTracking,
@@ -130,11 +133,12 @@ function readFlags() {
   };
 }
 
-function shelfOptions(flags, adsOn, previews) {
+function shelfOptions(flags, adsOn, previews, skipBadgeWalk) {
   return {
     removeAds: adsOn,
     removeShorts: !flags.shorts,
     addPreviews: previews,
+    skipBadgeWalk: !!skipBadgeWalk,
     disableEnlargingThumbnails: !!flags.disableEnlargingThumbnails,
     enableShrinkingThumbnails: !!flags.enableShrinkingThumbnails,
     optional: {
@@ -363,17 +367,21 @@ function filterYoutubeResponse(r, text) {
   // The text pre-scan skips ad work for responses that cannot contain ad structures.
   var scanAds = textMayHaveAds(text);
   var adsOn = flags.adBlock && scanAds;
+  var skipBadgeWalk = adsOn && typeof text === "string" && !textMayHaveAdBadge(text);
 
   if (flags.adBlock) {
     applyInlineNoAdFlag(r);
   }
 
-  // Record SSAI/USDAI cuepoints before top-level ad fields are cleared so
+  // Always record SSAI/USDAI cuepoints before top-level ad fields are cleared so
   // playbackRecovery can safely skip server-stitched ad pods if they still play.
   if (scanAds && typeof extractSsaiAdCuepoints === "function") {
     runGuarded("ssaiCuepoints", function () { extractSsaiAdCuepoints(r); });
   }
 
+  // Always run top-level ad and player tracking guards: __axotubeTrimmed only
+  // guarantees proxy trackingParams trimming, not that every ad/SSAI/reel field
+  // (or >4MB / depth>28 payloads) was completely stripped.
   if (adsOn) runGuarded("topLevelAds", function () { applyTopLevelAdFields(r); });
   if (flags.adBlock && !flags.signin) {
     runGuarded("playbackCap", function () {
@@ -408,7 +416,7 @@ function filterYoutubeResponse(r, text) {
       if (flags.hideUpdateReminder) browseList.contents = stripUpdateReminderItems(browseList.contents, true);
       if (adsOn) browseList.contents = removeBrowseAdSlots(browseList.contents);
       applySeparateWatchedShelf(browseList.contents, r);
-      processShelves(browseList.contents, shelfOptions(flags, adsOn, true));
+      processShelves(browseList.contents, shelfOptions(flags, adsOn, true, skipBadgeWalk));
       injectContinueWatchingShelf(browseList.contents, r);
     });
   }
@@ -423,7 +431,7 @@ function filterYoutubeResponse(r, text) {
       if (adsOn) {
         r.contents.sectionListRenderer.contents = removeBrowseAdSlots(r.contents.sectionListRenderer.contents);
       }
-      processShelves(r.contents.sectionListRenderer.contents, shelfOptions(flags, adsOn, true));
+      processShelves(r.contents.sectionListRenderer.contents, shelfOptions(flags, adsOn, true, skipBadgeWalk));
     });
   }
 
@@ -442,7 +450,7 @@ function filterYoutubeResponse(r, text) {
       if (adsOn) {
         slc.contents = removeBrowseAdSlots(slc.contents);
       }
-      processShelves(slc.contents, shelfOptions(flags, adsOn, true));
+      processShelves(slc.contents, shelfOptions(flags, adsOn, true, skipBadgeWalk));
     });
   }
 
@@ -458,7 +466,7 @@ function filterYoutubeResponse(r, text) {
       if (adsOn || !flags.shorts) {
         var before = items.length;
         items = items.filter(function (item) {
-          return !(adsOn && isAdItem(item)) && !(!flags.shorts && isShortsItem(item));
+          return !(adsOn && isAdItem(item, skipBadgeWalk)) && !(!flags.shorts && isShortsItem(item));
         });
         var dropped = before - items.length;
         if (dropped) bump("itemRemoved", dropped);
@@ -479,7 +487,7 @@ function filterYoutubeResponse(r, text) {
       if (adsOn || !flags.shorts) {
         var before = items.length;
         items = items.filter(function (item) {
-          return !(adsOn && isAdItem(item)) && !(!flags.shorts && isShortsItem(item));
+          return !(adsOn && isAdItem(item, skipBadgeWalk)) && !(!flags.shorts && isShortsItem(item));
         });
         var dropped = before - items.length;
         if (dropped) bump("itemRemoved", dropped);
@@ -526,7 +534,7 @@ function filterYoutubeResponse(r, text) {
                 surface.sectionListRenderer.contents,
               );
             }
-            processShelves(surface.sectionListRenderer.contents, shelfOptions(flags, adsOn, true));
+            processShelves(surface.sectionListRenderer.contents, shelfOptions(flags, adsOn, true, skipBadgeWalk));
           }
         }
       }
@@ -545,7 +553,7 @@ function filterYoutubeResponse(r, text) {
       watchNext.contents = applySigninPromptFilter(watchNext.contents, "alertWithActionsRenderer", flags);
       if (flags.hideUpdateReminder) watchNext.contents = stripUpdateReminderItems(watchNext.contents, true);
       if (adsOn) watchNext.contents = removeBrowseAdSlots(watchNext.contents);
-      processShelves(watchNext.contents, shelfOptions(flags, adsOn, false));
+      processShelves(watchNext.contents, shelfOptions(flags, adsOn, false, skipBadgeWalk));
       injectQueuedVideosShelf(watchNext.contents);
     });
   }
@@ -606,7 +614,7 @@ var DIRECT_AD_REMOVE_KEYS = {
   brandLiftSurveyRenderer: 1,
 };
 
-var ADBLOCK_VISITOR_TYPES = [
+var ADBLOCK_TYPED_VISITOR_TYPES = [
   "adSlotRenderer",
   "adPlacementRenderer",
   "adActionInterstitialRenderer",
@@ -645,7 +653,6 @@ var ADBLOCK_VISITOR_TYPES = [
   "playerOverlayEndscreenRenderer",
   "paidContentOverlay",
   "paidContentOverlayRenderer",
-  "*",
 ];
 
 // Single-pass AST visitor for ad slots, banners, QR/survey/end-screen/paid-promo,
@@ -669,20 +676,25 @@ export function initAdblock() {
     var adPassAdBlock = true;
     var adPassHideEndScreens = false;
     var adPassHidePaidPromo = true;
+    var adPassCheckBadges = true;
+    var adPassCheckBanners = true;
+    // Typed-only visitor (NO "*" wildcard): zero per-node dispatch overhead on
+    // thumbnails, text runs, and metadata objects.
     registerNodeVisitor(
-      ADBLOCK_VISITOR_TYPES,
+      ADBLOCK_TYPED_VISITOR_TYPES,
       function adblockNodeVisitor(node, ctx) {
         var key = ctx && ctx.key;
-        if (adPassHideEndScreens && key && isEndscreenKey(key)) {
+        if (!key) return;
+        if (adPassHideEndScreens && isEndscreenKey(key)) {
           bump("itemRemoved");
           return REMOVE_NODE;
         }
-        if (adPassHidePaidPromo && key && isPaidPromoKey(key)) {
+        if (adPassHidePaidPromo && isPaidPromoKey(key)) {
           bump("itemRemoved");
           return REMOVE_NODE;
         }
         if (!adPassAdBlock) return;
-        if (key && (DIRECT_AD_REMOVE_KEYS[key] || isDynamicAdOrQrKey(key))) {
+        if (DIRECT_AD_REMOVE_KEYS[key]) {
           bump(
             key === "tvMastheadRenderer" || key === "tvMastheadAutoplayVideoRenderer"
               ? "bannerRemoved"
@@ -694,20 +706,24 @@ export function initAdblock() {
           bump("itemRemoved");
           return REMOVE_NODE;
         }
-        if (key === "tileRenderer") {
-          if (isAdItem({ tileRenderer: node })) {
-            bump("itemRemoved");
-            return REMOVE_NODE;
+        if (adPassCheckBadges) {
+          if (key === "tileRenderer") {
+            if (isAdItem({ tileRenderer: node })) {
+              bump("itemRemoved");
+              return REMOVE_NODE;
+            }
+          } else if (key === "lockupViewModel") {
+            if (isAdItem({ lockupViewModel: node })) {
+              bump("itemRemoved");
+              return REMOVE_NODE;
+            }
           }
-        } else if (key === "lockupViewModel") {
-          if (isAdItem({ lockupViewModel: node })) {
-            bump("itemRemoved");
-            return REMOVE_NODE;
-          }
-        } else if (
-          key === "shelfRenderer" ||
-          key === "clusterShelfRenderer" ||
-          key === "clusterShelfViewModel"
+        }
+        if (
+          adPassCheckBanners &&
+          (key === "shelfRenderer" ||
+            key === "clusterShelfRenderer" ||
+            key === "clusterShelfViewModel")
         ) {
           var wrapper = {};
           wrapper[key] = node;
@@ -725,7 +741,44 @@ export function initAdblock() {
           adPassHideEndScreens = !!configRead("enableHideEndScreenCards");
           adPassHidePaidPromo = !configRead("enablePaidPromotionOverlay");
           if (!adPassAdBlock && !adPassHideEndScreens && !adPassHidePaidPromo) return false;
-          if (meta && typeof meta.text === "string") return textMayHaveAds(meta.text);
+          if (meta && typeof meta.text === "string") {
+            var txt = meta.text;
+            if (!textMayHaveAds(txt)) return false;
+            adPassCheckBadges = textMayHaveAdBadge(txt);
+            adPassCheckBanners = true;
+            return true;
+          }
+          adPassCheckBadges = true;
+          adPassCheckBanners = true;
+          return true;
+        },
+      },
+    );
+
+    // Rare dynamic prefix wildcard visitor (inVideoQrCode*, promotedSparkles*, productsInVideo*).
+    // Returns false on ~99.9% of responses so responsePipeline skips wildcard dispatch entirely.
+    registerNodeVisitor(
+      "*",
+      function adblockDynamicKeyVisitor(_node, ctx) {
+        var key = ctx && ctx.key;
+        if (key && isDynamicAdOrQrKey(key)) {
+          bump("itemRemoved");
+          return REMOVE_NODE;
+        }
+      },
+      {
+        name: "adblockDynamicKeys",
+        priority: 10,
+        shouldRun: function (_root, meta) {
+          if (!configRead("enableAdBlock")) return false;
+          if (meta && typeof meta.text === "string") {
+            var txt = meta.text;
+            return (
+              txt.indexOf("inVideoQrCode") !== -1 ||
+              txt.indexOf("promotedSparkles") !== -1 ||
+              txt.indexOf("productsInVideo") !== -1
+            );
+          }
           return true;
         },
       },
@@ -733,10 +786,13 @@ export function initAdblock() {
 
     // Single-pass AST visitor for Super Thanks, "View products" / QR affiliate timelyActions,
     // shopping/QR overlays, "Ask" AI button, and AI-disclosed video pruning (priority 12).
+    // Uses ONE fast text pre-scan (textMayHaveCommerceClutter) plus cheap literal indexOf
+    // checks instead of multiple full-string /i regex scans.
     var commerceHideSuperThanks = false;
     var commerceHideShopping = false;
     var commerceHideAskAi = true;
     var commerceHideAiDisclosed = false;
+    var commerceHasExtraProps = false;
     registerNodeVisitor(
       SHOPPING_RENDERER_KEYS.concat([
         "tileRenderer",
@@ -754,7 +810,7 @@ export function initAdblock() {
         if (commerceHideShopping && key && SHOPPING_RENDERER_KEY_SET[key]) {
           return REMOVE_NODE;
         }
-        if (commerceHideShopping) {
+        if (commerceHasExtraProps) {
           if (node.featuredProducts !== undefined && Object.prototype.hasOwnProperty.call(node, "featuredProducts")) delete node.featuredProducts;
           if (node.productsOverlay !== undefined && Object.prototype.hasOwnProperty.call(node, "productsOverlay")) delete node.productsOverlay;
           if (node.shoppingOverlay !== undefined && Object.prototype.hasOwnProperty.call(node, "shoppingOverlay")) delete node.shoppingOverlay;
@@ -844,9 +900,8 @@ export function initAdblock() {
         name: "commerceClutter",
         priority: 12,
         shouldRun: function (_root, meta) {
-          var adBlock = !!configRead("enableAdBlock");
           var hideSuperThanks = !configRead("enableSuperThanksButton");
-          var hideShopping = adBlock || hideSuperThanks;
+          var hideShopping = configRead("hidePromoShelves") !== false;
           var hideAskAi = configRead("hideAskAiButton") !== false;
           var hideAiDisclosed = !!configRead("hideAiDisclosedVideos");
           commerceHideSuperThanks = hideSuperThanks;
@@ -854,10 +909,33 @@ export function initAdblock() {
           commerceHideAskAi = hideAskAi;
           commerceHideAiDisclosed = hideAiDisclosed;
           if (!hideSuperThanks && !hideShopping && !hideAskAi && !hideAiDisclosed) return false;
-          if (meta && typeof meta.text === "string") return textMayHaveCommerceClutter(meta.text);
+          if (meta && typeof meta.text === "string") {
+            var txt = meta.text;
+            if (!textMayHaveCommerceClutter(txt)) return false;
+            commerceHasExtraProps =
+              hideShopping &&
+              (txt.indexOf("featuredProducts") !== -1 ||
+                txt.indexOf("productsOverlay") !== -1 ||
+                txt.indexOf("shoppingOverlay") !== -1 ||
+                txt.indexOf("productList") !== -1 ||
+                txt.indexOf("productShelf") !== -1);
+            return true;
+          }
+          commerceHasExtraProps = hideShopping;
           return true;
         },
       },
+    );
+
+    // Clear the single-parse ad text scan cache at the end of every response pass
+    // so large JSON strings are never retained in memory (zero wildcard cost).
+    registerNodeVisitor(
+      "$root",
+      function clearAdScanCacheVisitor() {
+        if (typeof clearAdTextScanCache === "function") clearAdTextScanCache();
+        if (typeof clearCommerceTextScanCache === "function") clearCommerceTextScanCache();
+      },
+      { name: "clearAdScanCache", priority: 999 },
     );
   }
 

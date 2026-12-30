@@ -148,9 +148,12 @@ async function waitUntil(check, message) {
   assert.fail(message);
 }
 
-function openTvClient(origin, initialConfig) {
+function openTvClient(origin, initialConfig, channelLists = []) {
   const state = clone(initialConfig);
   const logs = [];
+  const toasts = [];
+  const pairings = [];
+  let pairingTick;
   const listeners = new Map();
   const emitter = {
     addEventListener(name, listener) {
@@ -166,14 +169,22 @@ function openTvClient(origin, initialConfig) {
   let interval;
   let timerId = 0;
   const timeouts = new Map();
-  function testSetTimeout(fn, delay) {
+  function testScheduleTimeout(fn, delay) {
+    assert.equal(typeof delay, "number");
     const id = ++timerId;
-    // The poll loop reschedules itself with setTimeout; track it as the poll tick.
-    if (fn.name === "pollOnce" || (delay >= 3000 && boot)) interval = fn;
-    if (delay === 3000) boot = fn;
-    else if (delay === 250) pushTimer = fn;
-    else if (delay !== 1200) timeouts.set(id, fn);
-    return id;
+    if (fn && fn.name === "pollOnce") {
+      if (!boot) boot = fn;
+      else interval = fn;
+    } else if (fn && fn.name === "pushIfChanged") {
+      pushTimer = fn;
+    } else if (fn && (fn.name === "showPairingCode" || /showPairingCode/.test(String(fn)))) {
+      pairingTick = fn;
+    } else {
+      timeouts.set(id, fn);
+    }
+    return function cancel() {
+      timeouts.delete(id);
+    };
   }
   function configWrite(key, value) {
     if (!Object.prototype.hasOwnProperty.call(DEFAULTS, key)) return false;
@@ -197,8 +208,9 @@ function openTvClient(origin, initialConfig) {
     },
     nativeJSONStringify: JSON.stringify.bind(JSON),
     configChangeEmitter: emitter,
-    setPairingInfo() {},
+    setPairingInfo: (info) => pairings.push(info),
     handleDevAccessStatus() {},
+    listSubscriptionChannels: () => channelLists.shift() || Promise.reject(new Error("no list prepared")),
     pairingInfoAge() {
       return Infinity;
     },
@@ -209,7 +221,8 @@ function openTvClient(origin, initialConfig) {
       return Promise.resolve(true);
     },
     fetchWithTimeout: (url, opts) => fetch(url, opts),
-    showToast() {},
+    t: (key) => key,
+    showToast: (_title, text) => toasts.push(text),
     debugLog: (...line) => logs.push(line.join(" ")),
     window: { h5vcc: { tizentube: {} }, _yttv: {} },
     document: {
@@ -223,7 +236,10 @@ function openTvClient(origin, initialConfig) {
     Array,
     Number,
     Set,
-    setTimeout: testSetTimeout,
+    scheduleTimeout: testScheduleTimeout,
+    setTimeout(fn, delay) {
+      return testScheduleTimeout(fn, typeof delay === "number" ? delay : 0);
+    },
     clearTimeout(id) {
       timeouts.delete(id);
     },
@@ -240,6 +256,13 @@ function openTvClient(origin, initialConfig) {
   return {
     state,
     logs,
+    toasts,
+    pairings,
+    firePairing() {
+      if (!pairingTick) return false;
+      pairingTick();
+      return true;
+    },
     write: configWrite,
     start() {
       boot();
@@ -260,6 +283,21 @@ function openTvClient(origin, initialConfig) {
     },
   };
 }
+
+test("the start message with the phone address shows by default and showPairingToast turns it off", async (t) => {
+  assert.equal(DEFAULTS.showPairingToast, true);
+  for (const enabled of [true, false]) {
+    const config = { ...DEFAULTS, showPairingToast: enabled };
+    const host = await openService({ config, revision: 1 });
+    t.after(() => host.close());
+    const tv = openTvClient(host.origin, config);
+    tv.start();
+    await waitUntil(() => tv.firePairing(), "the pairing message was never scheduled");
+    await waitUntil(() => tv.pairings.some((info) => info && info.code), "the pairing code was not read");
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    assert.equal(tv.toasts.filter((text) => /^toasts\.pairing/.test(text)).length, enabled ? 1 : 0);
+  }
+});
 
 test("TV CAS increments only for changed snapshots, and stale pushes never overwrite", async (t) => {
   const host = await openService();
@@ -422,4 +460,23 @@ test("clean TV adopts newer phone settings without a redundant revision bump", a
   assert.deepEqual(tv.dirty(), []);
   await new Promise((resolve) => setTimeout(resolve, 30));
   assert.equal((await host.request("GET", "/api/config")).body.revision, 12);
+});
+
+test("the phone page's question for the channels reaches the TV, which answers once it can", async (t) => {
+  const host = await openService();
+  t.after(() => host.close());
+  const ask = async () => (await host.request("GET", "/api/subscription-channels")).body.channels;
+  assert.equal(await ask(), null);
+  // First YouTube is not ready, then the load fails, then the list is there.
+  const lists = [Promise.resolve(null), Promise.reject(new Error("chunk")), Promise.resolve(["Alpha", "Zed"])];
+  lists[1].catch(() => {});
+  const tv = openTvClient(host.origin, DEFAULTS, lists);
+  tv.start();
+  await waitUntil(async () => {
+    tv.poll();
+    return (await ask()) !== null;
+  }, "the list did not arrive");
+  assert.deepEqual(await ask(), ["Alpha", "Zed"]);
+  assert.equal(lists.length, 0);
+  assert.ok(tv.logs.some((line) => line.includes("chunk")));
 });

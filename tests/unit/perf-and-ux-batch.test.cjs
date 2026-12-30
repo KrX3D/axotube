@@ -253,7 +253,7 @@ function loadFocusPrefetch({ perfMode = false } = {}) {
     advance,
     setPerfMode(v) {
       perf = v;
-      for (const fn of configListeners) fn({ detail: { key: "enablePerformanceMode" } });
+      for (const fn of configListeners) fn({ detail: { key: "performanceMode" } });
     },
     focusTile(videoId) {
       const tile = {
@@ -406,7 +406,7 @@ test("longPressMenu + ytUI + videoDetailsModal + resolveCommand: Video Details m
   ctx.addLongPress([tile]); // idempotency check
   const menuItems = tile.tileRenderer.onLongPressCommand.showMenuCommand.menu.menuRenderer.items;
   const labels = menuItems.map((m) => m.menuServiceItemRenderer.text.runs[0].text);
-  assert.deepEqual(labels, ["Not interested", "Add to Queue", "Video Details"]);
+  assert.deepEqual(labels, ["Not interested", "Add to Queue", "Video Details", "Hide This Channel"]);
 
   const detailsAction = menuItems[2].menuServiceItemRenderer.serviceEndpoint.signalAction.customAction;
   assert.equal(detailsAction.action, "AXO_VIDEO_DETAILS");

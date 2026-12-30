@@ -42,12 +42,26 @@ import {
   destroyWatchedVideosDimmerLazy as destroyWatchedVideosDimmer,
   initContinueWatchingShelfLazy as initContinueWatchingShelf,
   destroyContinueWatchingShelfLazy as destroyContinueWatchingShelf,
+  initLongPressPanelLazy as initLongPressPanel,
+  destroyLongPressPanelLazy as destroyLongPressPanel,
 } from "./chunks/browseFeedsLazy.js";
 import { scheduleIdlePrewarm } from "./core/chunkLoader.js";
 
 // Boot-stage modules
 import { initAdblock } from "./features/adblock.js";
 import { initBelowPlayerHider, destroyBelowPlayerHider } from "./features/belowPlayerHider.js";
+import { initLibraryTabHider, destroyLibraryTabHider } from "./features/libraryTabHider.js";
+import { initBadgedVideoHider, destroyBadgedVideoHider } from "./features/badgedVideoHider.js";
+import { initChannelShelfHider, destroyChannelShelfHider } from "./features/channelShelfHider.js";
+import { initMusicShelfHider, destroyMusicShelfHider } from "./features/musicShelfHider.js";
+import { initPlaylistEndStopper, destroyPlaylistEndStopper } from "./features/playlistEndStopper.js";
+import { initQualityBadgeHider, destroyQualityBadgeHider } from "./features/qualityBadgeHider.js";
+import { initPlayerButtonHider, destroyPlayerButtonHider } from "./features/playerButtonHider.js";
+import { initSpecialPlaylistHider, destroySpecialPlaylistHider } from "./features/specialPlaylistHider.js";
+import { initChannelHider, destroyChannelHider } from "./features/channelHider.js";
+import { initViewCountHider, destroyViewCountHider } from "./features/viewCountHider.js";
+import { initSidebarLayout, destroySidebarLayout } from "./features/sidebarLayout.js";
+import { initHomeReload, destroyHomeReload } from "./features/homeReload.js";
 import {
   initCustomUILazy as initCustomUI,
   initHqThumbnailsFocusObserverLazy as initHqThumbnailsFocusObserver,
@@ -64,6 +78,7 @@ import { initSpeedUI } from "./ui/speedUI.js";
 import { initTheme } from "./ui/theme.js";
 import "./chunks/settingsLazy.js";
 import { initCastReceiver } from "./features/castReceiver.js";
+import { initSubscriptionFilter, destroySubscriptionFilter } from "./features/subscriptionFilter.js";
 import {
   initWebConfigLazy as initWebConfig,
   initStandaloneDiagnosticsLazy as initStandaloneDiagnostics,
@@ -210,20 +225,11 @@ registerFeature({
 registerFeature({
   id: "voiceCapability",
   stage: "pre-boot",
-  enabledWhen: "enableVoiceCapabilityFix",
   init: initVoiceCapabilityLazy,
   destroy: destroyVoiceCapabilityLazy
 });
 
-// 2. Boot stage
-registerFeature({
-  id: "syslogRelay",
-  stage: "boot",
-  enabledWhen: "syslogEnabled",
-  requiresCapability: "hasControlServer",
-  init: initSyslogRelay,
-  destroy: destroySyslogRelay,
-});
+// 2. Boot stage (strictly first-paint & core runtime only)
 registerFeature({
   id: "performanceMode",
   stage: "boot",
@@ -232,8 +238,40 @@ registerFeature({
 });
 registerFeature({ id: "adblock", stage: "boot", init: initAdblock });
 registerFeature({ id: "belowPlayerHider", stage: "boot", init: initBelowPlayerHider, destroy: destroyBelowPlayerHider });
-registerFeature({ id: "watchedVideosDimmer", stage: "boot", init: initWatchedVideosDimmer, destroy: destroyWatchedVideosDimmer });
+registerFeature({ id: "libraryTabHider", stage: "boot", init: initLibraryTabHider, destroy: destroyLibraryTabHider });
+registerFeature({ id: "badgedVideoHider", stage: "boot", init: initBadgedVideoHider, destroy: destroyBadgedVideoHider });
+registerFeature({ id: "channelShelfHider", stage: "boot", init: initChannelShelfHider, destroy: destroyChannelShelfHider });
+registerFeature({ id: "musicShelfHider", stage: "boot", init: initMusicShelfHider, destroy: destroyMusicShelfHider });
+registerFeature({ id: "qualityBadgeHider", stage: "boot", init: initQualityBadgeHider, destroy: destroyQualityBadgeHider });
+registerFeature({ id: "playerButtonHider", stage: "boot", init: initPlayerButtonHider, destroy: destroyPlayerButtonHider });
+registerFeature({ id: "specialPlaylistHider", stage: "boot", init: initSpecialPlaylistHider, destroy: destroySpecialPlaylistHider });
+registerFeature({ id: "channelHider", stage: "boot", init: initChannelHider, destroy: destroyChannelHider });
+registerFeature({ id: "viewCountHider", stage: "boot", init: initViewCountHider, destroy: destroyViewCountHider });
+registerFeature({ id: "sidebarLayout", stage: "boot", init: initSidebarLayout, destroy: destroySidebarLayout });
+registerFeature({ id: "homeReload", stage: "boot", init: initHomeReload, destroy: destroyHomeReload });
+registerFeature({
+  id: "playlistEndStopper",
+  stage: "boot",
+  enabledWhen: "enableStopAtPlaylistEnd",
+  init: initPlaylistEndStopper,
+  destroy: destroyPlaylistEndStopper,
+});
+registerFeature({ id: "subscriptionFilter", stage: "boot", init: initSubscriptionFilter, destroy: destroySubscriptionFilter });
 registerFeature({ id: "featureTweaks", stage: "boot", init: initFeatureTweaks });
+registerFeature({ id: "ui", stage: "boot", init: initUI, destroy: destroyUI });
+registerFeature({ id: "theme", stage: "boot", init: initTheme });
+registerFeature({ id: "settings", stage: "boot", safeModeEssential: true, init: function () {} });
+
+// 2b. Deferred non-first-paint features (idle stage: requestIdleCallback / setTimeout 150ms)
+registerFeature({
+  id: "syslogRelay",
+  stage: "idle",
+  enabledWhen: "syslogEnabled",
+  requiresCapability: "hasControlServer",
+  init: initSyslogRelay,
+  destroy: destroySyslogRelay,
+});
+registerFeature({ id: "watchedVideosDimmer", stage: "boot", init: initWatchedVideosDimmer, destroy: destroyWatchedVideosDimmer });
 registerFeature({
   id: "hqThumbnailsFocusObserver",
   stage: "boot",
@@ -242,35 +280,32 @@ registerFeature({
 registerFeature({ id: "continuationPrefetch", stage: "boot", init: initContinuationPrefetch });
 registerFeature({
   id: "focusPrefetch",
-  stage: "boot",
+  stage: "idle",
   enabledWhen: function () {
     return shouldAllowFocusPrefetch();
   },
   init: initFocusPrefetch,
   destroy: destroyFocusPrefetch,
 });
-registerFeature({ id: "ui", stage: "boot", init: initUI, destroy: destroyUI });
 registerFeature({ id: "speedUI", stage: "boot", init: initSpeedUI });
-registerFeature({ id: "theme", stage: "boot", init: initTheme });
-registerFeature({ id: "settings", stage: "boot", safeModeEssential: true, init: function () {} });
 registerFeature({
   id: "disableWhosWatching",
-  stage: "boot",
+  stage: "idle",
   init: initDisableWhosWatching
 });
 registerFeature({
   id: "updater",
-  stage: "boot",
+  stage: "idle",
   requiresCapability: "hasNativeUpdater",
   safeModeEssential: true,
   init: initUpdater
 });
-registerFeature({ id: "enableFeatures", stage: "boot", init: initEnableFeatures });
-registerFeature({ id: "castReceiver", stage: "boot", init: initCastReceiver });
-registerFeature({ id: "castDiscovery", stage: "boot", init: initCastDiscovery });
+registerFeature({ id: "enableFeatures", stage: "idle", init: initEnableFeatures });
+registerFeature({ id: "castReceiver", stage: "idle", init: initCastReceiver });
+registerFeature({ id: "castDiscovery", stage: "idle", init: initCastDiscovery });
 registerFeature({
   id: "clock",
-  stage: "boot",
+  stage: "idle",
   enabledWhen: function (ctx) {
     return ctx.configRead("clockMode") !== "off";
   },
@@ -281,7 +316,7 @@ registerFeature({ id: "panelShrink", stage: "boot", init: initPanelShrink });
 registerFeature({ id: "customUI", stage: "boot", init: initCustomUI });
 registerFeature({
   id: "numberKeyShortcuts",
-  stage: "boot",
+  stage: "idle",
   enabledWhen: function (ctx) {
     var m = ctx.configRead("numberKeyMode");
     return m === "navigation" || m === "seekPercent";
@@ -291,14 +326,14 @@ registerFeature({
 });
 registerFeature({
   id: "sessionStability",
-  stage: "boot",
+  stage: "idle",
   enabledWhen: "enableSessionMemoryGuard",
   init: initSessionStability,
   destroy: destroySessionStability,
 });
 registerFeature({
   id: "qwertyKeyboard",
-  stage: "boot",
+  stage: "idle",
   enabledWhen: function (ctx) {
     return !!(ctx.configRead("enableQwertyKeyboard") || ctx.configRead("enableSystemKeyboard"));
   },
@@ -314,15 +349,15 @@ registerFeature({
 });
 registerFeature({
   id: "fidelityMode",
-  stage: "boot",
+  stage: "idle",
   enabledWhen: "enableFidelityMode",
   init: initFidelityModeLazy,
   destroy: destroyFidelityModeLazy,
 });
 registerFeature({
   id: "originalTitles",
-  stage: "boot",
-  enabledWhen: "enableKeylessOriginalTitles",
+  stage: "idle",
+  enabledWhen: "enableNoTranslationTitles",
   init: initOriginalTitlesLazy,
   destroy: destroyOriginalTitlesLazy,
 });
@@ -333,15 +368,21 @@ registerFeature({
   destroy: destroyPreviewTeardown,
 });
 registerFeature({
+  id: "longPressPanel",
+  stage: "boot",
+  enabledWhen: "enableLongPress",
+  init: initLongPressPanel,
+  destroy: destroyLongPressPanel,
+});
+registerFeature({
   id: "exitLifecycle",
   stage: "boot",
-  enabledWhen: "enableExitLifecycleFix",
   init: initExitLifecycleLazy,
   destroy: destroyExitLifecycleLazy,
 });
 registerFeature({
   id: "cleanWatchOverlay",
-  stage: "boot",
+  stage: "idle",
   enabledWhen: "enableCleanWatchOverlay",
   init: initCleanWatchOverlayLazy,
   destroy: destroyCleanWatchOverlayLazy,
@@ -349,7 +390,6 @@ registerFeature({
 registerFeature({
   id: "detachedMediaGuard",
   stage: "boot",
-  enabledWhen: "enableDetachedMediaGuard",
   init: initDetachedMediaGuardLazy,
   destroy: destroyDetachedMediaGuardLazy,
 });
@@ -398,9 +438,7 @@ registerFeature({
 registerFeature({
   id: "autoSubtitles",
   stage: "player",
-  enabledWhen: function (ctx) {
-    return !!(ctx.configRead("enableAutoSubtitles") || ctx.configRead("autoSubtitleForceEnglishAuto"));
-  },
+  enabledWhen: "enableAutoSubtitles",
   init: initAutoSubtitlesLazy,
   destroy: destroyAutoSubtitlesLazy,
 });
@@ -604,13 +642,6 @@ registerFeature({ id: "shareQrModal", stage: "idle", init: function () {}, destr
 registerFeature({
   id: "androidTvUpgrades",
   stage: "idle",
-  enabledWhen: function (ctx) {
-    return !!(
-      ctx.configRead("enableAndroidVp9RedTintFix") ||
-      ctx.configRead("enableAndroidWatchNext") ||
-      ctx.configRead("enableAndroidVoiceSearch")
-    );
-  },
   init: initAndroidTvUpgradesLazy,
   destroy: destroyAndroidTvUpgradesLazy,
 });

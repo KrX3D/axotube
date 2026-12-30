@@ -180,36 +180,21 @@ function buildUrl(reg, ctrl) {
   showPreview(input.value.trim());
 }
 
+// A list picked from a fixed set: one button per value, pressed when it is in the list.
 function buildTags(reg, ctrl) {
   var key = reg.key;
-  var s = reg.s;
-  var wrap = el("div", "tags");
-  var list = el("div", "tag-list");
-  var entry = el("div", "tag-entry");
-  var input = el("input");
-  input.type = "text";
-  input.placeholder = "Add a value";
-  input.setAttribute("aria-label", "Add to " + s.label);
-  input.maxLength = 60;
-  var add = button("Add", "btn");
-  entry.appendChild(input);
-  entry.appendChild(add);
-  if (s.suggestions && s.suggestions.length) {
-    var dl = el("datalist");
-    dl.id = "dl-" + key;
-    s.suggestions.forEach(function (value) {
-      var o = el("option");
-      o.value = value;
-      dl.appendChild(o);
-    });
-    input.setAttribute("list", dl.id);
-    wrap.appendChild(dl);
-  }
-  var suggestions = [];
-  var suggestRow = el("div", "suggest-row");
-  // With options the values are a fixed set: only the buttons, with their labels.
-  (s.options ? Object.keys(s.options) : s.suggestions || []).forEach(function (value) {
-    var t = button(value, "suggest", function () {
+  var row = el("div", "suggest-row");
+  row.setAttribute("role", "group");
+  row.setAttribute("aria-labelledby", "lbl-" + key);
+  // A saved value this page does not know still gets a button, so it can be removed.
+  // A list without options (channel names) starts with such values.
+  var values = Object.keys(reg.s.options || {});
+  (draft[key] || []).forEach(function (value) {
+    if (values.indexOf(value) === -1) values.push(value);
+  });
+  var buttons = [];
+  function addButton(value) {
+    var b = button("", "suggest", function () {
       var current = draft[key] || [];
       draft[key] = current.indexOf(value) === -1
         ? current.concat([value])
@@ -217,49 +202,201 @@ function buildTags(reg, ctrl) {
       render();
       afterChange();
     });
-    suggestions.push({ value: value, btn: t });
-    suggestRow.appendChild(t);
-  });
+    row.insertBefore(b, row.querySelector(".tag-entry"));
+    buttons.push({ value: value, btn: b });
+  }
+  values.forEach(addButton);
   function render() {
-    list.textContent = "";
-    var values = draft[key] || [];
-    suggestions.forEach(function (sg) {
-      var on = values.indexOf(sg.value) !== -1;
-      sg.btn.setAttribute("aria-pressed", String(on));
-      sg.btn.textContent = (on ? "\u2713 " : "") + optionLabel(key, sg.value);
-    });
-    if (!values.length) list.appendChild(el("span", "muted", "None"));
-    values.forEach(function (value) {
-      var chip = el("span", "tag-chip", value);
-      var remove = button("\u00d7", null, function () {
-        draft[key] = (draft[key] || []).filter(function (x) { return x !== value; });
-        render();
-        afterChange();
-      });
-      remove.setAttribute("aria-label", "Remove " + value);
-      chip.appendChild(remove);
-      list.appendChild(chip);
+    var current = draft[key] || [];
+    buttons.forEach(function (item) {
+      var on = current.indexOf(item.value) !== -1;
+      item.btn.setAttribute("aria-pressed", String(on));
+      item.btn.textContent = (on ? "\u2713 " : "") + optionLabel(key, item.value);
     });
   }
+  render();
+  ctrl.appendChild(row);
+  if (reg.s.options) return;
+  var entry = el("div", "tag-entry");
+  var input = el("input");
+  input.type = "text";
+  input.placeholder = reg.s.placeholder || "Add a value";
+  input.setAttribute("aria-label", "Add to " + reg.s.label);
+  input.maxLength = 60;
   function addValue() {
     var value = input.value.trim();
     input.value = "";
     if (!value) return;
-    var values = draft[key] || [];
-    if (values.indexOf(value) !== -1) return;
-    draft[key] = values.concat([value]);
+    if (!buttons.some(function (item) { return item.value === value; })) addButton(value);
+    var current = draft[key] || [];
+    if (current.indexOf(value) === -1) draft[key] = current.concat([value]);
     render();
     afterChange();
   }
-  add.addEventListener("click", addValue);
   input.addEventListener("keydown", function (e) {
     if (e.key === "Enter") { e.preventDefault(); addValue(); }
   });
+  entry.appendChild(input);
+  entry.appendChild(button("Add", "btn", addValue));
+  row.appendChild(entry);
+  if (!reg.s.optionsFromTv) return;
+  var status = el("p", "setting-desc", "Getting your channels from the TV\u2026");
+  status.setAttribute("role", "status");
+  ctrl.appendChild(status);
+  loadTvChannels().then(function (names) {
+    status.hidden = !!names;
+    status.textContent = names ? "" : "No channels received. Open YouTube on the TV and then this section again, or type a name.";
+    // The filter ignores upper and lower case, so a typed name is not offered twice.
+    var known = {};
+    buttons.forEach(function (item) { known["$" + item.value.toLowerCase()] = true; });
+    (names || []).forEach(function (name) {
+      if (!known["$" + name.toLowerCase()]) addButton(name);
+    });
+    render();
+  });
+}
+
+// The sidebar entries the TV shows, to be dragged into another order. The setting also keeps the
+// places of entries that are hidden now, so they come back where they were.
+function buildOrder(reg, ctrl) {
+  var key = reg.key;
+  var entries = [];
+  var list = el("ol", "order-list");
+  list.setAttribute("aria-labelledby", "lbl-" + key);
+  var status = el("p", "setting-desc", "Getting the sidebar from the TV\u2026");
+  status.setAttribute("role", "status");
+  var reset = button("Default order", "btn", function () { store([]); });
+
+  function saved() { return draft[key] || []; }
+  function sorted() {
+    var order = saved();
+    return entries.map(function (entry, index) {
+      var rank = order.indexOf(entry.key);
+      return { entry: entry, index: index, rank: rank === -1 ? order.length : rank };
+    }).sort(function (a, b) { return a.rank - b.rank || a.index - b.index; })
+      .map(function (row) { return row.entry; });
+  }
+  function store(order) {
+    draft[key] = order;
+    render();
+    afterChange();
+  }
+  // Puts the shown entries in the order of the rows; the places of the others stay.
+  function storeRows() {
+    var keys = [].map.call(list.children, function (row) { return row.getAttribute("data-entry"); });
+    var before = sorted().map(function (entry) { return entry.key; });
+    if (keys.join("|") === before.join("|")) return;
+    var order = saved().concat(before.filter(function (k) { return saved().indexOf(k) === -1; }));
+    var next = 0;
+    store(order.map(function (k) { return keys.indexOf(k) === -1 ? k : keys[next++]; }));
+  }
+  function move(row, step) {
+    var other = step < 0 ? row.previousElementSibling : row.nextElementSibling;
+    if (!other) return;
+    list.insertBefore(row, step < 0 ? other : other.nextElementSibling);
+    var entryKey = row.getAttribute("data-entry");
+    storeRows();
+    [].forEach.call(list.children, function (r) {
+      if (r.getAttribute("data-entry") === entryKey) r.querySelector("button").focus();
+    });
+  }
+  function addRow(entry, index, all) {
+    var row = el("li", "order-row");
+    row.setAttribute("data-entry", entry.key);
+    var handle = button("\u2261", "order-handle");
+    handle.setAttribute("aria-label", "Move " + entry.title + ", place " + (index + 1) + " of " + all.length + ". Drag, or use the arrow keys");
+    handle.addEventListener("keydown", function (e) {
+      var step = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      move(row, step);
+    });
+    handle.addEventListener("pointerdown", function (e) {
+      if (e.button) return;
+      e.preventDefault();
+      handle.focus();
+      row.classList.add("dragging");
+      function drag(ev) {
+        var next = null;
+        [].some.call(list.children, function (other) {
+          if (other === row) return false;
+          var box = other.getBoundingClientRect();
+          if (ev.clientY >= box.top + box.height / 2) return false;
+          next = other;
+          return true;
+        });
+        if (row.nextElementSibling !== next) list.insertBefore(row, next);
+      }
+      function stop(ev) {
+        document.removeEventListener("pointermove", drag);
+        document.removeEventListener("pointerup", stop);
+        document.removeEventListener("pointercancel", stop);
+        row.classList.remove("dragging");
+        if (ev.type === "pointerup") storeRows();
+        else render();
+      }
+      document.addEventListener("pointermove", drag);
+      document.addEventListener("pointerup", stop);
+      document.addEventListener("pointercancel", stop);
+    });
+    row.appendChild(handle);
+    row.appendChild(el("span", null, entry.title));
+    list.appendChild(row);
+  }
+  function render() {
+    list.textContent = "";
+    sorted().forEach(addRow);
+    reset.hidden = !saved().length;
+  }
   render();
-  if (!s.options) wrap.appendChild(list);
-  if (suggestions.length) wrap.appendChild(suggestRow);
-  if (!s.options) wrap.appendChild(entry);
+  var wrap = el("div", "order-wrap");
+  [list, status, reset].forEach(function (node) { wrap.appendChild(node); });
   ctrl.appendChild(wrap);
+  loadTvSidebar().then(function (loaded) {
+    status.hidden = !!loaded;
+    if (!loaded) status.textContent = "The TV did not send its sidebar. Open YouTube on the TV and then this section again.";
+    entries = loaded || [];
+    render();
+  });
+}
+
+// The option a saved command stands for: "" when nothing is saved, and the same
+// command written with other spacing or as an older alias is still recognised.
+function choiceOf(s, value) {
+  if (value === null || value === undefined || value === "") return "";
+  var text = String(value);
+  try { text = JSON.stringify(JSON.parse(text)); } catch (e) {}
+  var aliases = s.optionAliases || {};
+  if (Object.prototype.hasOwnProperty.call(aliases, text)) return aliases[text];
+  return Object.prototype.hasOwnProperty.call(s.options, text) ? text : String(value);
+}
+
+// A drop-down for a nullable text setting. Options another setting hides are left
+// out, except the current one.
+function buildChoice(reg, ctrl) {
+  var key = reg.key;
+  var s = reg.s;
+  var select = el("select");
+  select.setAttribute("aria-labelledby", "lbl-" + key);
+  reg.syncChoice = function () {
+    var current = choiceOf(s, draft[key]);
+    var rule = s.optionsHiddenBy;
+    var hidden = (rule && draft[rule.key]) || [];
+    var values = Object.keys(s.options).filter(function (value) {
+      return value === current || !rule || hidden.indexOf(rule.values[value]) === -1;
+    });
+    if (values.indexOf(current) === -1) values.push(current);
+    select.textContent = "";
+    values.forEach(function (value) {
+      var known = Object.prototype.hasOwnProperty.call(s.options, value);
+      var option = el("option", null, known ? s.options[value] : "Custom: " + value);
+      option.value = value;
+      select.appendChild(option);
+    });
+    select.value = current;
+  };
+  select.addEventListener("change", function () { setValue(key, select.value || null); });
+  ctrl.appendChild(select);
 }
 
 function buildJson(reg, ctrl) {
@@ -351,6 +488,8 @@ function buildControl(reg, ctrl) {
     case "url": buildUrl(reg, ctrl); break;
     case "text": buildText(reg, ctrl); break;
     case "tags": buildTags(reg, ctrl); break;
+    case "order": buildOrder(reg, ctrl); break;
+    case "choice": buildChoice(reg, ctrl); break;
     case "json": buildJson(reg, ctrl); break;
     default: ctrl.appendChild(el("span", "muted", "Edit this in the TV settings"));
   }
@@ -440,6 +579,7 @@ function syncRow(reg) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-preset") === matched));
     });
   }
+  if (reg.syncChoice) reg.syncChoice();
   if (reg.modes) {
     reg.modes.forEach(function (b) {
       b.setAttribute("aria-pressed", String(segmentOf(key, s.segmentType) === b.getAttribute("data-mode")));
@@ -644,15 +784,22 @@ function toolsSection() {
   if (activePlatform !== "webos") {
     var launchCard = el("section", "card");
     launchCard.appendChild(el("h2", null, "Launch mode"));
-    launchCard.appendChild(el("p", null, "Start YouTube under the debugger. The TV app exits and restarts, which takes a few seconds. Needs developer mode with developer IP 127.0.0.1. Off: YouTube opens at once through the proxy."));
-    var line = el("label", "checkline");
-    var box = el("input");
-    box.type = "checkbox";
-    box.id = "launchDebugger";
-    box.addEventListener("change", function () { launch.draft = box.checked; renderLaunchUi(); });
-    line.appendChild(box);
-    line.appendChild(el("span", null, "Start under the debugger"));
-    launchCard.appendChild(line);
+    launchCard.appendChild(el("p", null, "Choose how YouTube starts. Auto (Recommended) tries SDB/CDP when Developer Mode with IP 127.0.0.1 is available and falls back instantly to Proxy otherwise."));
+    var sel = el("select");
+    sel.id = "launchMode";
+    sel.setAttribute("aria-label", "Launch mode");
+    var opts = [
+      { value: "auto", label: "Auto (Recommended)" },
+      { value: "proxy", label: "Proxy" },
+      { value: "debugger", label: "Debugger (SDB / CDP)" }
+    ];
+    for (var li = 0; li < opts.length; li++) {
+      var opt = el("option", null, opts[li].label);
+      opt.value = opts[li].value;
+      sel.appendChild(opt);
+    }
+    sel.addEventListener("change", function () { launch.draft = sel.value; renderLaunchUi(); });
+    launchCard.appendChild(sel);
     var launchNote = el("p", "muted");
     launchNote.id = "launchNote";
     launchCard.appendChild(launchNote);

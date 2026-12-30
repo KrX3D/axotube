@@ -103,6 +103,12 @@ function fakeWindow(config) {
     setRequestHeader(name, value) {
       this.headers[name] = value;
     }
+    getAllResponseHeaders() {
+      return this.rawResponseHeaders || "";
+    }
+    getResponseHeader() {
+      return null;
+    }
     addEventListener(type, fn) {
       (this.listeners[type] = this.listeners[type] || []).push(fn);
     }
@@ -180,6 +186,33 @@ test("on: the app's request for that exact token is answered from the early copy
   assert.deepEqual(loaded, { status: 200, text: "PAGE_TWO", state: 4 });
 });
 
+// YouTube's app drops a reply without a content type, and then stops loading rows.
+test("on: a page answered from the early copy carries the early reply's headers", () => {
+  const w = fakeWindow({ prefetchContinuations: true });
+  const first = new w.win.XMLHttpRequest();
+  first.open("POST", BROWSE);
+  first.send('{"continuation":"T1"}');
+  first.status = 200;
+  first.responseText = '{"continuationCommand":{"token":"T2"}}';
+  first.dispatchEvent({ type: "load" });
+  const early = w.created[1];
+  const raw = "Content-Type: application/json; charset=UTF-8\r\nx-time: 10:20\r\nvary: Origin\r\nvary: Referer\r\n";
+  early.rawResponseHeaders = raw;
+  early.status = 200;
+  early.responseText = "PAGE_TWO";
+  early.dispatchEvent({ type: "load" });
+
+  const asked = new w.win.XMLHttpRequest();
+  asked.open("POST", BROWSE);
+  asked.send('{"continuation":"T2"}');
+  w.timers.forEach((fn) => fn());
+  assert.equal(asked.getAllResponseHeaders(), raw);
+  assert.equal(asked.getResponseHeader("content-type"), "application/json; charset=UTF-8");
+  assert.equal(asked.getResponseHeader("X-Time"), "10:20", "only the first colon splits name and value");
+  assert.equal(asked.getResponseHeader("vary"), "Origin, Referer");
+  assert.equal(asked.getResponseHeader("missing"), null);
+});
+
 test("a request for any other token goes to the network as usual", () => {
   const w = fakeWindow({ prefetchContinuations: true });
   const xhr = new w.win.XMLHttpRequest();
@@ -209,4 +242,59 @@ test("requests that are not browse calls are left alone", () => {
   xhr.responseText = '{"continuationCommand":{"token":"T2"}}';
   xhr.dispatchEvent({ type: "load" });
   assert.equal(w.created.length, 1);
+});
+
+test("R3 continuationPrefetch: mock XHR sets statusText='OK' and responseURL", () => {
+  const w = fakeWindow({ prefetchContinuations: true });
+  const first = new w.win.XMLHttpRequest();
+  first.open("POST", BROWSE);
+  first.send('{"continuation":"T1"}');
+  first.status = 200;
+  first.responseText = '{"continuationCommand":{"token":"T2"}}';
+  first.dispatchEvent({ type: "load" });
+
+  const early = w.created[1];
+  early.status = 200;
+  early.responseText = "PAGE_TWO";
+  early.responseURL = "https://www.youtube.com/youtubei/v1/browse?prettyPrint=false&redirected=1";
+  early.dispatchEvent({ type: "load" });
+
+  const asked = new w.win.XMLHttpRequest();
+  let loaded = null;
+  asked.addEventListener("load", function () {
+    loaded = {
+      status: this.status,
+      statusText: this.statusText,
+      responseURL: this.responseURL,
+      response: this.response,
+    };
+  });
+  asked.open("POST", BROWSE);
+  asked.send('{"continuation":"T2"}');
+  w.timers.forEach((fn) => fn());
+  assert.deepEqual(loaded, {
+    status: 200,
+    statusText: "OK",
+    responseURL: "https://www.youtube.com/youtubei/v1/browse?prettyPrint=false&redirected=1",
+    response: "PAGE_TWO",
+  });
+
+  // Fallback to info.url when early.responseURL is absent
+  const first2 = new w.win.XMLHttpRequest();
+  first2.open("POST", BROWSE);
+  first2.send('{"continuation":"T3"}');
+  first2.status = 200;
+  first2.responseText = '{"continuationCommand":{"token":"T4"}}';
+  first2.dispatchEvent({ type: "load" });
+  const early2 = w.created[4];
+  early2.status = 200;
+  early2.responseText = "PAGE_FOUR";
+  early2.dispatchEvent({ type: "load" });
+
+  const asked2 = new w.win.XMLHttpRequest();
+  asked2.open("POST", BROWSE);
+  asked2.send('{"continuation":"T4"}');
+  w.timers.forEach((fn) => fn());
+  assert.equal(asked2.statusText, "OK");
+  assert.equal(asked2.responseURL, BROWSE);
 });
