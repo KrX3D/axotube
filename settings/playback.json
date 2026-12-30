@@ -59,27 +59,6 @@
     ],
     "tier": "simple"
   },
-  "enablePreviousNextButtons": {
-    "type": "boolean",
-    "default": true,
-    "section": "playback",
-    "group": "Player Buttons",
-    "order": 22,
-    "label": "Prev & Next buttons",
-    "description": "Add Previous and Next buttons to the video player.",
-    "control": "switch",
-    "dependencies": [
-      "enablePatchingVideoPlayer"
-    ],
-    "dependsOn": [
-      "enablePatchingVideoPlayer"
-    ],
-    "searchAliases": [
-      "skip track",
-      "previous",
-      "next"
-    ]
-  },
   "enableSuperThanksButton": {
     "type": "boolean",
     "default": false,
@@ -172,6 +151,39 @@
     "searchAliases": [
       "pip",
       "picture in picture"
+    ]
+  },
+  "hiddenPlayerButtons": {
+    "type": "array",
+    "default": [],
+    "section": "playback",
+    "group": "Player Buttons",
+    "order": 25.5,
+    "label": "Hide player buttons",
+    "description": "Choose which buttons under the player to hide. Applies from the next video.",
+    "control": "tags",
+    "options": {
+      "join": "Join",
+      "subscribe": "Subscribe",
+      "thumbs": "Like & Dislike",
+      "save": "Save",
+      "comments": "Comments",
+      "description": "Description",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "searchAliases": [
+      "hide buttons",
+      "join",
+      "subscribe",
+      "like",
+      "dislike",
+      "thumbs",
+      "save",
+      "comments",
+      "description",
+      "previous",
+      "next"
     ]
   },
   "enableRemainingTime": {
@@ -534,6 +546,23 @@
       "autoplay"
     ]
   },
+  "enableStopAtPlaylistEnd": {
+    "type": "boolean",
+    "default": false,
+    "section": "playback",
+    "group": "Video Behavior",
+    "order": 7.5,
+    "label": "Stop at playlist end",
+    "description": "After the last video of a playlist, stop and offer a replay instead of playing a recommended video. Repeat, shuffle and your video queue keep working.",
+    "control": "switch",
+    "searchAliases": [
+      "playlist end",
+      "stop",
+      "autoplay",
+      "recommendations",
+      "replay"
+    ]
+  },
   "enableExactUploadDate": {
     "type": "boolean",
     "default": false,
@@ -800,24 +829,6 @@
       "upsell",
       "prompt"
     ]
-  },
-  "enableDetachedMediaGuard": {
-    "type": "boolean",
-    "default": true,
-    "section": "playback",
-    "group": "Video Behavior",
-    "order": 44,
-    "label": "Stop ghost audio",
-    "description": "Force-pause detached video or audio elements shortly after leaving the watch page.",
-    "control": "switch",
-    "searchAliases": [
-      "ghost",
-      "audio",
-      "detached",
-      "pause",
-      "background"
-    ],
-    "tier": "advanced"
   },
   "enableCdnResilience": {
     "type": "boolean",

@@ -7,6 +7,7 @@
 import { configRead, configChangeEmitter } from "../config.js";
 import { subscribeVisibility } from "../shared/eventBus.js";
 import { scheduleInterval } from "../shared/scheduler.js";
+import { showToast } from "../ui/ytUI.js";
 
 export var WATCH_NEXT_THROTTLE_MS = 15000;
 export var WATCH_NEXT_MIN_RATIO = 0.05;
@@ -227,11 +228,22 @@ export function evaluateWatchNextAction(state) {
   return "update";
 }
 
+function isWatchNextEnabled(readCfg) {
+  if (safeConfigRead(readCfg, "enableAndroidHomeChannel", true) === false) return false;
+  if (safeConfigRead(readCfg, "enableAndroidWatchNext", true) === false) return false;
+  return true;
+}
+
+function isVoiceSearchEnabled(readCfg) {
+  if (safeConfigRead(readCfg, "enableAndroidVoiceSearch", true) === false) return false;
+  return true;
+}
+
 export function reportWatchNextProgress(state, depsOverride) {
   var deps = depsOverride || activeDeps;
   if (!deps) return { action: "skip", dispatched: false };
 
-  var enabled = safeConfigRead(deps.configRead, "enableAndroidWatchNext", true) !== false;
+  var enabled = isWatchNextEnabled(deps.configRead);
   if (!enabled) return { action: "skip", dispatched: false };
 
   var bridge = getNativeAndroidBridge(deps.window);
@@ -412,43 +424,15 @@ function clearVoiceToast(deps) {
 }
 
 function showVoiceToast(message, deps) {
-  if (deps && typeof deps.showToast === "function") {
+  clearVoiceToast(deps);
+  var toastFn = deps && typeof deps.showToast === "function" ? deps.showToast : showToast;
+  if (typeof toastFn === "function") {
     try {
-      deps.showToast("AxoTube", message);
+      toastFn("AxoTube", message);
       return true;
     } catch (e) {}
   }
-  var doc = deps && deps.document;
-  if (!doc || typeof doc.createElement !== "function") return false;
-  clearVoiceToast(deps);
-
-  var el = doc.createElement("div");
-  el.id = VOICE_TOAST_ID;
-  el.textContent = message;
-  if (el.style) {
-    el.style.position = "fixed";
-    el.style.left = "50%";
-    el.style.bottom = "48px";
-    el.style.transform = "translateX(-50%)";
-    el.style.padding = "12px 22px";
-    el.style.borderRadius = "12px";
-    el.style.backgroundColor = "rgba(24,24,24,0.94)";
-    el.style.color = "#ffffff";
-    el.style.fontSize = "18px";
-    el.style.zIndex = "2147483647";
-    el.style.pointerEvents = "none";
-  }
-
-  var parent = doc.body || doc.documentElement;
-  if (parent && typeof parent.appendChild === "function") {
-    parent.appendChild(el);
-  }
-  if (deps && typeof deps.setTimeout === "function") {
-    voiceToastTimer = deps.setTimeout(function () {
-      clearVoiceToast(deps);
-    }, VOICE_TOAST_DURATION_MS);
-  }
-  return true;
+  return false;
 }
 
 function trySubmitSearchInput(doc, query) {
@@ -499,7 +483,7 @@ function trySubmitSearchInput(doc, query) {
 export function handleVoiceSearchQuery(rawQuery, depsOverride) {
   var deps = depsOverride || activeDeps;
   if (!deps) return false;
-  var enabled = safeConfigRead(deps.configRead, "enableAndroidVoiceSearch", true) !== false;
+  var enabled = isVoiceSearchEnabled(deps.configRead);
   if (!enabled) return false;
 
   if (typeof rawQuery !== "string") return false;
@@ -579,7 +563,7 @@ export function initAndroidTvUpgrades(deps) {
   syncAndroidAmbilightState(activeDeps);
 
   // 2. Watch Next periodic + lifecycle reporting
-  var watchNextEnabled = safeConfigRead(activeDeps.configRead, "enableAndroidWatchNext", true) !== false;
+  var watchNextEnabled = isWatchNextEnabled(activeDeps.configRead);
   var bridge = getNativeAndroidBridge(win);
   if (bridge && typeof bridge.setWatchNextEnabled === "function") {
     try {
@@ -623,7 +607,7 @@ export function initAndroidTvUpgrades(deps) {
   }
 
   // 3. Voice Search Bridge
-  var voiceEnabled = safeConfigRead(activeDeps.configRead, "enableAndroidVoiceSearch", true) !== false;
+  var voiceEnabled = isVoiceSearchEnabled(activeDeps.configRead);
   if (bridge && typeof bridge.setVoiceSearchEnabled === "function") {
     try {
       bridge.setVoiceSearchEnabled(voiceEnabled);
@@ -655,7 +639,7 @@ export function initAndroidTvUpgrades(deps) {
         syncVp9FixState(activeDeps);
       } else if (evt.detail.key === "enableAndroidAmbilight") {
         syncAndroidAmbilightState(activeDeps);
-      } else if (evt.detail.key === "enableAndroidWatchNext") {
+      } else if (evt.detail.key === "enableAndroidHomeChannel" || evt.detail.key === "enableAndroidWatchNext") {
         var b = getNativeAndroidBridge(activeDeps.window);
         if (b && typeof b.setWatchNextEnabled === "function") {
           try {

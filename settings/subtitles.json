@@ -30,7 +30,7 @@
   },
   "enableAutoSubtitles": {
     "type": "boolean",
-    "default": true,
+    "default": false,
     "section": "subtitles",
     "group": "Auto Subtitles",
     "order": 1,
@@ -107,23 +107,6 @@
       "machine subtitles"
     ]
   },
-  "autoSubtitleForceEnglishAuto": {
-    "type": "boolean",
-    "default": false,
-    "section": "subtitles",
-    "group": "Auto Subtitles",
-    "order": 4,
-    "label": "Force English captions",
-    "description": "Always turn on English captions (works even if Auto subtitles is off).",
-    "control": "switch",
-    "searchAliases": [
-      "english",
-      "asr",
-      "auto generated",
-      "force subtitles",
-      "translate"
-    ]
-  },
   "enableNoTranslationAudio": {
     "type": "boolean",
     "default": false,
@@ -149,13 +132,14 @@
     "group": "Original Language",
     "order": 11,
     "label": "Original titles",
-    "description": "Show original untranslated video titles on the watch screen.",
+    "description": "Show original untranslated video titles using keyless oEmbed/InnerTube lookup (or YouTube Data API if a key is set).",
     "control": "switch",
     "searchAliases": [
       "title",
       "translation",
       "original",
-      "oembed"
+      "oembed",
+      "keyless"
     ]
   },
   "youtubeDataApiKey": {
@@ -172,23 +156,6 @@
       "youtube data",
       "original titles",
       "descriptions"
-    ]
-  },
-  "enableKeylessOriginalTitles": {
-    "type": "boolean",
-    "default": false,
-    "section": "subtitles",
-    "group": "Original Language",
-    "order": 15,
-    "label": "Keyless orig. titles",
-    "description": "Restore original untranslated video titles via keyless oEmbed and InnerTube lookup.",
-    "control": "switch",
-    "searchAliases": [
-      "original titles",
-      "untranslated",
-      "oembed",
-      "keyless",
-      "translation"
     ]
   },
   "enableCaptionStylePersistence": {

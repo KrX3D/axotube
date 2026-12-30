@@ -6,7 +6,8 @@ import { ButtonRenderer } from "./ytUI.js";
 import { isSpeedControlAllowed } from "./speedUI.js";
 import { getLoopButtonLabel, hasChaptersForVideo } from "../chunks/watchLazy.js";
 import { scheduleTimeout } from "../shared/scheduler.js";
-import { onWatchEnter } from "../shared/playerLifecycle.js";
+import { onWatchEnter, onWatchLeave } from "../shared/playerLifecycle.js";
+import { filterPlayerButtons, isPlayerButtonHidden } from "../features/playerButtonHider.js";
 import { subscribeRoute } from "../shared/eventBus.js";
 
 const FEATURED_ACTION = "TRANSPORT_CONTROLS_BUTTON_TYPE_FEATURED_ACTION";
@@ -18,7 +19,6 @@ const DYNAMIC_BAR_CONFIG_KEYS = [
   "enableLoopButton",
   "enableChaptersButton",
   "enableCinemaZoomButton",
-  "enablePreviousNextButtons",
   "enableMPButton",
   "enableSwapMPWithPIP",
   "enableSuperThanksButton",
@@ -39,32 +39,19 @@ export function isPlayerBarPatched() {
   return !!(customUIInitialized && configRead("enablePatchingVideoPlayer"));
 }
 
-function findPropertyDescriptor(node, key) {
-  var cur = node;
-  var depth = 0;
-  while (cur && depth < 16) {
-    var desc = null;
-    try {
-      desc = Object.getOwnPropertyDescriptor(cur, key);
-    } catch (e) {
-      return null;
-    }
-    if (desc) return desc;
-    try {
-      cur = Object.getPrototypeOf(cur);
-    } catch (e2) {
-      return null;
-    }
-    depth += 1;
-  }
-  return null;
-}
-
-function safeRead(node, key) {
+function safeReadOwn(node, key) {
   if (!node || (typeof node !== "object" && typeof node !== "function")) {
     return { ok: false, value: undefined };
   }
-  var desc = findPropertyDescriptor(node, key);
+  if (!Object.prototype.hasOwnProperty.call(node, key)) {
+    return { ok: false, value: undefined };
+  }
+  var desc = null;
+  try {
+    desc = Object.getOwnPropertyDescriptor(node, key);
+  } catch (e) {
+    return { ok: false, value: undefined };
+  }
   if (desc && (typeof desc.get === "function" || typeof desc.set === "function")) {
     return { ok: false, value: undefined };
   }
@@ -124,22 +111,26 @@ function deepFindContainer(maxNodes) {
       flags = 0;
       try {
         var src = fn.toString();
-        if (src.indexOf(FEATURED_ACTION) !== -1) flags |= 1;
-        if (src.indexOf(PLAYBACK_SETTINGS) !== -1) flags |= 2;
-        if (src.indexOf(marker) !== -1) flags |= 4;
-        if (
-          src.indexOf("skipNextButton") !== -1 ||
-          src.indexOf("skipPreviousButton") !== -1 ||
-          src.indexOf("engagementActions") !== -1 ||
-          src.indexOf("leftActions") !== -1 ||
-          src.indexOf("centerActions") !== -1 ||
-          src.indexOf("rightActions") !== -1 ||
-          src.indexOf("leadingActions") !== -1 ||
-          src.indexOf("trailingActions") !== -1 ||
-          src.indexOf("secondaryActions") !== -1 ||
-          src.indexOf("transportControls") !== -1
-        ) {
-          flags |= 8;
+        if (src.length >= 80) {
+          if (src.indexOf(PLAYBACK_SETTINGS) !== -1) flags |= 2;
+          if (src.indexOf(FEATURED_ACTION) !== -1) flags |= 1;
+          if ((flags & 3) !== 0 && src.indexOf(marker) !== -1) flags |= 4;
+          if (
+            (flags & 2) !== 0 &&
+            (flags & 5) === 0 &&
+            (src.indexOf("skipNextButton") !== -1 ||
+              src.indexOf("skipPreviousButton") !== -1 ||
+              src.indexOf("engagementActions") !== -1 ||
+              src.indexOf("leftActions") !== -1 ||
+              src.indexOf("centerActions") !== -1 ||
+              src.indexOf("rightActions") !== -1 ||
+              src.indexOf("leadingActions") !== -1 ||
+              src.indexOf("trailingActions") !== -1 ||
+              src.indexOf("secondaryActions") !== -1 ||
+              src.indexOf("transportControls") !== -1)
+          ) {
+            flags |= 8;
+          }
         }
       } catch (e) {}
       fnFlagCache.set(fn, flags);
@@ -149,6 +140,11 @@ function deepFindContainer(maxNodes) {
 
   var queue = [{ node: window._yttv, depth: 0, owner: null, ownerKey: undefined, ownerIsMap: false }];
   var head = 0;
+  var winRef = typeof window !== "undefined" ? window : null;
+  var docRef = typeof document !== "undefined" ? document : null;
+  var objProto = Object.prototype;
+  var fnProto = Function.prototype;
+  var arrProto = Array.prototype;
   while (head < queue.length && visited <= maxNodes) {
     var frame = queue[head++];
     var node = frame.node;
@@ -156,6 +152,8 @@ function deepFindContainer(maxNodes) {
     if (!node || depth > 8) continue;
     var tNode = typeof node;
     if (tNode !== "object" && tNode !== "function") continue;
+    if (node === winRef || node === docRef || node === objProto || node === fnProto || node === arrProto) continue;
+    if (tNode === "object" && (node.nodeType || node instanceof Date || node instanceof RegExp || node instanceof Error)) continue;
     if (seen) {
       if (seen.has(node)) continue;
       seen.add(node);
@@ -174,7 +172,7 @@ function deepFindContainer(maxNodes) {
           if (!fallbackRef) fallbackRef = ref;
         }
       }
-      var protoRead = safeRead(node, "prototype");
+      var protoRead = safeReadOwn(node, "prototype");
       var proto = protoRead.ok ? protoRead.value : null;
       if (proto && typeof proto === "object") {
         queue.push({ node: proto, depth: depth + 1, owner: null, ownerKey: undefined, ownerIsMap: false });
@@ -206,7 +204,7 @@ function deepFindContainer(maxNodes) {
       continue;
     }
 
-    var markerRead = safeRead(node, marker);
+    var markerRead = safeReadOwn(node, marker);
     if (markerRead.ok && markerRead.value !== undefined) {
       queue.push({ node: markerRead.value, depth: depth + 1, owner: node, ownerKey: marker, ownerIsMap: false });
     }
@@ -214,7 +212,7 @@ function deepFindContainer(maxNodes) {
     for (var i = 0; i < keys.length; i++) {
       var k = keys[i];
       if (k === marker) continue;
-      var read = safeRead(node, k);
+      var read = safeReadOwn(node, k);
       if (!read.ok || !read.value) continue;
       queue.push({ node: read.value, depth: depth + 1, owner: node, ownerKey: k, ownerIsMap: false });
     }
@@ -288,6 +286,7 @@ function restoreOriginalContainer() {
   if (patchedRef && typeof origContainerFn === "function") {
     try {
       patchedRef.write(origContainerFn);
+      patchedRef.fn = origContainerFn;
     } catch (e) {}
   }
   patchedRef = null;
@@ -488,7 +487,7 @@ function applyPatches() {
             inst[settingActionGroup] = function () {
               const raw = origSettingActionGroup.apply(this, arguments);
               if (!configRead("enablePatchingVideoPlayer") || !Array.isArray(raw)) return raw;
-              const res = raw.slice();
+              const res = filterPlayerButtons(raw).slice();
               if (
                 configRead("enableMPButton") &&
                 !res.find((item) => item && item.type === "TRANSPORT_CONTROLS_BUTTON_TYPE_PIP")
@@ -567,7 +566,7 @@ function applyPatches() {
             inst[engagementActionButton] = function () {
               const raw = origEngagementActionButton.apply(this, arguments);
               if (!configRead("enablePatchingVideoPlayer") || !Array.isArray(raw)) return raw;
-              let res = raw.slice();
+              let res = filterPlayerButtons(raw).slice();
               if (
                 configRead("enableSpeedControlsButton") &&
                 (typeof isSpeedControlAllowed !== "function" || isSpeedControlAllowed()) &&
@@ -621,11 +620,13 @@ function applyPatches() {
           let cachedNextLabel = null;
 
           inst[previousButtonName] = function () {
+            const patching = configRead("enablePatchingVideoPlayer");
+            if (patching && isPlayerButtonHidden("previous")) return undefined;
             const nativePrev =
               typeof origPreviousButton === "function"
                 ? origPreviousButton.apply(this, arguments)
                 : undefined;
-            if (configRead("enablePatchingVideoPlayer") && configRead("enablePreviousNextButtons")) {
+            if (patching) {
               if (isValidNativeButtonRenderer(nativePrev)) {
                 return nativePrev;
               }
@@ -642,11 +643,13 @@ function applyPatches() {
           };
 
           inst[nextButtonName] = function () {
+            const patching = configRead("enablePatchingVideoPlayer");
+            if (patching && isPlayerButtonHidden("next")) return undefined;
             const nativeNext =
               typeof origNextButton === "function"
                 ? origNextButton.apply(this, arguments)
                 : undefined;
-            if (configRead("enablePatchingVideoPlayer") && configRead("enablePreviousNextButtons")) {
+            if (patching) {
               if (isValidNativeButtonRenderer(nativeNext)) {
                 return nativeNext;
               }
@@ -691,17 +694,23 @@ function applyPatches() {
   }
 }
 
+function isOnWatchRoute() {
+  var hash = typeof location !== "undefined" && location ? String(location.hash || "") : "";
+  return /#\/watch/i.test(hash);
+}
+
 function schedulePatchRetry(reset) {
   if (customUIInitialized || !configRead("enablePatchingVideoPlayer")) return;
   if (reset) attempts = 0;
   if (retryTimer) return;
   var runRetry = function () {
     retryTimer = null;
+    if (!isOnWatchRoute()) return;
     attempts += 1;
     if (applyPatches()) return;
     if (attempts < MAX_ATTEMPTS) schedulePatchRetry(false);
   };
-  var delayMs = attempts < 5 ? 150 : 500;
+  var delayMs = Math.min(250 * Math.pow(2, Math.min(attempts, 3)), 2000);
   retryTimer = typeof scheduleTimeout === "function" ? scheduleTimeout(runRetry, delayMs) : setTimeout(runRetry, delayMs);
 }
 
@@ -714,19 +723,41 @@ let customUIBooted = false;
 let customUIDomListener = null;
 let customUIConfigListener = null;
 let customUIRouteUnsub = null;
+let customUILeaveUnsub = null;
+let cachedContainerRef = null;
+let cachedYttvRoot = null;
+
+function ensureWatchPatch() {
+  if (customUIInitialized || !configRead("enablePatchingVideoPlayer")) return;
+  if (!isOnWatchRoute()) return;
+  // Repeat video or already-cached constructor: reuse cached ref with 0ms _yttv scan.
+  if (cachedContainerRef && typeof window !== "undefined" && window._yttv === cachedYttvRoot) {
+    containerRef = cachedContainerRef;
+    startPatching();
+    return;
+  }
+  startPatching();
+  if (containerRef && typeof window !== "undefined") {
+    cachedContainerRef = containerRef;
+    cachedYttvRoot = window._yttv;
+  }
+}
 
 function retryOnWatchRoute() {
   if (customUIInitialized || !configRead("enablePatchingVideoPlayer")) return;
-  var hash = typeof location !== "undefined" && location ? String(location.hash || "") : "";
-  if (/#\/watch/i.test(hash)) {
-    startPatching();
+  if (isOnWatchRoute()) {
+    ensureWatchPatch();
+  } else {
+    cancelRetryTimer();
   }
 }
 
 export function initCustomUI() {
   if (customUIBooted) return;
   customUIBooted = true;
-  startPatching();
+  if (isOnWatchRoute() && configRead("enablePatchingVideoPlayer")) {
+    ensureWatchPatch();
+  }
   if (
     !customUIInitialized &&
     typeof document !== "undefined" &&
@@ -734,15 +765,26 @@ export function initCustomUI() {
     typeof window !== "undefined" &&
     typeof window.addEventListener === "function"
   ) {
-    customUIDomListener = startPatching;
+    customUIDomListener = function () {
+      if (isOnWatchRoute() && configRead("enablePatchingVideoPlayer")) {
+        ensureWatchPatch();
+      }
+    };
     window.addEventListener("DOMContentLoaded", customUIDomListener);
   }
   if (typeof onWatchEnter === "function") {
     customUIRouteUnsub = onWatchEnter(function () {
-      if (!customUIInitialized) startPatching();
+      if (!customUIInitialized && configRead("enablePatchingVideoPlayer")) {
+        ensureWatchPatch();
+      }
     });
   } else if (typeof subscribeRoute === "function") {
     customUIRouteUnsub = subscribeRoute(retryOnWatchRoute);
+  }
+  if (typeof onWatchLeave === "function") {
+    customUILeaveUnsub = onWatchLeave(function () {
+      cancelRetryTimer();
+    });
   }
   if (configChangeEmitter && typeof configChangeEmitter.addEventListener === "function") {
     customUIConfigListener = function (event) {
@@ -750,16 +792,16 @@ export function initCustomUI() {
       if (!key || DYNAMIC_BAR_CONFIG_KEYS.indexOf(key) === -1) return;
       if (key === "enablePatchingVideoPlayer") {
         if (event.detail.value) {
-          containerRef = null;
-          startPatching();
+          containerRef = cachedContainerRef && typeof window !== "undefined" && window._yttv === cachedYttvRoot ? cachedContainerRef : null;
+          if (isOnWatchRoute()) ensureWatchPatch();
         } else {
           restoreOriginalContainer();
         }
         return;
       }
-      if (configRead("enablePatchingVideoPlayer") && !customUIInitialized) {
+      if (configRead("enablePatchingVideoPlayer") && !customUIInitialized && isOnWatchRoute()) {
         containerRef = null;
-        schedulePatchRetry(true);
+        ensureWatchPatch();
       }
     };
     configChangeEmitter.addEventListener("configChange", customUIConfigListener);
@@ -768,12 +810,21 @@ export function initCustomUI() {
 
 export function destroyCustomUI() {
   customUIBooted = false;
+  cancelRetryTimer();
   restoreOriginalContainer();
+  cachedContainerRef = null;
+  cachedYttvRoot = null;
   if (typeof customUIRouteUnsub === "function") {
     try {
       customUIRouteUnsub();
     } catch (e) {}
     customUIRouteUnsub = null;
+  }
+  if (typeof customUILeaveUnsub === "function") {
+    try {
+      customUILeaveUnsub();
+    } catch (e2) {}
+    customUILeaveUnsub = null;
   }
   if (customUIDomListener && typeof window !== "undefined" && typeof window.removeEventListener === "function") {
     window.removeEventListener("DOMContentLoaded", customUIDomListener);

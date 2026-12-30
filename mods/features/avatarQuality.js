@@ -5,6 +5,8 @@
 // Registered as a single-pass AST visitor on responsePipeline.js.
 import { registerResponseVisitor, walkJsonTree } from "../shared/responsePipeline.js";
 import { getPerformanceMode, shouldAllowAvatarUpgrade } from "../shared/performanceMode.js";
+import { configRead } from "../config.js";
+import { getDeviceBudget } from "../core/deviceBudget.js";
 
 export var AVATAR_TARGET_PX = 176;
 export var AVATAR_BALANCED_TARGET_PX = 88;
@@ -15,47 +17,61 @@ var WH_PARAM = /=w(\d+)-h(\d+)/;
 var DASH_SIZE_PARAM = /-s(\d+)-/;
 
 function avatarUpgradeAllowed() {
+  if (typeof configRead === "function" && configRead("enableHqThumbnails") === false) {
+    return false;
+  }
   if (typeof shouldAllowAvatarUpgrade === "function") {
     return !!shouldAllowAvatarUpgrade();
   }
   return true;
 }
 
+var avatarTargetPxCache = null;
+
 function resolveAvatarTargetPx() {
   if (typeof getPerformanceMode === "function") {
     var mode = getPerformanceMode();
     if (mode === "balanced") return AVATAR_BALANCED_TARGET_PX;
+  }
+  if (typeof getDeviceBudget === "function") {
+    try {
+      var budget = getDeviceBudget();
+      if (budget && budget.tier === 0) return AVATAR_BALANCED_TARGET_PX;
+    } catch (e) {}
   }
   return AVATAR_TARGET_PX;
 }
 
 export function upgradeAvatarEntry(entry, targetPxOverride) {
   if (!entry || typeof entry.url !== "string") return;
-  if (!AVATAR_HOST.test(entry.url)) return;
+  var url = entry.url;
+  if (url.indexOf("ggpht.com/") === -1 && url.indexOf("googleusercontent.com/") === -1) return;
+  if (url.indexOf("=s") === -1 && url.indexOf("=w") === -1 && url.indexOf("-s") === -1) return;
+  if (!AVATAR_HOST.test(url)) return;
   var targetPx =
     typeof targetPxOverride === "number" && targetPxOverride > 0
       ? targetPxOverride
-      : resolveAvatarTargetPx();
+      : (avatarTargetPxCache !== null ? avatarTargetPxCache : resolveAvatarTargetPx());
   var upgraded = false;
-  var match = SIZE_PARAM.exec(entry.url);
+  var match = SIZE_PARAM.exec(url);
   if (match) {
     if (parseInt(match[1], 10) < targetPx) {
-      entry.url = entry.url.replace(SIZE_PARAM, "=s" + targetPx);
+      entry.url = url.replace(SIZE_PARAM, "=s" + targetPx);
       upgraded = true;
     }
   } else {
-    var whMatch = WH_PARAM.exec(entry.url);
+    var whMatch = WH_PARAM.exec(url);
     if (whMatch) {
       var w = parseInt(whMatch[1], 10);
       var h = parseInt(whMatch[2], 10);
       if (w < targetPx && h < targetPx) {
-        entry.url = entry.url.replace(WH_PARAM, "=w" + targetPx + "-h" + targetPx);
+        entry.url = url.replace(WH_PARAM, "=w" + targetPx + "-h" + targetPx);
         upgraded = true;
       }
     } else {
-      var dashMatch = DASH_SIZE_PARAM.exec(entry.url);
+      var dashMatch = DASH_SIZE_PARAM.exec(url);
       if (dashMatch && parseInt(dashMatch[1], 10) < targetPx) {
-        entry.url = entry.url.replace(DASH_SIZE_PARAM, "-s" + targetPx + "-");
+        entry.url = url.replace(DASH_SIZE_PARAM, "-s" + targetPx + "-");
         upgraded = true;
       }
     }
@@ -114,10 +130,15 @@ export function filterAvatarQuality(result, text) {
   if (!avatarUpgradeAllowed()) return;
   if (typeof text !== "string") return;
   if (!textHasAvatarHost(text)) return;
-  if (typeof walkJsonTree === "function") {
-    walkJsonTree(result, [avatarQualityVisitor], { text: text });
-  } else {
-    walkForAvatarsIterative(result);
+  avatarTargetPxCache = resolveAvatarTargetPx();
+  try {
+    if (typeof walkJsonTree === "function") {
+      walkJsonTree(result, [avatarQualityVisitor], { text: text });
+    } else {
+      walkForAvatarsIterative(result);
+    }
+  } finally {
+    avatarTargetPxCache = null;
   }
 }
 
@@ -136,7 +157,9 @@ export function initAvatarQuality() {
       priority: 50,
       shouldRun: function (_root, meta) {
         if (!avatarUpgradeAllowed()) return false;
-        return !meta || textHasAvatarHost(meta.text);
+        if (meta && !textHasAvatarHost(meta.text)) return false;
+        avatarTargetPxCache = resolveAvatarTargetPx();
+        return true;
       },
     }
   );

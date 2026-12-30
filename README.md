@@ -23,7 +23,7 @@ AxoTube wraps the official YouTube TV interface, strips ads and clutter before t
 
 Features built into AxoTube that you won't find in any other YouTube TV client:
 
-- **Phone & Browser Web Config (`http://<tv-ip>:8090`)** — Scan a QR code or open your TV's IP on a phone or laptop to configure all **208 settings** with live sync, switch between Simple and Advanced mode, search YouTube without hunting-and-pecking on a TV remote, or send video URLs straight to the TV.
+- **Phone & Browser Web Config (`http://<tv-ip>:8090`)** — Scan a QR code or open your TV's IP on a phone or laptop to configure all **223 settings** with live sync, switch between Simple and Advanced mode, search YouTube without hunting-and-pecking on a TV remote, or send video URLs straight to the TV.
 - **Most Replayed Heatmap + One-Press Jump to Peak** — Draws YouTube's "Most Replayed" engagement wave graph directly over the TV progress bar, paired with one-press **Jump to Peak** and **SponsorBlock Highlight** shortcuts—an open alternative to YouTube Premium's Jump Ahead, with an option to hide YouTube's Premium upsell prompt.
 - **No-Reload Playback Speed on LG webOS** — Smoothly changes playback speed on LG webOS TVs (including LG C1 / webOS 6.5) without reloading the video, using MSE timestamp retiming with a brief countdown and tight A/V sync.
 - **Built-In Safe Mode & Live Diagnostics (`/axotube/diagnostics`)** — Automatic Crash-Loop Safe Mode keeps Settings accessible so you never have to reinstall; press **Red** (or open `/axotube/diagnostics`) for service/bundle versions, broken-clock and watchdog telemetry, SponsorBlock/DeArrow/RYD API latency, and QR export.
@@ -37,24 +37,27 @@ Features built into AxoTube that you won't find in any other YouTube TV client:
 ### Ad-Free & Clutter-Free
 - **Clean ad blocking** — Removes video ads, home banners, promo shelves, paid-promotion popups, shopping QR codes, and end-screen cards before they render, while keeping watch history and resume positions intact.
 - **SponsorBlock & DeArrow** — Skip or mute sponsors, intros, outros, self-promotions, interaction reminders, previews, filler, non-music sections, exclusive access, and community chapters—plus colored timeline markers, full-sponsor badges, and on-TV voting/submission. DeArrow replaces clickbait titles and thumbnails with community picks.
-- **Less noise** — Hide Shorts, Live/Gaming rows, "Most Relevant" shelves, the "Ask" AI button, AI-disclosed videos, update reminders, and "Are you still watching?" prompts.
+- **Less noise** — Hide Shorts, Live/Gaming rows, Library tabs, "Most Relevant" shelves, channel rows, the YouTube Music row, the "Ask" AI button, AI-disclosed videos, view counts, members-only videos, paid videos, free films with ads, 4K/8K and auto-dubbed badges, update reminders, and "Are you still watching?" prompts.
 
 ### Playback, Video Quality & Subtitles
 - **Quality, codec & Dolby 5.1 control** — Pre-stream resolution lock with optional 30fps cap, codec preference (VP9, AV1, or H.264), Dolby 5.1 AC-3/EC-3 passthrough prioritization (plus optional `vb=1` Voice Boost blocking), and experimental 1440p/4K playback on 1080p TVs.
 - **Original language & captions** — Always play a video's original audio track and keep untranslated titles (keyless or via YouTube Data API), auto-enable subtitles in your preferred language, pin your language in the translate menu, and fall back through the proxy on HTTP 429 for 65+ auto-translated caption languages.
-- **Player controls & recovery** — Cinema Zoom (zoom/stretch for ultrawide movies), chapter strip and chapter jump, Video Loop (1× or ∞), Start From 0:00, Go Home on video end, fine-grained speed steps, frame-rate matching, remaining-time display, Return YouTube Dislike, exact upload dates, 6-hour long-session stream refresh, and silent SABR freeze recovery.
+- **Player controls & recovery** — Cinema Zoom (zoom/stretch for ultrawide movies), chapter strip and chapter jump, Video Loop (1× or ∞), Start From 0:00, Go Home on video end, stop at the end of a playlist, fine-grained speed steps, frame-rate matching, remaining-time display, Return YouTube Dislike, exact upload dates, 6-hour long-session stream refresh, and silent SABR freeze recovery.
 - **Live streams & smart pause** — Live-edge indicator with one-click jump back to live, compact live chat, options to hide SuperChats or polls, auto-pause on switch, auto-resume on menu close, and Picture-in-Picture / Previous & Next buttons.
+- **Hide player buttons** — Pick which of YouTube's buttons under the player to hide: Join, Subscribe, Like & Dislike, Save, Comments, Description, Previous, Next.
 
 ### Browsing & Discovery
 - **Continue Watching & Watched Videos** — Dedicated Continue Watching shelf on Home, plus leave, dim, or hide watched videos past your chosen percentage—with an optional separate **Watched / Rewatch** row.
+- **Channels left out of Subscriptions** — Pick subscribed channels under **Settings → Home & Browsing → Hide Elements → Subscriptions**; their videos disappear from the Subscriptions page and stay visible everywhere else. Channels are matched by name.
+- **Hide a channel** — "Hide This Channel" in a video's long-press menu removes its videos from every page you open; **Settings → Home & Browsing → Hide Elements → Hidden channels** lists them, and selecting one shows it again. Channels are matched by name.
 - **Snappier browsing** — Fidelity Mode with focus dwell prefetch and thumbnail-over-spinner cover, sharper thumbnails, customizable hover previews (toggle, length, quality, and preview sound), and long-press menu to queue videos up next.
-- **Tidy navigation & search** — Sort Subscriptions A–Z, hide sidebar sections or channels, pick a startup page, refresh Home with one press, and type faster with the optional QWERTY on-screen keyboard or a hardware keyboard.
+- **Tidy navigation & search** — Sort Subscriptions A–Z, sort the sidebar, pin channels to it, hide sidebar sections, channels or the account entry, hide the Watch Later and Liked Videos playlists, pick a startup page, refresh Home with one press, and type faster with the optional QWERTY on-screen keyboard or a hardware keyboard.
 
 ### Remote, Comfort & OLED
 - **OLED Audio Mode & Sleep Timer** — Pure-black screen-off mode (or LG hardware OLED panel off) with a drifting clock and optional bandwidth-saving quality drop, plus a Sleep Timer from 10 minutes to 24 hours (or until the video ends) that then asks whether to keep watching or leave YouTube, or exits the app by itself.
 - **Custom remote shortcuts** — Map Color keys, Info, and Channel Up/Down to your favorite actions, use **0–9 number keys** to jump to 0%–90% or trigger quick shortcuts, and enable One-Press remote mode to control playback without waking the OSD first.
 - **Look & comfort** — Dark-Room Mode (dimmed thumbnails), built-in color presets or custom backgrounds/text colors, shrunk side panel, idle screen dimming, and an on-screen clock (always on or only when paused).
-- **Simple & Advanced Settings** — Keep everyday toggles tidy in Simple mode, or switch to Advanced mode for full access to all **208 settings**.
+- **Simple & Advanced Settings** — Keep everyday toggles tidy in Simple mode, or switch to Advanced mode for full access to all **223 settings**.
 
 ### Phone Sync, Sharing, Casting & Profiles
 - **Phone Web Config & Clean Share QR** — Manage settings, search, or send links from `http://<tv-ip>:8090`, and pop up a scannable QR code (with tracking parameters stripped) to open the current video on your phone.
@@ -84,7 +87,7 @@ All three installers—along with `org.axotube.tv.manifest.json`, the bundle pac
 
 ## Settings
 
-Open YouTube's **Settings** menu and choose **AxoTube Settings**, or press the settings button on your remote. You can also manage all 208 settings from your phone or browser at `http://<tv-ip>:8090` after scanning the pairing QR code.
+Open YouTube's **Settings** menu and choose **AxoTube Settings**, or press the settings button on your remote. You can also manage all 223 settings from your phone or browser at `http://<tv-ip>:8090` after scanning the pairing QR code.
 
 ## How it works
 
@@ -122,7 +125,7 @@ See [docs/build-system.md](docs/build-system.md) for all targeted build and debu
 | `webos/` | LG webOS Homebrew app and companion service |
 | `android/` | Experimental Android TV app, local proxy, and Home Screen integration |
 | `docs/` | Platform install guides (`samsung.md`, `lgtv.md`, `android.md`), Tizen compatibility matrix (`tizen-compatibility.md`), and technical docs |
-| `settings-manifest.json` | Single source of truth for all 208 settings (assembled from `settings/*.json`), menu structure, and migrations |
+| `settings-manifest.json` | Single source of truth for all 223 settings (assembled from `settings/*.json`), menu structure, and migrations |
 | `shared/` | Shared settings validation and host protocol definitions |
 | `tests/` | Automated regression test suite |
 

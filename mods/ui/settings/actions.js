@@ -13,6 +13,7 @@ import {
   segmentMode,
   writeSegmentMode,
 } from "./treeBuilder.js";
+import { pressSidebarOrderRow } from "./sidebarOrder.js";
 
 // Custom action registry for extensible TV settings actions
 const ACTION_REGISTRY = {};
@@ -91,7 +92,7 @@ export function createSettingsActionHandler(getNodes, showPanel, rebuildTree) {
         location.href = DIAGNOSTICS_URL;
         return;
       case "SETTINGS_LAUNCH":
-        setLaunchMode(p.debugger, (ok) => {
+        setLaunchMode(typeof p.mode === "string" ? p.mode : p.debugger, (ok) => {
           showToast(
             t("app.name"),
             ok ? t("settings.advanced.launch.saved") : t("settings.advanced.launch.failed"),
@@ -111,6 +112,9 @@ export function createSettingsActionHandler(getNodes, showPanel, rebuildTree) {
       }
       case "SETTINGS_SET":
         applyAndRefresh(() => writeClientSetting(p.key, p.valName, p.value), p.panel, p.index, true);
+        return;
+      case "SETTINGS_SORT_SIDEBAR":
+        applyAndRefresh(() => pressSidebarOrderRow(p), p.panel, p.index, false);
         return;
       case "SETTINGS_SEGMENT":
         applyAndRefresh(() => writeSegmentMode(p.category, SEGMENT_NEXT_MODE[segmentMode(p.category)]), p.panel, p.index, false);

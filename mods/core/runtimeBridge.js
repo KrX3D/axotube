@@ -14,6 +14,9 @@ import {
   KEY_PRIORITIES,
   consumeKeyUp,
   swallowNextKeyUp,
+  markNavBusy,
+  isNavBusy,
+  getNavBusyRemainingMs,
 } from "../shared/keyDispatcher.js";
 import * as ytSelectors from "../shared/ytSelectors.js";
 import { getPlatformCapabilities, getActivePlatformId } from "../platforms/index.js";
@@ -52,9 +55,11 @@ import { getPairingInfo, setPairingInfo, pairingInfoAge } from "../shared/pairin
 import { formatClock } from "../shared/clockFormat.js";
 import { reportNonFatal, getDiagErrors as getDiagTelemetryErrors } from "../shared/diagTelemetry.js";
 import { debugLog, debugLogsOn } from "../shared/debugLog.js";
+import { filterPlayerButtons, isPlayerButtonHidden } from "../features/playerButtonHider.js";
 import { subscribeDom, subscribeBodyClass, subscribeElement, observeDirectChildren, resetDomBus } from "../shared/domBus.js";
 import { setStyle, removeStyle, hasStyle, clearAllStyles } from "../shared/styleManager.js";
 import { scheduleInterval, scheduleTimeout, clearAllTimers, resetScheduler, getActiveTimeoutCount } from "../shared/scheduler.js";
+import { scanYttv, findInYttv, resetYttvScannerCache } from "../shared/yttvScanner.js";
 import {
   subscribeRoute,
   subscribeVisibility,
@@ -70,6 +75,8 @@ import * as hqThumbnails from "../shared/hqThumbnails.js";
 import AXOTUBE_VERSION from "../version.js";
 import { deArrowTitleFor, getDeArrowData, getOriginalTile } from "../chunks/browseFeedsLazy.js";
 import { getResolutionClampInfo } from "../features/preferredVideoQuality.js";
+import { cardVideoId, knownUploaders, nameKey, resolveUploaders, uploaderOf } from "../features/subscriptionFilter.js";
+import { getPinnedChannels, getSidebarEntries, listSidebarEntries, moveSidebarEntry } from "../features/sidebarLayout.js";
 import { registerManagedCache } from "../features/sessionStability.js";
 import { detectSsaiAdState } from "../features/ads/player.js";
 import { attemptSsaiAdRecovery, resetSsaiRecoveryStateForTests } from "../features/ads/fallback.js";
@@ -126,10 +133,14 @@ export function installRuntimeBridge(winOverride) {
     sbJumpHighlightMenuItem: ytUI.sbJumpHighlightMenuItem,
     sbUpvoteMenuItem: ytUI.sbUpvoteMenuItem,
     videoDetailsMenuItem: ytUI.videoDetailsMenuItem,
+    hideChannelMenuItem: ytUI.hideChannelMenuItem,
     registerKeyHandler: registerKeyHandler,
     KEY_PRIORITIES: KEY_PRIORITIES || _eventBusKeyPriorities,
     consumeKeyUp: consumeKeyUp,
     swallowNextKeyUp: swallowNextKeyUp,
+    markNavBusy: markNavBusy,
+    isNavBusy: isNavBusy,
+    getNavBusyRemainingMs: getNavBusyRemainingMs,
     ytSelectors: ytSelectors,
     YT_SELECTORS: ytSelectors.YT_SELECTORS,
     isTextInputActive: ytSelectors.isTextInputActive,
@@ -198,6 +209,8 @@ export function installRuntimeBridge(winOverride) {
     getDiagErrors: getDiagTelemetryErrors,
     debugLog: debugLog,
     debugLogsOn: debugLogsOn,
+    filterPlayerButtons: filterPlayerButtons,
+    isPlayerButtonHidden: isPlayerButtonHidden,
     subscribeDom: subscribeDom,
     subscribeBodyClass: subscribeBodyClass,
     subscribeElement: subscribeElement,
@@ -212,6 +225,9 @@ export function installRuntimeBridge(winOverride) {
     clearAllTimers: clearAllTimers,
     resetScheduler: resetScheduler,
     getActiveTimeoutCount: getActiveTimeoutCount,
+    scanYttv: scanYttv,
+    findInYttv: findInYttv,
+    resetYttvScannerCache: resetYttvScannerCache,
     subscribeRoute: subscribeRoute,
     subscribeVisibility: subscribeVisibility,
     subscribeKey: subscribeKey,
@@ -228,6 +244,15 @@ export function installRuntimeBridge(winOverride) {
     getDeArrowData: getDeArrowData,
     getOriginalTile: getOriginalTile,
     getResolutionClampInfo: getResolutionClampInfo,
+    cardVideoId: cardVideoId,
+    knownUploaders: knownUploaders,
+    nameKey: nameKey,
+    resolveUploaders: resolveUploaders,
+    uploaderOf: uploaderOf,
+    getPinnedChannels: getPinnedChannels,
+    getSidebarEntries: getSidebarEntries,
+    listSidebarEntries: listSidebarEntries,
+    moveSidebarEntry: moveSidebarEntry,
     registerManagedCache: registerManagedCache,
     detectSsaiAdState: detectSsaiAdState,
     attemptSsaiAdRecovery: attemptSsaiAdRecovery,

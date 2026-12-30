@@ -105,6 +105,23 @@ var YT_SELECTORS = {
   ],
 };
 
+var OVERLAY_DIRECT_IDS = [
+  "axo-video-details-modal",
+  "axotube-share-qr-modal",
+  "axo-audio-mode-overlay",
+  "axo-sleep-timer-overlay",
+];
+var OVERLAY_DIRECT_TAGS = [
+  "ytlr-engagement-panel-section-list-renderer",
+  "ytlr-dialog-layout-renderer",
+  "ytlr-modal-dialog-renderer",
+  "ytlr-modal-overlay-renderer",
+  "ytlr-dialog-renderer",
+];
+var OVERLAY_STAGE_CHILD_SELECTOR =
+  "ytlr-overlay-panel-renderer, ytlr-overlay-section-renderer, ytlr-animated-overlay, ytlr-dialog-layout-renderer, ytlr-dialog-renderer";
+var OVERLAY_POPUP_CHILD_SELECTOR =
+  "ytlr-overlay-section-renderer, ytlr-overlay-panel-renderer, ytlr-dialog-renderer";
 var CORE_HEALTH_KEYS = ["video", "player", "watchPage", "overlayContainer", "tile"];
 
 function resolveRoot(root) {
@@ -354,6 +371,16 @@ var overlayCacheValue = false;
 var overlayCacheTime = 0;
 var overlayCacheValid = false;
 var overlayCacheFlushDepth = 0;
+var watchActiveFlushValid = false;
+var watchActiveFlushWin = null;
+var watchActiveFlushDoc = null;
+var watchActiveFlushHash = "";
+var watchActiveFlushValue = false;
+var computedHiddenCache = null;
+var ttlHiddenCache = null;
+var ttlHiddenCacheAt = 0;
+var ttlHiddenCacheGen = -1;
+var ttlHiddenCacheWin = null;
 
 function getOverlayCacheNow() {
   if (typeof performance !== "undefined" && performance && typeof performance.now === "function") {
@@ -366,11 +393,21 @@ function invalidateOverlayCache() {
   overlayCacheValid = false;
   overlayCacheDoc = null;
   overlayCacheTime = 0;
+  watchActiveFlushValid = false;
+  watchActiveFlushWin = null;
+  watchActiveFlushDoc = null;
+  watchActiveFlushHash = "";
+  computedHiddenCache = null;
+  ttlHiddenCache = null;
+  ttlHiddenCacheAt = 0;
+  ttlHiddenCacheGen = -1;
+  ttlHiddenCacheWin = null;
 }
 
 function beginOverlayCacheFlush() {
   if (overlayCacheFlushDepth === 0) {
     invalidateOverlayCache();
+    if (typeof WeakMap === "function") computedHiddenCache = new WeakMap();
   }
   overlayCacheFlushDepth += 1;
 }
@@ -378,6 +415,13 @@ function beginOverlayCacheFlush() {
 function endOverlayCacheFlush() {
   if (overlayCacheFlushDepth > 0) {
     overlayCacheFlushDepth -= 1;
+  }
+  if (overlayCacheFlushDepth === 0) {
+    watchActiveFlushValid = false;
+    watchActiveFlushWin = null;
+    watchActiveFlushDoc = null;
+    watchActiveFlushHash = "";
+    computedHiddenCache = null;
   }
 }
 
@@ -401,19 +445,83 @@ function isCheaplyClosingOrHidden(el) {
 
 function hasComputedHiddenStyle(el, win) {
   if (!el || !win || typeof win.getComputedStyle !== "function") return false;
+  if (computedHiddenCache && computedHiddenCache.has(el)) {
+    return computedHiddenCache.get(el);
+  }
+  var useTtl = typeof win.__AXOTUBE_INVALIDATE_GCS_CACHE__ === "function" && typeof WeakMap === "function";
+  var now = 0;
+  if (useTtl) {
+    now = getOverlayCacheNow();
+    var curGen = typeof win.__AXOTUBE_GCS_GEN__ === "number" ? win.__AXOTUBE_GCS_GEN__ : -1;
+    if (
+      ttlHiddenCache &&
+      ttlHiddenCacheWin === win &&
+      ttlHiddenCacheGen === curGen &&
+      now - ttlHiddenCacheAt >= 0 &&
+      now - ttlHiddenCacheAt < OVERLAY_CACHE_TTL_MS
+    ) {
+      if (ttlHiddenCache.has(el)) {
+        var cachedVal = ttlHiddenCache.get(el);
+        if (computedHiddenCache) computedHiddenCache.set(el, cachedVal);
+        return cachedVal;
+      }
+    } else {
+      ttlHiddenCache = new WeakMap();
+      ttlHiddenCacheAt = now;
+      ttlHiddenCacheGen = curGen;
+      ttlHiddenCacheWin = win;
+    }
+  }
+  var hidden = false;
   try {
     var st = win.getComputedStyle(el);
     if (st && (st.display === "none" || st.visibility === "hidden" || st.opacity === "0")) {
-      return true;
+      hidden = true;
     }
   } catch (e) {}
-  return false;
+  if (computedHiddenCache) {
+    computedHiddenCache.set(el, hidden);
+  }
+  if (useTtl && ttlHiddenCache) {
+    ttlHiddenCache.set(el, hidden);
+  }
+  return hidden;
 }
+
+var HIDDEN_CHECK_ROOT_TAGS = {
+  "ytlr-surface-page": 1,
+  "ytlr-watch-default": 1,
+  "ytlr-watch-page": 1,
+  "ytlr-player-page": 1,
+  "ytlr-browse-page": 1,
+  "ytlr-search-page": 1,
+  "ytlr-classic-search-page": 1,
+  "ytlr-shorts-page": 1,
+  "ytlr-playback-preview": 1,
+  "ytlr-inline-preview-player": 1,
+  "ytlr-overlay-panel-renderer": 1,
+  "ytlr-overlay-section-renderer": 1,
+  "ytlr-animated-overlay": 1,
+  "ytlr-engagement-panel-section-list-renderer": 1,
+  "ytlr-modal-dialog-renderer": 1,
+  "ytlr-dialog-renderer": 1,
+  "yt-unified-overlay-stage": 1,
+  "ytlr-popup-container": 1,
+  "ytlr-player": 1,
+  "ytlr-screen": 1,
+  "ytlr-section-list-renderer": 1,
+  "ytlr-pivot": 1,
+  "ytlr-watch-next-shelf": 1,
+  "ytlr-video-with-context-renderer": 1,
+};
 
 function hasAncestorHidingHint(el) {
   if (!el) return false;
-  if (el.style && (el.style.cssText || el.style.display || el.style.visibility || el.style.opacity)) {
+  if (el.style && (el.style.display || el.style.visibility || el.style.opacity)) {
     return true;
+  }
+  if (typeof el.getAttribute === "function") {
+    if (el.getAttribute("active") === "false") return true;
   }
   var cls = typeof el.className === "string" ? el.className : "";
   if (cls) {
@@ -424,7 +532,9 @@ function hasAncestorHidingHint(el) {
       lower.indexOf("close") !== -1 ||
       lower.indexOf("closing") !== -1 ||
       lower.indexOf("collapsed") !== -1 ||
-      lower.indexOf("invisible") !== -1
+      lower.indexOf("invisible") !== -1 ||
+      lower.indexOf("zylon-inactive") !== -1 ||
+      lower.indexOf("offscreen") !== -1
     ) {
       return true;
     }
@@ -443,10 +553,22 @@ function isElementClosingOrHidden(el, win) {
   var w = resolveWin(win, el && el.ownerDocument);
   var innerList = YT_SELECTORS.overlayPanelInner;
   var innerNodes = null;
-  if (typeof el.querySelector === "function") {
+  if (typeof el.getElementsByTagName === "function") {
     for (var i = 0; i < innerList.length; i++) {
       try {
-        var inner = el.querySelector(innerList[i]);
+        var inList = el.getElementsByTagName(innerList[i]);
+        if (inList && inList.length) {
+          var innerFast = inList[0];
+          if (isCheaplyClosingOrHidden(innerFast)) return true;
+          if (!innerNodes) innerNodes = [];
+          innerNodes.push(innerFast);
+        }
+      } catch (e) {}
+    }
+  } else if (typeof el.querySelector === "function") {
+    for (var qi = 0; qi < innerList.length; qi++) {
+      try {
+        var inner = el.querySelector(innerList[qi]);
         if (inner) {
           if (isCheaplyClosingOrHidden(inner)) return true;
           if (!innerNodes) innerNodes = [];
@@ -474,6 +596,49 @@ function isElementClosingOrHidden(el, win) {
   return false;
 }
 
+function hasVisibleInList(list, w) {
+  if (!list || !list.length) return false;
+  for (var i = 0; i < list.length; i++) {
+    if (!isElementClosingOrHidden(list[i], w)) return true;
+  }
+  return false;
+}
+
+function hasVisibleInScopedContainers(container, tagName, childSelector, w) {
+  var containers = container.getElementsByTagName(tagName);
+  if (!containers || !containers.length) return false;
+  for (var c = 0; c < containers.length; c++) {
+    var root = containers[c];
+    if (!root || (root.children && root.children.length === 0)) continue;
+    if (typeof root.querySelectorAll !== "function") continue;
+    var matches = root.querySelectorAll(childSelector);
+    if (hasVisibleInList(matches, w)) return true;
+  }
+  return false;
+}
+
+function checkOpenOverlayFast(container, w) {
+  var i;
+  if (typeof container.getElementById === "function") {
+    for (i = 0; i < OVERLAY_DIRECT_IDS.length; i++) {
+      var byId = container.getElementById(OVERLAY_DIRECT_IDS[i]);
+      if (byId && !isElementClosingOrHidden(byId, w)) return true;
+    }
+  }
+  for (i = 0; i < OVERLAY_DIRECT_TAGS.length; i++) {
+    if (hasVisibleInList(container.getElementsByTagName(OVERLAY_DIRECT_TAGS[i]), w)) return true;
+  }
+  if (typeof container.getElementsByClassName === "function") {
+    if (hasVisibleInList(container.getElementsByClassName("axo-settings-open"), w)) return true;
+  }
+  if (hasVisibleInScopedContainers(container, "yt-unified-overlay-stage", OVERLAY_STAGE_CHILD_SELECTOR, w)) return true;
+  if (hasVisibleInScopedContainers(container, "ytlr-popup-container", OVERLAY_POPUP_CHILD_SELECTOR, w)) return true;
+  if (typeof container.querySelectorAll === "function") {
+    if (hasVisibleInList(container.querySelectorAll("[role='dialog']"), w)) return true;
+  }
+  return false;
+}
+
 function hasOpenOverlayInDom(doc, win, opts) {
   var container = resolveRoot(doc);
   if (!container) return false;
@@ -490,15 +655,17 @@ function hasOpenOverlayInDom(doc, win, opts) {
   }
   var w = resolveWin(win, container);
   var result = false;
+  var prevCache = computedHiddenCache;
+  if (!prevCache && typeof WeakMap === "function") computedHiddenCache = new WeakMap();
   try {
-    var nodes = queryAll("overlayAll", container);
-    for (var i = 0; i < nodes.length; i++) {
-      if (!isElementClosingOrHidden(nodes[i], w)) {
-        result = true;
-        break;
-      }
+    if (typeof container.getElementsByTagName === "function") {
+      result = checkOpenOverlayFast(container, w);
+    } else {
+      result = hasVisibleInList(queryAll("overlayAll", container), w);
     }
-  } catch (e) {}
+  } catch (e) {} finally {
+    computedHiddenCache = prevCache;
+  }
   if (canUseCache) {
     overlayCacheDoc = container;
     overlayCacheValue = result;
@@ -513,7 +680,15 @@ function isNodeHiddenInTree(win, doc, el) {
   var depth = 0;
   while (node && node !== doc && depth < 12) {
     if (node.nodeType && node.nodeType !== 1) break;
-    if (isSelfClosingOrHidden(node, win)) return true;
+    if (isCheaplyClosingOrHidden(node)) return true;
+    var tag = node.tagName ? String(node.tagName).toLowerCase() : "";
+    if (
+      node === el ||
+      HIDDEN_CHECK_ROOT_TAGS[tag] ||
+      hasAncestorHidingHint(node)
+    ) {
+      if (hasComputedHiddenStyle(node, win)) return true;
+    }
     node = node.parentNode;
     depth += 1;
   }
@@ -543,18 +718,28 @@ function getFocusedLeaf(doc, win) {
       return active;
     }
   }
-  if (typeof d.querySelectorAll === "function") {
-    try {
-      var list = d.querySelectorAll(".zylon-focus"), best = null, bestD = -1;
-      for (var i = 0; list && i < list.length; i++) {
-        var el = list[i];
-        if (!el || isNodeHiddenInTree(w, d, el) || hasFocusChild(el, w, d)) continue;
-        var depth = 0, cur = el;
-        while (cur && cur.parentNode && depth < 64) { cur = cur.parentNode; depth += 1; }
-        if (depth >= bestD) { bestD = depth; best = el; }
+  var list = null;
+  if (typeof d.getElementsByClassName === "function") {
+    try { list = d.getElementsByClassName("zylon-focus"); } catch (e) {}
+  } else if (typeof d.querySelectorAll === "function") {
+    try { list = d.querySelectorAll(".zylon-focus"); } catch (e) {}
+  }
+  if (list && list.length) {
+    // O(n) single pass picking the last-deepest visible .zylon-focus element (stable on Chromium 38-56).
+    var bestEl = null;
+    var bestDepth = -1;
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (!el || isCheaplyClosingOrHidden(el)) continue;
+      var depth = 0;
+      var cur = el;
+      while (cur && cur.parentNode && depth < 64) { cur = cur.parentNode; depth += 1; }
+      if (depth >= bestDepth && !isNodeHiddenInTree(w, d, el)) {
+        bestEl = el;
+        bestDepth = depth;
       }
-      if (best) return best;
-    } catch (e) {}
+    }
+    if (bestEl) return bestEl;
   }
   return active;
 }
@@ -562,18 +747,62 @@ function getFocusedLeaf(doc, win) {
 function isPlayerControlsVisible(doc, win) {
   var d = resolveRoot(doc);
   if (!d) return false;
-  var w = resolveWin(win, d), nodes = queryAll(["ytlr-progress-bar", "ytlr-player-actions-container"], d);
-  for (var i = 0; i < nodes.length; i++) {
-    if (nodes[i] && !isNodeHiddenInTree(w, d, nodes[i]) && !hasZeroRect(nodes[i])) return true;
+  var w = resolveWin(win, d);
+  var prevCache = computedHiddenCache;
+  if (!prevCache && typeof WeakMap === "function") computedHiddenCache = new WeakMap();
+  try {
+    if (typeof d.getElementsByTagName === "function") {
+      var tags = ["ytlr-progress-bar", "ytlr-player-actions-container"];
+      for (var t = 0; t < tags.length; t++) {
+        var list = null;
+        try { list = d.getElementsByTagName(tags[t]); } catch (e) {}
+        for (var j = 0; list && j < list.length; j++) {
+          if (list[j] && !isNodeHiddenInTree(w, d, list[j]) && !hasZeroRect(list[j])) return true;
+        }
+      }
+      return false;
+    }
+    var nodes = queryAll(["ytlr-progress-bar", "ytlr-player-actions-container"], d);
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i] && !isNodeHiddenInTree(w, d, nodes[i]) && !hasZeroRect(nodes[i])) return true;
+    }
+    return false;
+  } finally {
+    computedHiddenCache = prevCache;
   }
-  return false;
 }
 
 function hasVisibleFocusedElement(win, doc, selector, tagFallback) {
   if (!doc) return false;
   var requireFocusClass = typeof selector === "string" && selector.indexOf(".zylon-focus") !== -1;
-  var scope = getActiveScopeRoot(doc, "container") || doc;
   var i;
+  // Fast path: live O(1) tag/id lookup avoids up to 3 full-DOM CSS selector queries per check.
+  if (tagFallback && typeof tagFallback === "string") {
+    if (tagFallback.charAt(0) === "#" && typeof doc.getElementById === "function") {
+      try {
+        var byId = doc.getElementById(tagFallback.slice(1));
+        if (!byId) return false;
+        return (!requireFocusClass || hasClass(byId, "zylon-focus")) && !isNodeHiddenInTree(win, doc, byId);
+      } catch (e) {}
+    } else if (tagFallback.charAt(0) !== "." && typeof doc.getElementsByTagName === "function") {
+      try {
+        var byTag = doc.getElementsByTagName(tagFallback);
+        if (!byTag || !byTag.length) return false;
+        for (i = 0; i < byTag.length; i++) {
+          var tNode = byTag[i];
+          if (
+            tNode &&
+            (!requireFocusClass || hasClass(tNode, "zylon-focus")) &&
+            !isNodeHiddenInTree(win, doc, tNode)
+          ) {
+            return true;
+          }
+        }
+        return false;
+      } catch (e) {}
+    }
+  }
+  var scope = getActiveScopeRoot(doc, "container") || doc;
   if (typeof scope.querySelectorAll === "function") {
     try {
       var focusedNodes = scope.querySelectorAll(selector);
@@ -615,12 +844,31 @@ function hasVisibleFocusedElement(win, doc, selector, tagFallback) {
 }
 
 function hasActiveInlinePreview(win, doc) {
-  if (!doc || typeof doc.querySelector !== "function") return false;
+  if (!doc) return false;
   var preview = null;
   var selectors = YT_SELECTORS.inlinePreview;
+  var hasTag = typeof doc.getElementsByTagName === "function";
+  var hasId = typeof doc.getElementById === "function";
+  var hasQs = typeof doc.querySelector === "function";
   for (var i = 0; i < selectors.length; i++) {
     try {
-      var candidate = doc.querySelector(selectors[i]);
+      var sel = selectors[i];
+      var candidate = null;
+      if (sel.charAt(0) === "#" && hasId) {
+        candidate = doc.getElementById(sel.slice(1));
+      } else if (sel.charAt(0) !== "." && sel.indexOf(" ") === -1 && hasTag) {
+        var cList = doc.getElementsByTagName(sel);
+        if (cList && cList.length) {
+          for (var ci = 0; ci < cList.length; ci++) {
+            if (cList[ci] && !isNodeHiddenInTree(win, doc, cList[ci])) {
+              candidate = cList[ci];
+              break;
+            }
+          }
+        }
+      } else if (hasQs) {
+        candidate = doc.querySelector(sel);
+      }
       if (candidate && !isNodeHiddenInTree(win, doc, candidate)) {
         preview = candidate;
         break;
@@ -639,6 +887,18 @@ function hasActiveInlinePreview(win, doc) {
     } catch (e) {}
   }
   // If an inline preview player is visible and no visible watch page root exists, treat as preview.
+  if (hasTag) {
+    var watchTags = YT_SELECTORS.watchPage;
+    for (var wt = 0; wt < watchTags.length; wt++) {
+      try {
+        var wList = doc.getElementsByTagName(watchTags[wt]);
+        for (var wi = 0; wList && wi < wList.length; wi++) {
+          if (wList[wi] && !isNodeHiddenInTree(win, doc, wList[wi])) return false;
+        }
+      } catch (e) {}
+    }
+    return true;
+  }
   var watchNodes = queryAll("watchPage", doc);
   for (var j = 0; j < watchNodes.length; j++) {
     if (!isNodeHiddenInTree(win, doc, watchNodes[j])) {
@@ -670,8 +930,24 @@ function isWatchPageActive(win, doc) {
     return false;
   }
   if (!d) return true;
+  if (
+    overlayCacheFlushDepth > 0 &&
+    watchActiveFlushValid &&
+    watchActiveFlushWin === w &&
+    watchActiveFlushDoc === d &&
+    watchActiveFlushHash === hash
+  ) {
+    return watchActiveFlushValue;
+  }
   var pageType = getPageType(d);
   if (pageType && pageType !== "WEB_PAGE_TYPE_WATCH") {
+    if (overlayCacheFlushDepth > 0) {
+      watchActiveFlushValid = true;
+      watchActiveFlushWin = w;
+      watchActiveFlushDoc = d;
+      watchActiveFlushHash = hash;
+      watchActiveFlushValue = false;
+    }
     return false;
   }
   var nonWatch = [
@@ -684,13 +960,24 @@ function isWatchPageActive(win, doc) {
     "ytlr-inline-preview-player",
     "#inline-preview-player",
   ];
+  var active = true;
   for (var i = 0; i < nonWatch.length; i++) {
-    if (hasVisibleFocusedElement(w, d, nonWatch[i] + ".zylon-focus", nonWatch[i])) return false;
+    if (hasVisibleFocusedElement(w, d, nonWatch[i] + ".zylon-focus", nonWatch[i])) {
+      active = false;
+      break;
+    }
   }
-  if (hasActiveInlinePreview(w, d)) {
-    return false;
+  if (active && hasActiveInlinePreview(w, d)) {
+    active = false;
   }
-  return true;
+  if (overlayCacheFlushDepth > 0) {
+    watchActiveFlushValid = true;
+    watchActiveFlushWin = w;
+    watchActiveFlushDoc = d;
+    watchActiveFlushHash = hash;
+    watchActiveFlushValue = active;
+  }
+  return active;
 }
 
 function isTextInputElement(el) {

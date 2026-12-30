@@ -89,8 +89,12 @@ function clearSkipNoticeTimer(clearFn) {
   }
 }
 
+var skipNoticeMounted = false;
+
 export function hideSkipNotice(docOverride, clearFn) {
   clearSkipNoticeTimer(clearFn);
+  if (!skipNoticeMounted && docOverride === undefined) return false;
+  skipNoticeMounted = false;
   var doc = getDoc(docOverride);
   if (!doc || typeof doc.getElementById !== "function") return false;
   var existing = doc.getElementById(SKIP_NOTICE_HUD_ID);
@@ -109,6 +113,7 @@ export function mountSkipNoticeHud(text, opts) {
   clearSkipNoticeTimer(o.clearTimeout);
 
   var el = typeof doc.getElementById === "function" ? doc.getElementById(SKIP_NOTICE_HUD_ID) : null;
+  skipNoticeMounted = true;
   if (!el) {
     el = doc.createElement("div");
     el.id = SKIP_NOTICE_HUD_ID;
@@ -261,43 +266,18 @@ export function showReskipToast(names, deps) {
 
 export function showMutePill(categoryLabel, remainingSec, docOverride) {
   var doc = getDoc(docOverride);
-  if (!doc || !doc.body || typeof doc.createElement !== "function") return null;
-
-  var el = typeof doc.getElementById === "function" ? doc.getElementById(MUTE_HUD_ID) : null;
-  if (!el) {
-    el = doc.createElement("div");
-    el.id = MUTE_HUD_ID;
-    el.className = "axotube-sb-mute-pill";
-    if (typeof el.setAttribute === "function") {
-      el.setAttribute("role", "status");
-    }
-    if (el.style) {
-      el.style.position = "fixed";
-      el.style.top = "32px";
-      el.style.right = "48px";
-      el.style.padding = "8px 16px";
-      el.style.borderRadius = "999px";
-      el.style.backgroundColor = "rgba(18, 18, 22, 0.86)";
-      el.style.border = "1px solid rgba(255, 255, 255, 0.2)";
-      el.style.color = "#ffffff";
-      el.style.fontFamily = '"YouTube Sans", Roboto, Arial, sans-serif';
-      el.style.fontSize = "18px";
-      el.style.fontWeight = "500";
-      el.style.lineHeight = "1.2";
-      el.style.pointerEvents = "none";
-      el.style.zIndex = "99989";
-    }
-    if (typeof doc.body.appendChild === "function") {
-      doc.body.appendChild(el);
-    }
-  }
-
+  hideMutePill(doc);
   var label = categoryLabel || "Segment";
   var rem = typeof remainingSec === "number" && isFinite(remainingSec) && remainingSec > 0
     ? Math.ceil(remainingSec)
     : 0;
-  el.textContent = rem > 0 ? "Muted " + label + " \u00b7 Unmutes in " + rem + "s" : "Muted " + label;
-  return el;
+  var msg = rem > 0 ? "Muted " + label + " \u00b7 Unmutes in " + rem + "s" : "Muted " + label;
+  if (typeof showToast === "function") {
+    try {
+      showToast(t("app.name") || "AxoTube", msg);
+    } catch (e) {}
+  }
+  return null;
 }
 
 export function hideMutePill(docOverride) {

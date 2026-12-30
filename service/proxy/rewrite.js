@@ -18,15 +18,15 @@ function extractHostname(origin) {
 
 function hasRewritableToken(text) {
   return (
-    text.indexOf("youtube.com") !== -1 ||
-    text.indexOf("youtu.be") !== -1 ||
-    text.indexOf("ytimg.com") !== -1 ||
     text.indexOf("googlevideo.com") !== -1 ||
+    text.indexOf("youtube.com") !== -1 ||
+    text.indexOf("ytimg.com") !== -1 ||
     text.indexOf("gstatic.com") !== -1 ||
     text.indexOf("ggpht.com") !== -1 ||
-    text.indexOf("clients1.google.com") !== -1 ||
     text.indexOf("googleapis.com") !== -1 ||
     text.indexOf("yt3.googleusercontent.com") !== -1 ||
+    text.indexOf("clients1.google.com") !== -1 ||
+    text.indexOf("youtu.be") !== -1 ||
     text.indexOf("location.href") !== -1 ||
     text.indexOf("location.toString") !== -1 ||
     text.indexOf("euri:") !== -1 ||
@@ -36,9 +36,672 @@ function hasRewritableToken(text) {
   );
 }
 
+var HEAVY_CSS_HINT_RE = /backdrop-filter|box-shadow|blur\(|@media\s+print|:hover|shimmer|skeleton|pulse|glow|breathing/i;
+var FOCUS_SELECTOR_RE = /focus/i;
+var PRINT_MEDIA_RE = /^@media\s+print\b/i;
+var HOVER_ONLY_PROTECTED_RE = /focus|active|checked|disabled|selected|zylon/i;
+var HEAVY_ANIM_VALUE_RE = /\b(?:shimmer|skeleton|pulse|glow|breathing)\b/i;
+var SOLID_RING_SHADOW_RE = /^(?:inset\s+)?0(?:px)?\s+0(?:px)?\s+0(?:px)?\s+/i;
+
+var NOT_HOVER_RE = /:not\([^)]*:hover/i;
+
+function isHoverOnlySelector(trimmedSel) {
+  if (!trimmedSel || trimmedSel.indexOf(":hover") === -1) return false;
+  var parts = trimmedSel.split(",");
+  for (var i = 0; i < parts.length; i++) {
+    var p = parts[i].trim();
+    if (!p) continue;
+    if (p.indexOf(":hover") === -1 || NOT_HOVER_RE.test(p) || HOVER_ONLY_PROTECTED_RE.test(p)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// Checks whether a CSS box-shadow value is a crisp solid outline/focus ring
+// (zero blur radius) so we preserve focus rings while removing blurred drop shadows.
+function isSolidRingBoxShadow(val) {
+  var v = String(val || "").trim();
+  if (!v) return false;
+  var lower = v.toLowerCase();
+  if (lower === "none" || lower === "inherit" || lower === "initial" || lower === "unset") return true;
+  if (lower.indexOf("var(") !== -1) return true;
+  // Multiple comma-separated shadows: keep only if every layer is a solid 0-blur ring.
+  var depth = 0;
+  var start = 0;
+  for (var i = 0; i <= v.length; i++) {
+    var ch = i < v.length ? v.charAt(i) : ",";
+    if (ch === "(") depth += 1;
+    else if (ch === ")") depth = depth > 0 ? depth - 1 : 0;
+    else if (ch === "," && depth === 0) {
+      var part = v.slice(start, i).trim();
+      if (!SOLID_RING_SHADOW_RE.test(part)) return false;
+      start = i + 1;
+    }
+  }
+  return true;
+}
+
+function isBlurBoundaryChar(ch) {
+  return !ch || ch === " " || ch === "\t" || ch === "\n" || ch === "\r" || ch === "\f" || ch === "," || ch === "/" || ch === ")";
+}
+
+function stripBlurTokensFromFilter(val) {
+  var s = String(val || "");
+  var len = s.length;
+  var out = "";
+  var inStr = "";
+  var inComment = false;
+  var parenDepth = 0;
+  var removedAny = false;
+  var lastKept = "";
+  var i = 0;
+
+  while (i < len) {
+    var ch = s.charAt(i);
+    var next = i + 1 < len ? s.charAt(i + 1) : "";
+    if (inComment) {
+      out += ch;
+      if (ch === "*" && next === "/") {
+        out += "/";
+        inComment = false;
+        lastKept = "/";
+        i += 2;
+        continue;
+      }
+      i += 1;
+      continue;
+    }
+    if (inStr) {
+      out += ch;
+      if (ch === "\\") {
+        if (i + 1 < len) { out += next; i += 2; }
+        else i += 1;
+        continue;
+      }
+      if (ch === inStr) {
+        inStr = "";
+        lastKept = ch;
+      }
+      i += 1;
+      continue;
+    }
+    if (ch === "/" && next === "*") {
+      out += "/*";
+      inComment = true;
+      i += 2;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      inStr = ch;
+      out += ch;
+      i += 1;
+      continue;
+    }
+    if (parenDepth === 0 && isBlurBoundaryChar(lastKept) && s.slice(i, i + 4).toLowerCase() === "blur") {
+      var j = i + 4;
+      while (j < len) {
+        var ws = s.charAt(j);
+        if (ws !== " " && ws !== "\t" && ws !== "\n" && ws !== "\r" && ws !== "\f") break;
+        j += 1;
+      }
+      if (j < len && s.charAt(j) === "(") {
+        var depth = 1;
+        var k = j + 1;
+        var innerStr = "";
+        var innerComment = false;
+        while (k < len && depth > 0) {
+          var ich = s.charAt(k);
+          var inext = k + 1 < len ? s.charAt(k + 1) : "";
+          if (innerComment) {
+            if (ich === "*" && inext === "/") { innerComment = false; k += 2; continue; }
+            k += 1;
+            continue;
+          }
+          if (innerStr) {
+            if (ich === "\\") { k += 2; continue; }
+            if (ich === innerStr) innerStr = "";
+            k += 1;
+            continue;
+          }
+          if (ich === "/" && inext === "*") { innerComment = true; k += 2; continue; }
+          if (ich === '"' || ich === "'") { innerStr = ich; k += 1; continue; }
+          if (ich === "(") depth += 1;
+          else if (ich === ")") depth -= 1;
+          k += 1;
+        }
+        if (depth !== 0) {
+          return null;
+        }
+        removedAny = true;
+        i = k;
+        continue;
+      }
+    }
+    if (ch === "(") parenDepth += 1;
+    else if (ch === ")") parenDepth = parenDepth > 0 ? parenDepth - 1 : 0;
+    out += ch;
+    lastKept = ch;
+    i += 1;
+  }
+
+  if (!removedAny) return null;
+
+  var norm = "";
+  var nLen = out.length;
+  var nStr = "";
+  var nComment = false;
+  var prevWasSpace = false;
+  for (var n = 0; n < nLen; n++) {
+    var nch = out.charAt(n);
+    var nnext = n + 1 < nLen ? out.charAt(n + 1) : "";
+    if (nComment) {
+      norm += nch;
+      if (nch === "*" && nnext === "/") {
+        norm += "/";
+        nComment = false;
+        n += 1;
+      }
+      prevWasSpace = false;
+      continue;
+    }
+    if (nStr) {
+      norm += nch;
+      if (nch === "\\") {
+        if (n + 1 < nLen) { norm += nnext; n += 1; }
+        continue;
+      }
+      if (nch === nStr) nStr = "";
+      prevWasSpace = false;
+      continue;
+    }
+    if (nch === "/" && nnext === "*") {
+      norm += "/*";
+      nComment = true;
+      n += 1;
+      prevWasSpace = false;
+      continue;
+    }
+    if (nch === '"' || nch === "'") {
+      norm += nch;
+      nStr = nch;
+      prevWasSpace = false;
+      continue;
+    }
+    if (nch === " " || nch === "\t" || nch === "\n" || nch === "\r" || nch === "\f") {
+      if (norm.length > 0 && !prevWasSpace) {
+        norm += " ";
+        prevWasSpace = true;
+      }
+      continue;
+    }
+    norm += nch;
+    prevWasSpace = false;
+  }
+  norm = norm.replace(/\s+$/, "");
+
+  var nonImportant = norm
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/!\s*important\b/gi, "")
+    .trim();
+  if (!nonImportant) return "";
+  return norm;
+}
+
+function shouldStripCssDeclaration(prop, val, isFocusRule) {
+  var p = String(prop || "").trim().toLowerCase();
+  if (p === "backdrop-filter" || p === "-webkit-backdrop-filter") return true;
+  if (p === "filter" || p === "-webkit-filter") {
+    if (!/blur\s*\(/i.test(String(val || ""))) return false;
+    return stripBlurTokensFromFilter(val) === "";
+  }
+  if (p === "box-shadow" || p === "-webkit-box-shadow") {
+    if (isFocusRule) return false;
+    return !isSolidRingBoxShadow(val);
+  }
+  if (p === "animation" || p === "-webkit-animation" || p === "animation-name" || p === "-webkit-animation-name") {
+    return HEAVY_ANIM_VALUE_RE.test(String(val || ""));
+  }
+  return false;
+}
+
+function rewriteCssDeclaration(prop, rawVal, isFocusRule) {
+  var p = String(prop || "").trim().toLowerCase();
+  var valStr = String(rawVal || "");
+  if (p === "filter" || p === "-webkit-filter") {
+    if (/blur\s*\(/i.test(valStr)) {
+      var stripped = stripBlurTokensFromFilter(valStr);
+      if (stripped === null) return { drop: false, replacementVal: null };
+      if (stripped === "") return { drop: true, replacementVal: null };
+      return { drop: false, replacementVal: stripped };
+    }
+    return { drop: false, replacementVal: null };
+  }
+  var cleanVal = valStr.replace(/\/\*[\s\S]*?\*\//g, "").trim();
+  return {
+    drop: shouldStripCssDeclaration(prop, cleanVal, isFocusRule),
+    replacementVal: null
+  };
+}
+
+function filterCssBlockBody(body, isFocusRule) {
+  if (!body || !HEAVY_CSS_HINT_RE.test(body)) return { text: body, changed: false };
+  var len = body.length;
+  var out = "";
+  var segStart = 0;
+  var changed = false;
+  var inStr = "";
+  var inComment = false;
+  var parenDepth = 0;
+  var i = 0;
+
+  while (i < len) {
+    var ch = body.charAt(i);
+    var next = i + 1 < len ? body.charAt(i + 1) : "";
+    if (inComment) {
+      if (ch === "*" && next === "/") { inComment = false; i += 2; continue; }
+      i += 1;
+      continue;
+    }
+    if (inStr) {
+      if (ch === "\\") { i += 2; continue; }
+      if (ch === inStr) inStr = "";
+      i += 1;
+      continue;
+    }
+    if (ch === "/" && next === "*") { inComment = true; i += 2; continue; }
+    if (ch === '"' || ch === "'") { inStr = ch; i += 1; continue; }
+    if (ch === "(") { parenDepth += 1; i += 1; continue; }
+    if (ch === ")") { parenDepth = parenDepth > 0 ? parenDepth - 1 : 0; i += 1; continue; }
+    if (ch === ";" && parenDepth === 0) {
+      var decl = body.slice(segStart, i);
+      var colonIdx = decl.indexOf(":");
+      if (colonIdx !== -1) {
+        var propRaw = decl.slice(0, colonIdx);
+        var valRaw = decl.slice(colonIdx + 1);
+        var prop = propRaw.replace(/\/\*[\s\S]*?\*\//g, "").trim();
+        var res = rewriteCssDeclaration(prop, valRaw, isFocusRule);
+        if (res.drop) {
+          changed = true;
+          segStart = i + 1;
+          i += 1;
+          continue;
+        }
+        if (res.replacementVal !== null) {
+          changed = true;
+          out += propRaw + ": " + res.replacementVal + ";";
+          segStart = i + 1;
+          i += 1;
+          continue;
+        }
+      }
+      out += decl + ";";
+      segStart = i + 1;
+      i += 1;
+      continue;
+    }
+    i += 1;
+  }
+
+  var tail = body.slice(segStart);
+  if (tail) {
+    var tColon = tail.indexOf(":");
+    if (tColon !== -1) {
+      var tPropRaw = tail.slice(0, tColon);
+      var tValRaw = tail.slice(tColon + 1);
+      var tProp = tPropRaw.replace(/\/\*[\s\S]*?\*\//g, "").trim();
+      var tRes = rewriteCssDeclaration(tProp, tValRaw, isFocusRule);
+      if (tRes.drop) {
+        changed = true;
+      } else if (tRes.replacementVal !== null) {
+        changed = true;
+        out += tPropRaw + ": " + tRes.replacementVal;
+      } else {
+        out += tail;
+      }
+    } else {
+      out += tail;
+    }
+  }
+  return { text: changed ? out : body, changed: changed };
+}
+
+function countBracesBalanced(css) {
+  var len = css.length;
+  var depth = 0;
+  var inStr = "";
+  var inComment = false;
+  for (var i = 0; i < len; i++) {
+    var ch = css.charAt(i);
+    var next = i + 1 < len ? css.charAt(i + 1) : "";
+    if (inComment) {
+      if (ch === "*" && next === "/") { inComment = false; i += 1; }
+      continue;
+    }
+    if (inStr) {
+      if (ch === "\\") { i += 1; continue; }
+      if (ch === inStr) inStr = "";
+      continue;
+    }
+    if (ch === "/" && next === "*") { inComment = true; i += 1; continue; }
+    if (ch === '"' || ch === "'") { inStr = ch; continue; }
+    if (ch === "{") depth += 1;
+    else if (ch === "}") {
+      depth -= 1;
+      if (depth < 0) return false;
+    }
+  }
+  return depth === 0 && !inStr && !inComment;
+}
+
+function stripExpensiveCssDeclarations(css) {
+  if (!css || typeof css !== "string") return css;
+  if (
+    css.indexOf("backdrop-filter") === -1 &&
+    css.indexOf("box-shadow") === -1 &&
+    css.indexOf("blur(") === -1 &&
+    !HEAVY_CSS_HINT_RE.test(css)
+  ) {
+    return css;
+  }
+  try {
+    var len = css.length;
+    var out = "";
+    var selectorStack = [];
+    var bufStart = 0;
+    var changed = false;
+    var inStr = "";
+    var inComment = false;
+    var i = 0;
+
+    while (i < len) {
+      var ch = css.charAt(i);
+      var next = i + 1 < len ? css.charAt(i + 1) : "";
+      if (inComment) {
+        if (ch === "*" && next === "/") { inComment = false; i += 2; continue; }
+        i += 1;
+        continue;
+      }
+      if (inStr) {
+        if (ch === "\\") { i += 2; continue; }
+        if (ch === inStr) inStr = "";
+        i += 1;
+        continue;
+      }
+      if (ch === "/" && next === "*") { inComment = true; i += 2; continue; }
+      if (ch === '"' || ch === "'") { inStr = ch; i += 1; continue; }
+      if (ch === "{") {
+        var header = css.slice(bufStart, i);
+        selectorStack.push({ header: header, outStart: out.length });
+        out += header + "{";
+        bufStart = i + 1;
+        i += 1;
+        continue;
+      }
+      if (ch === "}") {
+        if (selectorStack.length === 0) return css;
+        var blockContent = css.slice(bufStart, i);
+        var entry = selectorStack.pop();
+        var trimmedSel = entry.header.trim();
+        var isAtRule = trimmedSel.charAt(0) === "@";
+        if (isAtRule && PRINT_MEDIA_RE.test(trimmedSel)) {
+          out = out.slice(0, entry.outStart);
+          changed = true;
+        } else if (!isAtRule && blockContent.indexOf("{") === -1) {
+          if (isHoverOnlySelector(trimmedSel)) {
+            out = out.slice(0, entry.outStart);
+            changed = true;
+          } else {
+            var isFocus = FOCUS_SELECTOR_RE.test(trimmedSel);
+            var filtered = filterCssBlockBody(blockContent, isFocus);
+            if (filtered.changed) changed = true;
+            out += filtered.text + "}";
+          }
+        } else {
+          out += blockContent + "}";
+        }
+        bufStart = i + 1;
+        i += 1;
+        continue;
+      }
+      i += 1;
+    }
+
+    if (selectorStack.length !== 0 || inStr || inComment) return css;
+    if (!changed) return css;
+    out += css.slice(bufStart);
+    return countBracesBalanced(out) ? out : css;
+  } catch (e) {
+    return css;
+  }
+}
+
+function rewriteHtmlInlineStyles(html) {
+  if (!html || typeof html !== "string") return html;
+  if (html.indexOf("<style") === -1 || !HEAVY_CSS_HINT_RE.test(html)) return html;
+  return html.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, function (match, open, body, close) {
+    var stripped = stripExpensiveCssDeclarations(body);
+    return stripped === body ? match : open + stripped + close;
+  });
+}
+
+var TELEMETRY_SINK_RE =
+  /(?:ytcsi\.(?:tick|setSpan|info|infoGel|report)|\.(?:logInteraction|logGelEvent|logKeypress|logInteractionEvent|logCsi|logClientEvent|logClick|logImpression|logVisibility|sendLogEvent|sendGelEvent|sendCsi|reportLatency|reportCsi|flushLogs|flushGelEvents|scheduleLogFlush|recordKeypressLatency))\s*=\s*function\s*(?:[A-Za-z_$][\w$]*)?\s*\([^)]*\)\s*\{/g;
+var TELEMETRY_HINT_RE =
+  /ytcsi\.|logInteraction|logGelEvent|logKeypress|logCsi|logClientEvent|logClick|logImpression|logVisibility|sendLogEvent|sendGelEvent|sendCsi|reportLatency|reportCsi|flushLogs|flushGelEvents|scheduleLogFlush|recordKeypressLatency/;
+
+// Regex-literal-aware balanced brace scanner. Conservatively returns -1 on
+// template literals or ambiguous division/regex boundaries so a telemetry sink
+// replacement can never corrupt a surrounding JS bundle.
+function isRegexStartPrevChar(ch) {
+  return (
+    !ch ||
+    ch === "(" || ch === "[" || ch === "{" || ch === "," || ch === ";" ||
+    ch === "=" || ch === ":" || ch === "?" || ch === "!" || ch === "&" ||
+    ch === "|" || ch === "^" || ch === "~" || ch === "+" || ch === "-" ||
+    ch === "*" || ch === "%" || ch === "<" || ch === ">"
+  );
+}
+
+var REGEX_KEYWORD_RE = /(?:^|[^A-Za-z0-9_$])(?:return|throw|case|in|instanceof|typeof|void|delete|new|do|else|yield)$/;
+
+function findMatchingBraceEnd(src, openIdx) {
+  var len = src.length;
+  var depth = 0;
+  var inStr = "";
+  var inLineComment = false;
+  var inBlockComment = false;
+  var inRegex = false;
+  var inRegexClass = false;
+  var lastNonWs = "";
+  var lastIdentEnd = -1;
+  for (var i = openIdx; i < len; i++) {
+    var ch = src.charAt(i);
+    var next = i + 1 < len ? src.charAt(i + 1) : "";
+    if (inLineComment) {
+      if (ch === "\n" || ch === "\r") inLineComment = false;
+      continue;
+    }
+    if (inBlockComment) {
+      if (ch === "*" && next === "/") { inBlockComment = false; i += 1; }
+      continue;
+    }
+    if (inRegex) {
+      if (ch === "\\") { i += 1; continue; }
+      if (ch === "[") { inRegexClass = true; continue; }
+      if (ch === "]") { inRegexClass = false; continue; }
+      if (ch === "\n" || ch === "\r") return -1;
+      if (ch === "/" && !inRegexClass) {
+        inRegex = false;
+        lastNonWs = "/";
+        lastIdentEnd = -1;
+      }
+      continue;
+    }
+    if (inStr) {
+      if (ch === "\\") { i += 1; continue; }
+      if (ch === inStr) {
+        inStr = "";
+        lastNonWs = ch;
+        lastIdentEnd = -1;
+      }
+      continue;
+    }
+    if (ch === "/" && next === "/") { inLineComment = true; i += 1; continue; }
+    if (ch === "/" && next === "*") { inBlockComment = true; i += 1; continue; }
+    if (ch === "`") return -1;
+    if (ch === '"' || ch === "'") { inStr = ch; continue; }
+    if (ch === "/") {
+      var prevSlice = src.slice(Math.max(0, i - 20), i).replace(/\s+$/, "");
+      var dotBeforeKeyword = /\.\s*(?:return|throw|case|in|instanceof|typeof|void|delete|new|else|do|yield|await)$/.test(prevSlice);
+      var prevIsKeyword =
+        !dotBeforeKeyword &&
+        lastNonWs &&
+        /[A-Za-z0-9_$]/.test(lastNonWs) &&
+        REGEX_KEYWORD_RE.test(prevSlice);
+      if (isRegexStartPrevChar(lastNonWs) || prevIsKeyword) {
+        inRegex = true;
+        inRegexClass = false;
+        continue;
+      }
+      // Ambiguous "/" (division vs regex): bail safely instead of risking corruption.
+      return -1;
+    }
+    if (ch === "{") depth += 1;
+    else if (ch === "}") {
+      depth -= 1;
+      if (depth === 0) return i + 1;
+    }
+    if (ch !== " " && ch !== "\t" && ch !== "\n" && ch !== "\r") {
+      lastNonWs = ch;
+      lastIdentEnd = /[A-Za-z0-9_$]/.test(ch) ? i : -1;
+    }
+  }
+  return -1;
+}
+
+function isYoutubeJsBundleUrl(urlStr) {
+  var s = String(urlStr || "").toLowerCase();
+  if (!s) return false;
+  if (s.indexOf("/axotube/") !== -1) return false;
+  return (
+    s.indexOf("/s/_/kabuki/") !== -1 ||
+    s.indexOf("/s/tv/") !== -1 ||
+    s.indexOf("/s/player/") !== -1 ||
+    s.indexOf("/yts/jsbin/") !== -1 ||
+    s.indexOf("tv-player") !== -1
+  );
+}
+
+// Advances a lexical scanner state from `state.pos` up to `targetIdx`, tracking
+// strings, comments, and regex literals so callers never match inside literals
+// and run in O(N) total time across all matches.
+function advanceLexState(src, state, targetIdx) {
+  var len = src.length;
+  var limit = targetIdx < len ? targetIdx : len;
+  for (var i = state.pos; i < limit; i++) {
+    var ch = src.charAt(i);
+    var next = i + 1 < len ? src.charAt(i + 1) : "";
+    if (state.inLine) {
+      if (ch === "\n") state.inLine = false;
+      continue;
+    }
+    if (state.inBlock) {
+      if (ch === "*" && next === "/") { state.inBlock = false; i += 1; }
+      continue;
+    }
+    if (state.inStr) {
+      if (ch === "\\") { i += 1; continue; }
+      if (ch === state.inStr) {
+        state.inStr = "";
+        state.lastNonWs = ch;
+      }
+      continue;
+    }
+    if (state.inRegex) {
+      if (ch === "\\") { i += 1; continue; }
+      if (ch === "[") { state.inRegexClass = true; continue; }
+      if (ch === "]") { state.inRegexClass = false; continue; }
+      if (ch === "/" && !state.inRegexClass) {
+        state.inRegex = false;
+        state.lastNonWs = "/";
+      }
+      continue;
+    }
+    if (ch === "/" && next === "/") { state.inLine = true; i += 1; continue; }
+    if (ch === "/" && next === "*") { state.inBlock = true; i += 1; continue; }
+    if (ch === '"' || ch === "'" || ch === "`") { state.inStr = ch; continue; }
+    if (ch === "/") {
+      var prevSlice = src.slice(Math.max(0, i - 20), i).replace(/\s+$/, "");
+      var dotBeforeKeyword = /\.\s*(?:return|throw|case|in|instanceof|typeof|void|delete|new|else|do|yield|await)$/.test(prevSlice);
+      var prevIsKeyword =
+        !dotBeforeKeyword &&
+        state.lastNonWs &&
+        /[A-Za-z0-9_$]/.test(state.lastNonWs) &&
+        REGEX_KEYWORD_RE.test(prevSlice);
+      if (isRegexStartPrevChar(state.lastNonWs) || prevIsKeyword) {
+        state.inRegex = true;
+        state.inRegexClass = false;
+        continue;
+      }
+    }
+    if (ch !== " " && ch !== "\t" && ch !== "\n" && ch !== "\r") {
+      state.lastNonWs = ch;
+    }
+  }
+  state.pos = limit;
+  return !!(state.inStr || state.inLine || state.inBlock || state.inRegex);
+}
+
+// Resiliently neutralizes unambiguous YouTube JS telemetry/logging method bodies
+// (balanced-brace replacement -> `{}`). Never touches ytcsi.now, sendBeacon,
+// playback/watchtime/atr/ptracking, BotGuard/attestation, or api/lounge.
+function neutralizeJsTelemetrySinks(jsText) {
+  if (!jsText || typeof jsText !== "string") return jsText;
+  if (!TELEMETRY_HINT_RE.test(jsText)) return jsText;
+  try {
+    TELEMETRY_SINK_RE.lastIndex = 0;
+    var lex = {
+      pos: 0,
+      inStr: "",
+      inLine: false,
+      inBlock: false,
+      inRegex: false,
+      inRegexClass: false,
+      lastNonWs: ""
+    };
+    var m;
+    var out = "";
+    var pos = 0;
+    var changed = false;
+    while ((m = TELEMETRY_SINK_RE.exec(jsText)) !== null) {
+      var openBraceIdx = m.index + m[0].length - 1;
+      if (advanceLexState(jsText, lex, m.index)) continue;
+      var closeEnd = findMatchingBraceEnd(jsText, openBraceIdx);
+      if (closeEnd <= openBraceIdx) continue;
+      var inner = jsText.slice(openBraceIdx + 1, closeEnd - 1);
+      // Safety guard: never strip a method that touches playback/watch-history/attestation/lounge.
+      if (/playback|watchtime|ptracking|generate_it|attestation|api\/lounge|\/stats\/atr/i.test(inner)) {
+        continue;
+      }
+      if (inner.length > 0) {
+        out += jsText.slice(pos, openBraceIdx + 1) + "}";
+        pos = closeEnd;
+        changed = true;
+      }
+      lex.pos = closeEnd;
+      lex.lastNonWs = "}";
+      TELEMETRY_SINK_RE.lastIndex = closeEnd;
+    }
+    if (!changed) return jsText;
+    return out + jsText.slice(pos);
+  } catch (e) {
+    return jsText;
+  }
+}
+
 function rewriteTrustedText(text, portOrOpts, contentTypeArg) {
   if (!text || typeof text !== "string") return text;
-  if (!hasRewritableToken(text)) return text;
 
   var isObj = portOrOpts && typeof portOrOpts === "object";
   var isContentTypeSecond = typeof portOrOpts === "string";
@@ -50,6 +713,21 @@ function rewriteTrustedText(text, portOrOpts, contentTypeArg) {
   } else if (isObj && typeof portOrOpts.contentType === "string") {
     contentType = portOrOpts.contentType;
   }
+  var ct = String(contentType || "").toLowerCase();
+  var isJson = ct.indexOf("application/json") !== -1 || ct.indexOf("+json") !== -1;
+  var isCss = ct.indexOf("text/css") !== -1;
+  var isJs = !isJson && !isCss && (ct.indexOf("javascript") !== -1 || ct.indexOf("ecmascript") !== -1);
+  var stripHeavyCss = !(isObj && portOrOpts.stripHeavyCss === false);
+  var stripTelemetry = !(isObj && portOrOpts.stripTelemetry === false);
+  var targetUrl = isObj && typeof portOrOpts.url === "string" ? portOrOpts.url : "";
+
+  if (isCss && stripHeavyCss) {
+    text = stripExpensiveCssDeclarations(text);
+  }
+  if (isJs && stripTelemetry && (!targetUrl || isYoutubeJsBundleUrl(targetUrl))) {
+    text = neutralizeJsTelemetrySinks(text);
+  }
+  if (!hasRewritableToken(text)) return text;
 
   var targetPort =
     (isObj ? portOrOpts.port : (typeof portOrOpts === "number" ? portOrOpts : 8081)) || 8081;
@@ -62,12 +740,12 @@ function rewriteTrustedText(text, portOrOpts, contentTypeArg) {
       ? portOrOpts.isHttps
       : /^https:\/\//i.test(origin);
 
-  var ct = String(contentType || "").toLowerCase();
   var isJson = ct.indexOf("application/json") !== -1 || ct.indexOf("+json") !== -1;
   var isCss = ct.indexOf("text/css") !== -1;
   var runJsRules = !isJson && !isCss;
   var runNonCssApiRules = !isCss;
 
+  var origText = text;
   var proxyPrefix = origin + "/cors-bypass/";
   var escapedOrigin = origin.replace(/\//g, "\\/");
   var escapedProxyPrefix = escapedOrigin + "\\/cors-bypass\\/";
@@ -98,6 +776,12 @@ function rewriteTrustedText(text, portOrOpts, contentTypeArg) {
       text = text.replace(/(^|[^\/.:A-Za-z0-9])(?:https?:)?\/\/www\.youtube\.com\/api\/lounge/g, function (match, before) {
         return before + proxyPrefix + "https://www.youtube.com/api/lounge";
       });
+    }
+    if (text.indexOf("api\\/lounge") !== -1) {
+      text = text.replace(
+        /https?:\\\/\\\/www\.youtube\.com\\\/api\\\/lounge/g,
+        escapedProxyPrefix + "https:\\/\\/www.youtube.com\\/api\\/lounge"
+      );
     }
     if (text.indexOf("suggestqueries-clients6.youtube.com") !== -1) {
       text = text.replace(
@@ -290,11 +974,13 @@ function rewriteTrustedText(text, portOrOpts, contentTypeArg) {
   }
 
   // Collapse any stacked cors-bypass prefixes so rewriting is idempotent.
-  var doubled = proxyPrefix + proxyPrefix;
-  while (text.indexOf(doubled) !== -1) text = text.split(doubled).join(proxyPrefix);
+  if (text !== origText) {
+    var doubled = proxyPrefix + proxyPrefix;
+    while (text.indexOf(doubled) !== -1) text = text.split(doubled).join(proxyPrefix);
 
-  var escapedDoubled = escapedProxyPrefix + escapedProxyPrefix;
-  while (text.indexOf(escapedDoubled) !== -1) text = text.split(escapedDoubled).join(escapedProxyPrefix);
+    var escapedDoubled = escapedProxyPrefix + escapedProxyPrefix;
+    while (text.indexOf(escapedDoubled) !== -1) text = text.split(escapedDoubled).join(escapedProxyPrefix);
+  }
 
   return text;
 }
@@ -605,6 +1291,10 @@ module.exports = {
   filterPreBootHomeAds: filterPreBootHomeAds,
 
   extractScriptNonce: extractScriptNonce,
+  stripExpensiveCssDeclarations: stripExpensiveCssDeclarations,
+  rewriteHtmlInlineStyles: rewriteHtmlInlineStyles,
+  neutralizeJsTelemetrySinks: neutralizeJsTelemetrySinks,
+  isYoutubeJsBundleUrl: isYoutubeJsBundleUrl,
   rewriteTrustedText: rewriteTrustedText,
   injectPageBundles: injectPageBundles
 };

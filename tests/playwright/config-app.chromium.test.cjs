@@ -24,6 +24,9 @@ function makeTv(initial) {
     config: Object.assign({}, initial.config),
     posts: [],
     launchDebugger: false,
+    channels: null, // the answer of /api/subscription-channels
+    channelRequests: 0,
+    sidebar: null, // the answer of /api/sidebar-entries
     postStatus: null, // when set, the next POST /api/config answers with this status
   };
   return tv;
@@ -62,6 +65,12 @@ function startServer(tv) {
         tv.launchDebugger = JSON.parse(body).debugger === true;
         return send(200, { ok: true, debugger: tv.launchDebugger });
       }
+      if (req.method === "GET" && url === "/api/subscription-channels") {
+        tv.channelRequests += 1;
+        // The TV needs a moment, as the real one does.
+        return send(200, { channels: tv.channelRequests > 1 ? tv.channels : null });
+      }
+      if (req.method === "GET" && url === "/api/sidebar-entries") return send(200, { entries: tv.sidebar });
       if (req.method === "GET" && url === "/api/diagnostics") {
         return send(200, {
           service: { version: "1.41.0" },
@@ -334,6 +343,150 @@ test("log categories are buttons with labels, and nothing else can be typed", { 
       await page.click("#saveBtn");
       await page.waitForFunction(() => document.getElementById("conn").textContent.indexOf("revision 2") !== -1);
       assert.deepEqual(tv.config.logCategories, ["navigation", "playback", "service", "filters"]);
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
+  } finally {
+    await server.close();
+  }
+});
+
+test("sidebar items and pages are single buttons, and the startup page is a filtered list", { skip: SKIP, timeout: 60000 }, async () => {
+  const tv = makeTv({
+    revision: 3,
+    config: Object.assign({}, DEFAULT_CONFIG, {
+      watchedVideosMode: "hide",
+      hideWatchedVideosPages: ["home", "old-page"],
+      launchToOnStartup: '{"browseEndpoint":{"browseId":"FEtopics"}}',
+    }),
+  });
+  const server = await startServer(tv);
+  try {
+    await withBrowser(async (browser) => {
+      const { page, errors, context } = await openPaired(browser, server, { viewport: { width: 390, height: 800 } });
+      await waitForSettings(page);
+      await page.evaluate(() => document.querySelector('[data-section="browse"]').click());
+      const startup = '[data-key="launchToOnStartup"] select';
+      const labels = () => page.$$eval(startup + " option", (all) => all.map((o) => o.textContent));
+      // Startup page sits under Advanced, which is folded again after each save.
+      const openAdvanced = () => page.click("details.advanced:not([open]) > summary");
+      await openAdvanced();
+      await page.waitForSelector(startup);
+
+      assert.equal(await page.$eval(startup, (x) => x.selectedOptions[0].textContent), "Home");
+      assert.ok((await labels()).includes("Sports"));
+
+      const pages = '[data-key="hideWatchedVideosPages"]';
+      assert.equal(await page.locator(pages + " input").count(), 0);
+      assert.equal(await page.locator(pages + " button.suggest", { hasText: "Home" }).count(), 1);
+      await page.click(pages + ' button.suggest:has-text("old-page")');
+      await page.click('[data-key="disabledSidebarContents"] button.suggest:has-text("Sports")');
+      assert.ok(!(await labels()).includes("Sports"), "a hidden item leaves the startup list at once");
+
+      await page.selectOption(startup, { label: "Music" });
+      await page.click("#saveBtn");
+      await page.waitForFunction(() => document.getElementById("conn").textContent.indexOf("revision 4") !== -1);
+      assert.deepEqual(tv.config.hideWatchedVideosPages, ["home"]);
+      assert.deepEqual(tv.config.disabledSidebarContents, ["TROPHY"]);
+      assert.equal(tv.config.launchToOnStartup, '{"browseEndpoint":{"browseId":"FEtopics_music"}}');
+
+      await openAdvanced();
+      await page.selectOption(startup, { label: "Home" });
+      await page.click("#saveBtn");
+      await page.waitForFunction(() => document.getElementById("conn").textContent.indexOf("revision 5") !== -1);
+      assert.equal(tv.config.launchToOnStartup, null);
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
+  } finally {
+    await server.close();
+  }
+});
+
+for (const key of ["subscriptionHiddenChannels", "hiddenChannels"]) test(`a list without fixed options takes typed values (${key})`, { skip: SKIP, timeout: 60000 }, async () => {
+  const tv = makeTv({ revision: 3, config: Object.assign({}, DEFAULT_CONFIG, { [key]: ["One"] }) });
+  const server = await startServer(tv);
+  try {
+    await withBrowser(async (browser) => {
+      const { page, errors, context } = await openPaired(browser, server, { viewport: { width: 390, height: 800 } });
+      await waitForSettings(page);
+      await page.evaluate(() => document.querySelector('[data-section="browse"]').click());
+      const list = `[data-key="${key}"]`;
+      await page.fill(list + " input", "  Two ");
+      await page.press(list + " input", "Enter");
+      await page.fill(list + " input", "Three");
+      await page.click(list + ' button:text-is("Add")');
+      await page.click(list + ' button.suggest:has-text("One")');
+      await page.click("#saveBtn");
+      await page.waitForFunction(() => document.getElementById("conn").textContent.indexOf("revision 4") !== -1);
+      assert.deepEqual(tv.config[key], ["Two", "Three"]);
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
+  } finally {
+    await server.close();
+  }
+});
+
+test("the subscribed channels of the TV are offered as buttons", { skip: SKIP, timeout: 60000 }, async () => {
+  const tv = makeTv({ revision: 3, config: Object.assign({}, DEFAULT_CONFIG, { subscriptionHiddenChannels: ["gnu", "Gone"] }) });
+  tv.channels = ["Alpha", "Gnu", "Zed <b>"];
+  const server = await startServer(tv);
+  try {
+    await withBrowser(async (browser) => {
+      const { page, errors, context } = await openPaired(browser, server, { viewport: { width: 390, height: 800 } });
+      await waitForSettings(page);
+      assert.equal(tv.channelRequests, 0, "not asked for before the section is open");
+      await page.evaluate(() => document.querySelector('[data-section="browse"]').click());
+      const list = '[data-key="subscriptionHiddenChannels"]';
+      assert.match(await page.textContent(list), /Getting your channels from the TV/);
+      await page.waitForSelector(list + ' button.suggest:has-text("Alpha")');
+      assert.deepEqual(await page.$$eval(list + " button.suggest", (all) => all.map((b) => b.textContent)),
+        ["\u2713 gnu", "\u2713 Gone", "Alpha", "Zed <b>"], "chosen ones first, none twice");
+      assert.equal(await page.isVisible(list + ' [role="status"]'), false);
+      await page.click(list + ' button.suggest:has-text("Alpha")');
+      await page.click("#saveBtn");
+      await page.waitForFunction(() => document.getElementById("conn").textContent.indexOf("revision 4") !== -1);
+      assert.deepEqual(tv.config.subscriptionHiddenChannels, ["gnu", "Gone", "Alpha"]);
+      assert.equal(tv.channelRequests, 2, "asked once per visit");
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
+  } finally {
+    await server.close();
+  }
+});
+
+test("the sidebar is sorted by dragging, and hidden items keep their place", { skip: SKIP, timeout: 60000 }, async () => {
+  const tv = makeTv({ revision: 3, config: Object.assign({}, DEFAULT_CONFIG, { sidebarContentsOrder: ["FElibrary", "TROPHY", "SEARCH"] }) });
+  tv.sidebar = ["SEARCH|Suche", "FEtopics|Startseite", "FEsubscriptions|Abos", "FElibrary|Mediathek"];
+  const server = await startServer(tv);
+  try {
+    await withBrowser(async (browser) => {
+      const { page, errors, context } = await openPaired(browser, server, { viewport: { width: 390, height: 800 } });
+      await waitForSettings(page);
+      await page.evaluate(() => document.querySelector('[data-section="browse"]').click());
+      const list = '[data-key="sidebarContentsOrder"]';
+      const names = () => page.locator(list + " .order-row span").allTextContents();
+      const handle = (name) => page.locator(list + " .order-row", { hasText: name }).locator("button");
+      await page.waitForSelector(list + " .order-row");
+      assert.deepEqual(await names(), ["Mediathek", "Suche", "Startseite", "Abos"]);
+      await handle("Abos").scrollIntoViewIfNeeded();
+      const from = await handle("Abos").boundingBox();
+      const to = await handle("Mediathek").boundingBox();
+      await page.mouse.move(from.x + 20, from.y + 20);
+      await page.mouse.down();
+      await page.mouse.move(to.x + 20, to.y + 4, { steps: 8 });
+      await page.mouse.up();
+      assert.deepEqual(await names(), ["Abos", "Mediathek", "Suche", "Startseite"]);
+      await handle("Startseite").press("ArrowUp");
+      assert.deepEqual(await names(), ["Abos", "Mediathek", "Startseite", "Suche"]);
+      if (process.env.SIDEBAR_SHOT) await page.locator(list).screenshot({ path: process.env.SIDEBAR_SHOT });
+      await page.click("#saveBtn");
+      await page.waitForFunction(() => document.getElementById("conn").textContent.indexOf("revision 4") !== -1);
+      assert.deepEqual(tv.config.sidebarContentsOrder, ["FEsubscriptions", "TROPHY", "FElibrary", "FEtopics", "SEARCH"]);
+      await page.click(list + ' button:has-text("Default order")');
+      assert.deepEqual(await names(), ["Suche", "Startseite", "Abos", "Mediathek"]);
       assert.deepEqual(errors, []);
       await context.close();
     });

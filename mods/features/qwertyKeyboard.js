@@ -191,16 +191,34 @@ export function isSearchScreenActive(winOverride, docOverride) {
       return true;
     }
   }
-  if (doc && typeof doc.querySelector === "function") {
-    var searchEl = doc.querySelector("ytlr-search-container, ytlr-keyboard, ytlr-search-keyboard, ytlr-search-text-box");
-    if (searchEl) {
-      if (searchEl.style && (searchEl.style.display === "none" || searchEl.style.visibility === "hidden")) {
-        return false;
+  if (doc) {
+    if (typeof doc.getElementsByTagName === "function") {
+      var searchTags = ["ytlr-search-container", "ytlr-keyboard", "ytlr-search-keyboard", "ytlr-search-text-box"];
+      for (var st = 0; st < searchTags.length; st++) {
+        var foundList = null;
+        try { foundList = doc.getElementsByTagName(searchTags[st]); } catch (e) {}
+        if (!foundList || !foundList.length) continue;
+        for (var si = 0; si < foundList.length; si++) {
+          var sEl = foundList[si];
+          if (!sEl) continue;
+          if (sEl.style && (sEl.style.display === "none" || sEl.style.visibility === "hidden")) continue;
+          if (typeof sEl.getAttribute === "function" && sEl.getAttribute("aria-hidden") === "true") continue;
+          return true;
+        }
       }
-      if (typeof searchEl.getAttribute === "function" && searchEl.getAttribute("aria-hidden") === "true") {
-        return false;
+      return false;
+    }
+    if (typeof doc.querySelector === "function") {
+      var searchEl = doc.querySelector("ytlr-search-container, ytlr-keyboard, ytlr-search-keyboard, ytlr-search-text-box");
+      if (searchEl) {
+        if (searchEl.style && (searchEl.style.display === "none" || searchEl.style.visibility === "hidden")) {
+          return false;
+        }
+        if (typeof searchEl.getAttribute === "function" && searchEl.getAttribute("aria-hidden") === "true") {
+          return false;
+        }
+        return true;
       }
-      return true;
     }
   }
   return false;
@@ -234,15 +252,26 @@ export function shouldIgnoreKeyboardEvent(event, docOverride, winOverride) {
   var doc = getDoc(docOverride);
   if (doc) {
     if (typeof doc.querySelector === "function") {
-      var modal = doc.querySelector('#axo-settings-root, .axo-modal, [data-axotube-modal="true"]');
+      var hasModalNodes =
+        typeof doc.getElementById !== "function" ||
+        !!doc.getElementById("axo-settings-root") ||
+        (typeof doc.getElementsByClassName === "function" && doc.getElementsByClassName("axo-modal").length > 0);
+      var modal = hasModalNodes
+        ? doc.querySelector('#axo-settings-root, .axo-modal, [data-axotube-modal="true"]')
+        : doc.querySelector('[data-axotube-modal="true"]');
       if (modal && (!modal.style || modal.style.display !== "none")) {
         return true;
       }
-      var activeOverlay = doc.querySelector(
-        "yt-unified-overlay-stage ytlr-overlay-panel-renderer, yt-unified-overlay-stage ytlr-overlay-section-renderer, yt-unified-overlay-stage ytlr-dialog-layout-renderer, yt-unified-overlay-stage ytlr-dialog-renderer"
-      );
-      if (activeOverlay && (!activeOverlay.style || activeOverlay.style.display !== "none")) {
-        return true;
+      var hasOverlayStage =
+        typeof doc.getElementsByTagName !== "function" ||
+        doc.getElementsByTagName("yt-unified-overlay-stage").length > 0;
+      if (hasOverlayStage) {
+        var activeOverlay = doc.querySelector(
+          "yt-unified-overlay-stage ytlr-overlay-panel-renderer, yt-unified-overlay-stage ytlr-overlay-section-renderer, yt-unified-overlay-stage ytlr-dialog-layout-renderer, yt-unified-overlay-stage ytlr-dialog-renderer"
+        );
+        if (activeOverlay && (!activeOverlay.style || activeOverlay.style.display !== "none")) {
+          return true;
+        }
       }
     }
     if (event && event.target && isInsideModalOrSettings(event.target)) {

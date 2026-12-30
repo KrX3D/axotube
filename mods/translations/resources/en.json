@@ -66,18 +66,41 @@
           "title": "Pages",
           "subtitle": "Choose which pages apply (leave empty for all pages)."
         }
+      },
+      "subscriptionChannels": {
+        "title": "Subscription channels",
+        "subtitle": "Videos of checked channels are left out of the Subscriptions page and stay visible everywhere else.",
+        "loading": "Looking for your channels…",
+        "empty": "No channels found. Open this list again in a moment."
+      },
+      "hiddenChannels": {
+        "title": "Hidden channels",
+        "subtitle": "Select a channel to show its videos again.",
+        "showAgain": "Select to show again",
+        "empty": "No channels are hidden"
       }
     },
     "home": {
       "startup": {
         "title": "Startup page",
-        "subtitle": "The page AxoTube opens at launch."
+        "subtitle": "The page AxoTube opens at launch. Only shows pages that are not hidden in the sidebar."
       },
       "sidebarItems": {
         "title": "Hidden sidebar items",
         "subtitle": "Selected items are hidden from the sidebar."
       },
-      "refreshFeed": "Refresh Feed"
+      "refreshFeed": "Refresh Feed",
+      "sidebarOrder": {
+        "title": "Sort sidebar",
+        "subtitle": "Select an item, then the item whose place it should take.",
+        "picked": "Selected. Now select the new place.",
+        "empty": "The sidebar has not loaded yet. Go back to Home, then open this again.",
+        "reset": "Default order"
+      },
+      "pinnedChannels": {
+        "title": "Pinned channels",
+        "subtitle": "Uncheck a channel to remove it from the sidebar."
+      }
     },
     "appearance": {
       "theme": {
@@ -177,8 +200,10 @@
       "launch": {
         "title": "Launch mode",
         "subtitle": "Applies next time AxoTube starts.",
-        "proxy": "Proxy (recommended)",
+        "auto": "Auto (recommended)",
+        "proxy": "Proxy",
         "debugger": "SDB debugger launch",
+        "autoShort": "auto",
         "proxyShort": "proxy",
         "debuggerShort": "SDB debugger",
         "saved": "Launch mode saved. It applies the next time AxoTube starts.",
@@ -273,6 +298,18 @@
         "title": "AI & Clutter",
         "subtitle": "Hide AI prompts, AI-made videos, and end cards."
       },
+      "hideElements": {
+        "title": "Hide Elements",
+        "subtitle": "Turn on what you don't want to see."
+      },
+      "hideLibrary": {
+        "title": "Library",
+        "subtitle": "Hide parts of your Library, such as Watch Later and Liked Videos."
+      },
+      "hideSubscriptions": {
+        "title": "Subscriptions",
+        "subtitle": "Hide videos on the Subscriptions page only."
+      },
       "deArrow": {
         "title": "DeArrow",
         "subtitle": "Replace clickbait titles and thumbnails with community picks."
@@ -351,7 +388,7 @@
       },
       "sidebar": {
         "title": "Sidebar",
-        "subtitle": "Sort subscriptions and choose hidden sidebar items."
+        "subtitle": "Sort, hide and pin sidebar items."
       },
       "sidePanel": {
         "title": "Side Panel",
@@ -419,7 +456,8 @@
     "sbUndoSkip": "Undo Last Skip",
     "sbUpvote": "Upvote Last Skip",
     "sbDownvote": "Downvote Last Skip",
-    "jumpToLiveEdge": "Jump to Live Edge"
+    "jumpToLiveEdge": "Jump to Live Edge",
+    "hideChannel": "Hide This Channel"
   },
   "player": {
     "miniPlayer": "Mini Player",
@@ -454,6 +492,8 @@
     "unavailable": "Developer access is not available: the AxoTube service did not answer."
   },
   "toasts": {
+    "channelHidden": "“{{name}}” is hidden. Undo: Settings, Hidden channels.",
+    "channelHideFailed": "Could not save the hidden channel.",
     "queueAdded": "Video added to queue.",
     "queueAddFailed": "Nothing to add to the queue.",
     "queueCleared": "Video queue cleared.",
@@ -565,5 +605,11 @@
     "lastChapter": "Already on last chapter",
     "firstChapter": "Already on first chapter",
     "pressOk": "Press OK for Chapters"
+  },
+  "sidebar": {
+    "addChannel": "Add to sidebar",
+    "removeChannel": "Remove from sidebar",
+    "channelAdded": "{{name}} is now in the sidebar.",
+    "channelRemoved": "{{name}} was removed from the sidebar."
   }
 }

@@ -22,8 +22,10 @@ import {
   jumpNextChapter,
   jumpPrevChapter,
 } from "./chunks/watchLazy.js";
+import { hideChannel } from "./features/channelHider.js";
 import { refreshFeedAction } from "./platforms/shared/remoteShortcuts.js";
 import { clearSafeMode } from "./ui/bootLoader.js";
+import { toggleSidebarChannel } from "./features/sidebarLayout.js";
 import modernUI, { handleSettingsAction } from "./chunks/settingsLazy.js";
 import { writeClientSetting } from "./shared/clientSettings.js";
 import { speedSettings, applySpeedToPlayer, isSpeedControlAllowed } from "./ui/speedUI.js";
@@ -616,6 +618,7 @@ function customAction(action, parameters) {
     case "SETTINGS_REFRESH":
     case "SETTINGS_RESET_SECTION":
     case "SETTINGS_RESET_ALL":
+    case "SETTINGS_SORT_SIDEBAR":
       handleSettingsAction(action, parameters);
       break;
     case "AXO_SPEED_SETTINGS_SHOW":
@@ -695,6 +698,9 @@ function customAction(action, parameters) {
       }
       break;
     }
+    case "AXO_TOGGLE_SIDEBAR_CHANNEL":
+      toggleSidebarChannel(parameters);
+      break;
     case "CHECK_FOR_UPDATES":
       checkForUpdates(true);
       break;
@@ -713,6 +719,9 @@ function customAction(action, parameters) {
       break;
     case "AXO_EXIT_SAFE_MODE":
       clearSafeMode({ reload: true });
+      break;
+    case "AXO_HIDE_CHANNEL":
+      hideChannel(parameters);
       break;
     case "AXO_VIDEO_DETAILS":
       showVideoDetailsModal(parameters);
