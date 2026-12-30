@@ -99,6 +99,7 @@
     "enableShorts": true,
     "hideMembersOnlyVideos": false,
     "hideChannelShelves": false,
+    "hideQualityBadges": false,
     "hiddenSpecialPlaylistShelves": [],
     "hiddenSpecialPlaylistTiles": [],
     "subscriptionHiddenChannels": [],
