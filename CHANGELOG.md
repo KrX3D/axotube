@@ -7,8 +7,8 @@ Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section
 ## Unreleased
 
 ### Channels Left Out of Subscriptions
-- **Subscription channels** (Settings → Home & Browsing → Hide Elements → Subscriptions): pick channels from a list; their videos disappear from the Subscriptions page and stay visible everywhere else. The phone page can edit the list too.
-- The list holds the channels of your newest subscription videos, the channel tabs of the page, and channels seen earlier, because YouTube TV offers no plain list of subscriptions.
+- **Subscription channels** (Settings → Home & Browsing → Hide Elements → Subscriptions): pick channels from a list; their videos disappear from the Subscriptions page and stay visible everywhere else. The phone page offers the same channels as buttons.
+- The list holds all your subscribed channels, read from the channel tabs of the Subscriptions page. Channels that only appear in a shared video ("X and 2 more") are not added. If YouTube sends no such tabs, the list is built from the newest subscription videos.
 - Channels are matched by name. When a tile shows an artist or several channels instead, the uploader is looked up in the background, so such a video disappears from the next time the page is opened.
 
 ### Browsing

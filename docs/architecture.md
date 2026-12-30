@@ -117,7 +117,11 @@ responses. A response is one when its `browse_id` tracking parameter says so, or
 when it names no page and Subscriptions is open. Tiles are matched by the shown
 name and by the uploader, which is looked up through oEmbed. While the list is
 empty its `shouldRun` returns false. The channel list in the settings is built by
-`mods/ui/settings/subscriptionChannels.js` when that screen is opened.
+`mods/ui/settings/subscriptionChannels.js` when that screen is opened, from the
+channel tabs of the Subscriptions page. The phone page shows the same list: its
+`GET /api/subscription-channels` makes the next `GET /api/command` answer carry
+`wantsChannels`, and `mods/features/webConfig.js` then posts the list back. The
+service keeps it in memory only.
 - `mods/features/specialPlaylistHider.js` removes the Watch Later and Liked Videos
   playlists as rows (`hiddenSpecialPlaylistShelves`) and as tiles
   (`hiddenSpecialPlaylistTiles`). Both lists are empty by default, and its visitors
