@@ -132,7 +132,8 @@ channel tabs of the Subscriptions page. The phone page shows the same list: its
 `GET /api/subscription-channels` makes the next `GET /api/command` answer carry
 `wantsChannels`, and `mods/features/webConfig.js` then posts the list back. The
 service keeps it in memory only. The drag list of the sidebar order works the same
-way, with `/api/sidebar-entries` and `wantsSidebar`.
+way, with `/api/sidebar-entries` and `wantsSidebar`, and so does the state of the
+sleep timer, with `/api/sleep-timer` and `wantsSleepTimer`.
 - `mods/features/channelHider.js` removes the videos of the channels in
   `hiddenChannels` from every page, and any shelf that this empties. The long-press
   entry "Hide This Channel" fills the list. It matches names with
@@ -251,8 +252,14 @@ One timer with the modes 10 to 1440 minutes and "end of video". It lives in the
 
 - `sleepTimer/picker.js`: the time picker (Settings row and the player's three-dot
   menu, action `AXO_SLEEP_TIMER_SHOW`). Up/Down changes the time in 10-minute
-  steps; the last time is kept in the hidden setting `sleepTimerMinutes`. The
-  remote shortcut `cycleSleepTimer` still steps through `SLEEP_TIMER_MODES`.
+  steps; the last time is kept in the setting `sleepTimerMinutes`. The remote
+  shortcut `cycleSleepTimer` still steps through `SLEEP_TIMER_MODES`; only this
+  one shows the new time in a toast.
+- The phone page draws the same picker for `sleepTimerMinutes` (control
+  `sleepTimer`). Its buttons send the command `sleepTimer` with a `mode` at once,
+  without Save changes. The service drops the command when YouTube does not take it
+  within 40 seconds, so no timer starts later by surprise. Tizen and webOS only:
+  the Android control server has no such route.
 - `sleepTimer/dialog.js`: the full-screen dialog with a row of buttons, used by
   the picker and by the end screen (Keep watching / Leave YouTube). Videos cannot
   start while the end screen is open. `sleepTimerExitApp` skips the end screen.

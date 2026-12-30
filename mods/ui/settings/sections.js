@@ -260,6 +260,7 @@ export function buildSettingsTree() {
     disabledSidebarContents: 1,
     sidebarContentsOrder: 1,
     sidebarPinnedChannels: 1,
+    sleepTimerMinutes: 1,
     hideWatchedVideosPages: 1,
     subscriptionHiddenChannels: 1,
     hiddenChannels: 1,

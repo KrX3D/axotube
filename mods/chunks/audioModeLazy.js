@@ -133,6 +133,26 @@ export function showSleepTimerPicker(onChange) {
   );
 }
 
+// For the phone page. Resolves to whether the timer was set.
+export function setSleepTimer(mode) {
+  return loadChunk("audio-mode").then(
+    function (mod) {
+      ensureSleepTimerInit(mod);
+      return mod.setSleepTimer(mode);
+    },
+    function (err) {
+      handleChunkError("chunks:audio-mode:sleepTimer", err);
+      return false;
+    },
+  );
+}
+
+// { mode, expiresAt }. Before the chunk is loaded no timer can be running.
+export function getSleepTimerState() {
+  var loaded = getLoadedChunk("audio-mode");
+  return loaded ? loaded.getSleepTimerState() : { mode: "off", expiresAt: null };
+}
+
 export function getSleepTimerLabel(translate) {
   var loaded = getLoadedChunk("audio-mode");
   if (loaded && typeof loaded.getSleepTimerLabel === "function") {
