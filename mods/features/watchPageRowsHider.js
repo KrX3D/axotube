@@ -1,13 +1,13 @@
-// Removes every row of the panel under a playing video (suggestions and all
+// Removes every row on the watch page, the panel under the video (suggestions and all
 // others), so an accidental D-pad press does not cover the video.
 //
-// adblock.js calls hideBelowPlayer() on the watch-next response before it adds
+// adblock.js calls hideWatchPageRows() on the watch-next response before it adds
 // the AxoTube queue row, so queued videos stay reachable.
 import { configRead, configChangeEmitter } from "../config.js";
 import { setStyle, removeStyle } from "../shared/styleManager.js";
 
-var SETTING = "hideBelowPlayer";
-var STYLE_ID = "axo-hide-below-player-style";
+var SETTING = "hideWatchPageRows";
+var STYLE_ID = "axo-hide-watch-page-rows-style";
 // YouTube draws a row of blank tiles (its loading placeholder) while the panel
 // has no rows. With a queue the panel is not empty and no placeholder is drawn.
 var CSS = "ytlr-pivot ytlr-ghost-surface { display: none !important; }";
@@ -16,7 +16,7 @@ var configListener = null;
 
 // The continuations go too: with only the rows removed, the panel would load
 // new ones from the token that is left.
-export function hideBelowPlayer(sectionList) {
+export function hideWatchPageRows(sectionList) {
   if (!sectionList || configRead(SETTING) !== true) return;
   sectionList.contents = [];
   sectionList.continuations = [];
@@ -27,7 +27,7 @@ function syncStyle() {
   else removeStyle(STYLE_ID);
 }
 
-export function initBelowPlayerHider() {
+export function initWatchPageRowsHider() {
   if (configListener) return;
   configListener = function (event) {
     if (event && event.detail && event.detail.key === SETTING) syncStyle();
@@ -36,7 +36,7 @@ export function initBelowPlayerHider() {
   if (configRead(SETTING) === true) syncStyle();
 }
 
-export function destroyBelowPlayerHider() {
+export function destroyWatchPageRowsHider() {
   if (!configListener) return;
   configChangeEmitter.removeEventListener("configChange", configListener);
   configListener = null;

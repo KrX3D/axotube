@@ -34,20 +34,20 @@ function run(settings, json, queued) {
 }
 
 test("off: rows and continuation stay", () => {
-  const list = run({ hideBelowPlayer: false }, watchNext()).pivot.sectionListRenderer;
+  const list = run({ hideWatchPageRows: false }, watchNext()).pivot.sectionListRenderer;
   assert.equal(list.contents.length, 2);
   assert.equal(list.continuations.length, 1);
 });
 
 test("on: all rows and the continuation are removed, autoplay stays", () => {
-  const next = run({ hideBelowPlayer: true }, watchNext());
+  const next = run({ hideWatchPageRows: true }, watchNext());
   assert.equal(next.pivot.sectionListRenderer.contents.length, 0);
   assert.equal(next.pivot.sectionListRenderer.continuations.length, 0);
   assert.deepEqual(next.autoplay, { next: "v2" });
 });
 
 test("on with queued videos: only the queue row is left", () => {
-  const list = run({ hideBelowPlayer: true }, watchNext(), [tile("q1")]).pivot.sectionListRenderer;
+  const list = run({ hideWatchPageRows: true }, watchNext(), [tile("q1")]).pivot.sectionListRenderer;
   assert.equal(list.contents.length, 1);
   assert.equal(list.contents[0].queueRow, "Queued Videos");
   assert.equal(list.contents[0].items[1].tileRenderer.contentId, "q1");
@@ -62,7 +62,7 @@ test("on: browse pages are not touched", () => {
       },
     },
   };
-  const { filters } = loadBundle({ enableShorts: true, hideBelowPlayer: true });
+  const { filters } = loadBundle({ enableShorts: true, hideWatchPageRows: true });
   filters[0](json, "");
   assert.equal(
     json.contents.tvBrowseRenderer.content.tvSurfaceContentRenderer.content.sectionListRenderer.contents.length,
@@ -71,16 +71,16 @@ test("on: browse pages are not touched", () => {
 });
 
 test("the placeholder style follows the setting and destroy cleans up", () => {
-  const cfg = { hideBelowPlayer: false };
+  const cfg = { hideWatchPageRows: false };
   const styles = {};
   const listeners = [];
   const src = fs
-    .readFileSync(path.join(__dirname, "../../mods/features/belowPlayerHider.js"), "utf8")
+    .readFileSync(path.join(__dirname, "../../mods/features/watchPageRowsHider.js"), "utf8")
     .replace(BLANK_IMPORT, blank)
     .replace(BLANK_EXPORT, blank);
   const api = new Function(
     "configRead", "configChangeEmitter", "setStyle", "removeStyle",
-    src + "\n;return { init: initBelowPlayerHider, destroy: destroyBelowPlayerHider };",
+    src + "\n;return { init: initWatchPageRowsHider, destroy: destroyWatchPageRowsHider };",
   )(
     (k) => cfg[k],
     {
@@ -91,8 +91,8 @@ test("the placeholder style follows the setting and destroy cleans up", () => {
     (id) => { delete styles[id]; },
   );
   const set = (value) => {
-    cfg.hideBelowPlayer = value;
-    listeners.forEach((fn) => fn({ detail: { key: "hideBelowPlayer" } }));
+    cfg.hideWatchPageRows = value;
+    listeners.forEach((fn) => fn({ detail: { key: "hideWatchPageRows" } }));
   };
 
   api.init();

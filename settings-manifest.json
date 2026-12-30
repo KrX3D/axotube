@@ -920,7 +920,7 @@
         "buffering"
       ]
     },
-    "hideBelowPlayer": {
+    "hideWatchPageRows": {
       "type": "boolean",
       "default": false,
       "section": "playback",
