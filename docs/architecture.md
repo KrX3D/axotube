@@ -127,7 +127,8 @@ empty its `shouldRun` returns false. The channel list in the settings is built b
 channel tabs of the Subscriptions page. The phone page shows the same list: its
 `GET /api/subscription-channels` makes the next `GET /api/command` answer carry
 `wantsChannels`, and `mods/features/webConfig.js` then posts the list back. The
-service keeps it in memory only.
+service keeps it in memory only. The drag list of the sidebar order works the same
+way, with `/api/sidebar-entries` and `wantsSidebar`.
 - `mods/features/specialPlaylistHider.js` removes the Watch Later and Liked Videos
   playlists as rows (`hiddenSpecialPlaylistShelves`) and as tiles
   (`hiddenSpecialPlaylistTiles`). Both lists are empty by default, and its visitors

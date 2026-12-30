@@ -14,7 +14,7 @@ const schema = JSON.parse(fs.readFileSync(path.join(ROOT, "config-schema.json"),
 const ui = JSON.parse(fs.readFileSync(path.join(WEB, "config-ui.json"), "utf8"));
 const pages = require(path.join(ROOT, "scripts", "build-web-pages.cjs"));
 
-const CONTROLS = ["switch", "select", "range", "segmentMode", "themeColor", "url", "text", "tags", "choice", "json", "derived", "hidden"];
+const CONTROLS = ["switch", "select", "range", "segmentMode", "themeColor", "url", "text", "tags", "order", "choice", "json", "derived", "hidden"];
 const SEGMENT_TYPES = ["sponsor", "intro", "outro", "interaction", "selfpromo", "preview", "filler", "music_offtopic"];
 
 test("every schema key has UI metadata, and no metadata names an unknown key", () => {
@@ -138,7 +138,7 @@ test("TV startup pages leave out hidden sidebar items, but keep Home and the cur
 });
 
 // Lists of free text, entered in a field on the phone page.
-const FREE_LISTS = ["sidebarContentsOrder", "sidebarPinnedChannels", "subscriptionHiddenChannels", "hiddenChannels"];
+const FREE_LISTS = ["sidebarPinnedChannels", "subscriptionHiddenChannels", "hiddenChannels"];
 
 test("every tags control has a fixed set of options, or is a known free list", () => {
   for (const [key, s] of Object.entries(ui.settings)) {

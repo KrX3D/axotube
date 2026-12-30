@@ -12,7 +12,8 @@ Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section
 - **Hide Player Buttons (`playerButtonHider.js`, `settings/playback.json`):** New list **Hide player buttons** under Playback > Player Buttons hides Join, Subscribe, Like & Dislike, Save, Comments, Description, Previous or Next in the row under the player. Nothing is hidden by default. It replaces the **Prev & Next buttons** switch, which left YouTube's own two buttons in place when off. Like and Dislike are one button on the TV, so they share one entry.
 
 ### Sidebar: Sort, Pin Channels, Hide the Account Entry
-- **Sort sidebar** (Settings → Home & Browsing → Sidebar): select an item, then the item whose place it should take. *Default order* undoes it.
+- **Sort sidebar** (Settings → Home & Browsing → Sidebar): select an item, then the item whose place it should take. *Default order* undoes it. The items show the same icons as the sidebar.
+- **Sidebar order** on the phone page is a list to drag (or move with the arrow keys). It shows the items the sidebar on the TV has now, without the hidden ones.
 - **Pin channels to sidebar** adds a button to channel pages that pins or removes the channel. Pinned channels stay when *Hide sidebar channels* is on, and can also be removed under *Pinned channels*.
 - **Hide account entry** removes the account row above Home.
 - All off by default; the sidebar is unchanged until one is used.

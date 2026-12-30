@@ -54,7 +54,7 @@ function runtime(initial = {}) {
   });
   vm.runInContext(SOURCE + `
     ;globalThis.api = { filterGuideItems, initCustomGuideAction, initSidebarLayout, destroySidebarLayout,
-      toggleSidebarChannel, getSidebarEntries, sidebarOrderNode, pinnedChannelsNode, pressSidebarOrderRow };`, ctx);
+      toggleSidebarChannel, getSidebarEntries, listSidebarEntries, sidebarOrderNode, pinnedChannelsNode, pressSidebarOrderRow };`, ctx);
   ctx.api.initCustomGuideAction();
   ctx.api.initSidebarLayout();
   // Same order as the pipeline: filters, then hooks.
@@ -118,6 +118,26 @@ test("sorting on the settings screen moves the entry, reloads the guide and surv
   press("settings.home.sidebarOrder.reset");
   assert.deepEqual(Array.from(h.config.sidebarContentsOrder), []);
   assert.deepEqual(names(), ["Search", "Home", "Shorts", "Subs", "Alpha"]);
+});
+
+test("the settings screen shows the sidebar's own icons", () => {
+  const h = runtime();
+  h.run(guide());
+  assert.deepEqual(
+    Array.from(h.api.sidebarOrderNode().options, (o) => o.icon),
+    ["SEARCH", "WHAT_TO_WATCH", "ACCOUNT_CIRCLE", "SUBSCRIPTIONS", "ACCOUNT_CIRCLE"]
+  );
+});
+
+test("the phone page gets the shown entries in YouTube's order, whatever order is saved", () => {
+  const h = runtime();
+  assert.equal(h.api.listSidebarEntries().length, 0);
+  h.run(guide());
+  const before = Array.from(h.api.listSidebarEntries());
+  assert.deepEqual(before.map((e) => e.split("|")[1]), ["Search", "Home", "Shorts", "Subs", "Alpha"]);
+  h.config.sidebarContentsOrder = [before[3].split("|")[0]];
+  assert.deepEqual(titles(h.run(guide()))[0], "Subs");
+  assert.deepEqual(Array.from(h.api.listSidebarEntries()), before);
 });
 
 test("pressing the same entry twice cancels, and reopening the screen forgets the pick", () => {
