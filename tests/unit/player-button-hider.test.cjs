@@ -38,7 +38,7 @@ function load(hidden, extra = {}) {
   vm.runInContext(
     files.map((f) => `(function () {\n${read(f)}\n${f.includes("customUI") ? "globalThis.applyPatches = applyPatches;" : ""}
       ${f.includes("Pipeline") ? "Object.assign(globalThis, { registerNodeVisitor, runSinglePassVisitors, getPipelineMetrics });" : ""}
-      ${f.includes("ButtonHider") ? "Object.assign(globalThis, { initPlayerButtonHider, destroyPlayerButtonHider, filterPlayerButtons, isPlayerButtonHidden, BUTTON_PATTERNS });" : ""}
+      ${f.includes("ButtonHider") ? "Object.assign(globalThis, { initPlayerButtonHider, destroyPlayerButtonHider, filterPlayerButtons, BUTTON_PATTERNS });" : ""}
       ${f.includes("ASTParser") ? "globalThis.extractAssignedFunctions = extractAssignedFunctions;" : ""}
     })();`).join("\n"),
     ctx,
@@ -102,8 +102,6 @@ test("each choice hides exactly its own button", () => {
     save: "ADD_TO_PLAYLIST",
     comments: "COMMENTS",
     description: "ABOUT_BUTTON",
-    previous: "<previous>",
-    next: "<next>",
   };
   const all = run(load([]).ctx, watchResponse());
   assert.deepEqual(OPTIONS, Object.keys(expected));
@@ -118,7 +116,7 @@ test("each choice hides exactly its own button", () => {
 test("everything hidden keeps the settings, captions and AxoTube's own buttons", () => {
   const { ctx } = load(OPTIONS);
   ctx.initPlayerButtonHider();
-  assert.deepEqual(run(ctx, watchResponse()), ["SPONSORBLOCK_HIGHLIGHT", "CAPTIONS", "PLAYBACK_SETTINGS"]);
+  assert.deepEqual(run(ctx, watchResponse()), ["SPONSORBLOCK_HIGHLIGHT", "CAPTIONS", "PLAYBACK_SETTINGS", "<previous>", "<next>"]);
   const own = ["SPEED", "LOOP", "CHAPTERS", "CINEMA_ZOOM", "PIP", "SUPER_THANKS", "ASK"].map((n) => button(n));
   assert.equal(ctx.filterPlayerButtons(own), own);
 });
@@ -139,7 +137,7 @@ test("detailed logs name the buttons, and destroy stops the filter", () => {
   assert.ok(run(ctx, watchResponse()).includes("ADD_TO_PLAYLIST"));
 });
 
-function playerRow(hidden) {
+function playerRow(hidden, config, slots) {
   function Row() {
     this.settings = function () { return [{ type: "TRANSPORT_CONTROLS_BUTTON_TYPE_PLAYBACK_SETTINGS" }]; };
     this.previous = function () { return this.props.skipNextButton ? this.props.skipPreviousButton : null; };
@@ -147,27 +145,52 @@ function playerRow(hidden) {
     this.engagement = function () { return this.props.data.engagementActions; };
   }
   const window = { _yttv: { row: Row } };
-  const { ctx } = load(hidden, {
+  const { ctx, config: live } = load(hidden, {
     window,
     files: ["mods/utils/ASTParser.js", "mods/ui/customUI.js"],
-    config: { enablePreviousNextButtons: true, enableSpeedControlsButton: true, enableLoopButton: true },
+    config: { enablePreviousButton: true, enableNextButton: true, enableSpeedControlsButton: true, enableLoopButton: true },
   });
   assert.equal(ctx.applyPatches(), true);
+  // Changed after patching, as in the settings.
+  Object.assign(live, config);
   const row = new window._yttv.row();
-  row.props = { data: { engagementActions: [button("LIKE_BUTTON"), button("SUBSCRIBE_BUTTON")] } };
+  row.props = { ...slots, data: { engagementActions: [button("LIKE_BUTTON"), button("SUBSCRIBE_BUTTON")] } };
   return row;
 }
 
-test("Prev & Next buttons does not add back a hidden button", () => {
+test("the player row keeps chosen buttons hidden and adds AxoTube's own", () => {
   const shown = playerRow([]);
-  assert.equal(shown.previous().icon.iconType, "SKIP_PREVIOUS");
-  assert.equal(shown.next().icon.iconType, "SKIP_NEXT");
   assert.equal(shown.engagement().length, 3);
-
-  const row = playerRow(["previous", "thumbs"]);
-  assert.equal(row.previous(), undefined);
-  assert.equal(row.next().icon.iconType, "SKIP_NEXT");
+  const row = playerRow(["thumbs"]);
   assert.deepEqual(plain(row.engagement().map((i) => i.type.slice(T.length))), ["SUBSCRIBE_BUTTON", "SPEED"]);
   assert.equal(row.engagement(), row.engagement(), "same array on every render");
   assert.deepEqual(plain(row.settings().map((i) => i.type.slice(T.length))), ["LOOP", "PLAYBACK_SETTINGS"]);
+});
+
+test("Previous and Next each have a switch that also hides YouTube's own button", () => {
+  const native = (iconType) => ({ native: true, buttonRenderer: { icon: { iconType } } });
+  const youtube = { skipPreviousButton: native("SKIP_PREVIOUS"), skipNextButton: native("SKIP_NEXT") };
+  for (const slots of [undefined, youtube]) {
+    const shows = (config) => {
+      const row = playerRow([], config, slots);
+      return [!!row.previous(), !!row.next()];
+    };
+    assert.deepEqual(shows({}), [true, true]);
+    assert.deepEqual(shows({ enablePreviousButton: false }), [false, true]);
+    assert.deepEqual(shows({ enableNextButton: false }), [true, false]);
+    assert.deepEqual(shows({ enablePreviousButton: false, enableNextButton: false }), [false, false]);
+    const stock = !!slots;
+    assert.deepEqual(shows({ enablePatchingVideoPlayer: false, enablePreviousButton: false, enableNextButton: false }), [stock, stock], "custom buttons off leaves YouTube's row alone");
+  }
+});
+
+test("both switches take over the value of the old Prev & Next buttons switch", () => {
+  const { migrateConfigData } = require("../../shared/configPolicy.js");
+  const read = (data) => {
+    const out = migrateConfigData({ version: 3, data }).data;
+    return [out.enablePreviousButton, out.enableNextButton];
+  };
+  assert.deepEqual(read({}), [true, true]);
+  assert.deepEqual(read({ enablePreviousNextButtons: false }), [false, false]);
+  assert.deepEqual(read({ enablePreviousNextButtons: false, enableNextButton: true }), [false, true]);
 });

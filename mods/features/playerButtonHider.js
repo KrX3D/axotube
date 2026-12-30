@@ -1,8 +1,8 @@
 // Hides chosen buttons in the row under the player ("Hide player buttons", hiddenPlayerButtons).
 //
-// YouTube sends the row as transportControlsRenderer: lists of buttons, plus Previous and Next
-// in fields of their own. The buttons are removed there, before the player sees them. customUI.js
-// asks again when it builds the row, because it adds Previous and Next itself.
+// YouTube sends the row as transportControlsRenderer, which holds lists of buttons. The buttons are
+// removed there, before the player sees them, and customUI.js filters again when it builds the row.
+// Previous and Next have settings of their own, see customUI.js.
 //
 // Labels are translated, so a button is recognised by its type, icon, renderer or the command it
 // runs. The two thumbs are one button on the TV and can only be hidden together.
@@ -19,10 +19,7 @@ var BUTTON_PATTERNS = {
   save: /^(ADD_TO_PLAYLIST|SAVE|PLAYLIST_ADD|addToPlaylist(Service)?Endpoint$)/,
   comments: /^COMMENTS?(_|$)|^commentsEndpoint$|^panel:.*comment/,
   description: /^(ABOUT|DESCRIPTION|descriptionEndpoint$|panel:video-description)/,
-  previous: /^(SKIP_)?PREVIOUS(_|$)/,
-  next: /^(SKIP_)?NEXT(_|$)/,
 };
-var SLOT_FIELDS = { previous: "skipPreviousButton", next: "skipNextButton" };
 var ICON_FIELDS = ["icon", "defaultIcon", "toggledIcon"];
 var COMMAND_FIELDS = [
   "serviceEndpoint",
@@ -44,10 +41,6 @@ function isObject(value) {
 function hiddenButtons() {
   var picked = configRead("hiddenPlayerButtons");
   return Array.isArray(picked) ? picked : [];
-}
-
-export function isPlayerButtonHidden(name) {
-  return hiddenButtons().indexOf(name) !== -1;
 }
 
 // Fixed places only: a deep search would reach the videos that some commands carry.
@@ -83,8 +76,6 @@ function signalsOf(item) {
 
 function isHiddenItem(item, hidden) {
   var signals = signalsOf(item);
-  // AxoTube's own "Skip to highlight" button uses YouTube's Next icon.
-  if (signals[0] && signals[0].indexOf("SPONSORBLOCK") === 0) return false;
   return hidden.some(function (name) {
     var pattern = Object.prototype.hasOwnProperty.call(BUTTON_PATTERNS, name) ? BUTTON_PATTERNS[name] : null;
     return !!pattern && signals.some(function (signal) { return pattern.test(signal); });
@@ -113,9 +104,6 @@ function hideInTransportControls(node) {
     if (debugLogsOn("playback")) {
       debugLog("playback", "player buttons", key, before.length, "->", after.length, describe(before));
     }
-  });
-  Object.keys(SLOT_FIELDS).forEach(function (name) {
-    if (isPlayerButtonHidden(name)) delete node[SLOT_FIELDS[name]];
   });
 }
 

@@ -85,9 +85,9 @@
         "qhd"
       ]
     },
-    "enablePreviousNextButtons": {
-      "label": "Prev & Next buttons",
-      "description": "Add Previous and Next buttons to the video player.",
+    "enablePreviousButton": {
+      "label": "Previous button",
+      "description": "Show the Previous button in the video player. Off hides YouTube's own button too.",
       "section": "playback",
       "group": "Player Buttons",
       "order": 22,
@@ -98,7 +98,23 @@
       "searchAliases": [
         "skip track",
         "previous",
-        "next"
+        "hide"
+      ]
+    },
+    "enableNextButton": {
+      "label": "Next button",
+      "description": "Show the Next button in the video player. Off hides YouTube's own button too.",
+      "section": "playback",
+      "group": "Player Buttons",
+      "order": 22.5,
+      "control": "switch",
+      "dependencies": [
+        "enablePatchingVideoPlayer"
+      ],
+      "searchAliases": [
+        "skip track",
+        "next",
+        "hide"
       ]
     },
     "enableSuperThanksButton": {
@@ -175,7 +191,7 @@
     },
     "hiddenPlayerButtons": {
       "label": "Hide player buttons",
-      "description": "Choose which of YouTube's buttons under the player to hide. Previous and Next stay hidden even when Prev & Next buttons is on. Applies from the next video.",
+      "description": "Choose which of YouTube's buttons under the player to hide. Applies from the next video.",
       "section": "playback",
       "group": "Player Buttons",
       "order": 25.5,
@@ -186,9 +202,7 @@
         "thumbs": "Like & Dislike",
         "save": "Save",
         "comments": "Comments",
-        "description": "Description",
-        "previous": "Previous",
-        "next": "Next"
+        "description": "Description"
       },
       "searchAliases": [
         "hide buttons",
@@ -199,9 +213,7 @@
         "thumbs",
         "save",
         "comments",
-        "description",
-        "previous",
-        "next"
+        "description"
       ]
     },
     "enableRemainingTime": {
