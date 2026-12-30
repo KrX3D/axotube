@@ -22,6 +22,9 @@ Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section
 - **DeArrow Peek Fix (`mods/features/deArrowPeek.js`):** "View Original Title" and "View Original Thumbnail" no longer show up at the bottom of settings menus.
 - **Hide Members-Only Videos (`badgedVideoHider.js`, `videoBadges.js`, `settings/browse.json`):** New **Members-only videos** switch (off by default) in the new **Hide Elements** menu under Home & Browsing removes videos that need a paid channel membership from rows and grids on every page, and rows left with no videos. Badges are read by a shared helper that finds them on tiles and lockups alike.
 
+### System
+- **Phone Page Message (`webConfig.js`, `settings/system.json`):** New **Phone page message** switch (on by default) in **TV & System → General**, below Welcome message. Turn it off to hide the message with the phone page address and pairing code when AxoTube starts. Both stay available in the settings under Phone sync.
+
 ## v1.93.6
 
 ### Bug Fixes & Stability (Post-v1.93.5 Review)
