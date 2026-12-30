@@ -85,38 +85,6 @@
         "qhd"
       ]
     },
-    "enablePreviousButton": {
-      "label": "Previous button",
-      "description": "Show the Previous button in the video player. Off hides YouTube's own button too.",
-      "section": "playback",
-      "group": "Player Buttons",
-      "order": 22,
-      "control": "switch",
-      "dependencies": [
-        "enablePatchingVideoPlayer"
-      ],
-      "searchAliases": [
-        "skip track",
-        "previous",
-        "hide"
-      ]
-    },
-    "enableNextButton": {
-      "label": "Next button",
-      "description": "Show the Next button in the video player. Off hides YouTube's own button too.",
-      "section": "playback",
-      "group": "Player Buttons",
-      "order": 22.5,
-      "control": "switch",
-      "dependencies": [
-        "enablePatchingVideoPlayer"
-      ],
-      "searchAliases": [
-        "skip track",
-        "next",
-        "hide"
-      ]
-    },
     "enableSuperThanksButton": {
       "label": "Super Thanks button",
       "description": "Show the Super Thanks button under videos.",
@@ -191,7 +159,7 @@
     },
     "hiddenPlayerButtons": {
       "label": "Hide player buttons",
-      "description": "Choose which of YouTube's buttons under the player to hide. Applies from the next video.",
+      "description": "Choose which buttons under the player to hide. Applies from the next video.",
       "section": "playback",
       "group": "Player Buttons",
       "order": 25.5,
@@ -202,7 +170,9 @@
         "thumbs": "Like & Dislike",
         "save": "Save",
         "comments": "Comments",
-        "description": "Description"
+        "description": "Description",
+        "previous": "Previous",
+        "next": "Next"
       },
       "searchAliases": [
         "hide buttons",
@@ -213,7 +183,9 @@
         "thumbs",
         "save",
         "comments",
-        "description"
+        "description",
+        "previous",
+        "next"
       ]
     },
     "enableRemainingTime": {
