@@ -16,7 +16,7 @@ const SUBS = "#/browse?c=FEsubscriptions";
 // Video ids have 11 characters.
 const vid = (id) => id.padEnd(11, "_");
 
-function setup(hidden = [], { hash = SUBS, uploaders = {}, feed = null, storage = {} } = {}) {
+function setup(hidden = [], { hash = SUBS, uploaders = {}, feed = null, wrapClient = false, storage = {} } = {}) {
   const config = { subscriptionHiddenChannels: hidden };
   const lookups = [];
   const requests = [];
@@ -60,7 +60,7 @@ function setup(hidden = [], { hash = SUBS, uploaders = {}, feed = null, storage 
         },
       }),
     };
-    ctx.window = { _yttv: { a: 1, b: { mappings: new Map([["KabukiInnerTubeClient", client]]) } } };
+    ctx.window = { _yttv: { a: 1, b: { mappings: new Map([["KabukiInnerTubeClient", wrapClient ? { type: "mapping", value: client } : client]]) } } };
   } else ctx.window = {};
   ctx.init();
   const runTimers = async () => {
@@ -204,6 +204,12 @@ test("the channel list reads the unfiltered feed, page by page", async () => {
   assert.deepEqual(names(h.ctx.node()), ["gone", "Zed", "Alpha", "beta", "Tabbed"], "unchecking moves no row");
   await openList(h);
   assert.equal(h.requests.length, 2, "opening it again soon does not fetch again");
+});
+
+test("the channel list loads when YouTube wraps its request client", async () => {
+  const tab = { tabRenderer: { title: "Tabbed", endpoint: { browseEndpoint: { browseId: "UCabcdefghijklmnop" } } } };
+  const h = setup([], { wrapClient: true, feed: () => page("FEsubscriptions", tab) });
+  assert.deepEqual(names((await openList(h)).node), ["Tabbed"]);
 });
 
 test("without the feed the list still offers what is known, and tries again next time", async () => {

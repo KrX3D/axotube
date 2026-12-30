@@ -47,7 +47,7 @@ Features built into AxoTube that you won't find in any other YouTube TV client:
 
 ### Browsing & Discovery
 - **Continue Watching & Watched Videos** — Dedicated Continue Watching shelf on Home, plus leave, dim, or hide watched videos past your chosen percentage—with an optional separate **Watched / Rewatch** row.
-- **Channels left out of Subscriptions** — Pick subscribed channels under **Settings → Home & Browsing → Hide Elements → Subscription channels**; their videos disappear from the Subscriptions page and stay visible everywhere else. Channels are matched by name.
+- **Channels left out of Subscriptions** — Pick subscribed channels under **Settings → Home & Browsing → Hide Elements → Subscriptions**; their videos disappear from the Subscriptions page and stay visible everywhere else. Channels are matched by name.
 - **Snappier browsing** — Fidelity Mode with focus dwell prefetch and thumbnail-over-spinner cover, sharper thumbnails, customizable hover previews (toggle, length, quality, and preview sound), and long-press menu to queue videos up next.
 - **Tidy navigation & search** — Sort Subscriptions A–Z, hide sidebar sections or channels, hide the Watch Later and Liked Videos playlists, pick a startup page, refresh Home with one press, and type faster with the optional QWERTY on-screen keyboard or a hardware keyboard.
 
