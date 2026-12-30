@@ -250,8 +250,9 @@ test("Watch Later and Liked Videos can be hidden as rows and as tiles on the TV"
   const h = loadTreeBuilderWithGenerated(read("mods/ui/settings/manifestSettings.generated.js"), {}, {});
   const browse = h.api.buildSettingsTree().find((n) => n && n.name === "settings.sections.browse.title");
   const menu = browse.options.find((n) => n && n.name === "settings.submenus.hideElements.title");
+  const library = Array.from(menu.options).find((n) => n && n.name === "settings.submenus.hideLibrary.title");
   assert.deepEqual(
-    Array.from(menu.options).filter((n) => /^hiddenSpecialPlaylist/.test(n.arrayToEdit)).map((n) => [n.arrayToEdit, Array.from(n.options, (o) => `${o.value}: ${o.name}`).join(", ")]),
+    Array.from(library.options).filter((n) => /^hiddenSpecialPlaylist/.test(n.arrayToEdit)).map((n) => [n.arrayToEdit, Array.from(n.options, (o) => `${o.value}: ${o.name}`).join(", ")]),
     [
       ["hiddenSpecialPlaylistShelves", "WL: Watch Later, LL: Liked Videos"],
       ["hiddenSpecialPlaylistTiles", "WL: Watch Later, LL: Liked Videos"],
@@ -259,17 +260,25 @@ test("Watch Later and Liked Videos can be hidden as rows and as tiles on the TV"
   );
 });
 
-test("Hide Elements holds the same settings on the TV and on the phone page", () => {
+test("Hide Elements and its submenus hold the same settings on the TV and on the phone page", () => {
   const h = loadTreeBuilderWithGenerated(read("mods/ui/settings/manifestSettings.generated.js"), {}, { hasControlServer: true });
   const browse = h.api.buildSettingsTree().find((n) => n && n.name === "settings.sections.browse.title");
   const menu = browse.options.find((n) => n && n.name === "settings.submenus.hideElements.title");
-  const phone = Object.values(JSON.parse(read("service/web/config-ui.json")).settings)
-    .filter((s) => s.group === "Hide Elements")
+  const text = (key) => key.split(".").reduce((node, part) => node[part], JSON.parse(read("mods/translations/resources/en.json")));
+  const groups = {};
+  const labels = (nodes) => Array.from(nodes, (n) => (n.arrayToEdit ? MANIFEST.settings[n.arrayToEdit].label : n.name));
+  const isSubmenu = (n) => !!n.options && !n.arrayToEdit;
+  groups["Hide Elements"] = labels(menu.options.filter((n) => !isSubmenu(n)));
+  for (const sub of menu.options.filter(isSubmenu)) groups[`Hide Elements: ${text(sub.name)}`] = labels(sub.options);
+  const phone = {};
+  Object.values(JSON.parse(read("service/web/config-ui.json")).settings)
+    .filter((s) => /^Hide Elements/.test(s.group))
     .sort((a, b) => a.order - b.order)
-    .map((s) => s.label);
-  assert.ok(phone.includes("Members-only videos"));
-  assert.deepEqual(Array.from(menu.options, (n) => (n.arrayToEdit ? MANIFEST.settings[n.arrayToEdit].label : n.name)), phone);
-  assert.equal(browse.options.some((n) => n && phone.includes(n.name)), false, "not listed a second time outside the menu");
+    .forEach((s) => { (phone[s.group] = phone[s.group] || []).push(s.label); });
+  assert.deepEqual(Object.keys(phone), ["Hide Elements", "Hide Elements: Library", "Hide Elements: Subscriptions"]);
+  assert.deepEqual(groups, phone);
+  const all = Object.values(phone).flat();
+  assert.equal(browse.options.some((n) => n && all.includes(n.name)), false, "not listed a second time outside the menu");
 });
 
 test("the log categories can be picked on the TV while detailed logs are on", () => {

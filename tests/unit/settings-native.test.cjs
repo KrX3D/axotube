@@ -76,6 +76,7 @@ function harness(initial = {}, pairing = null, status = { checked: true, service
       });
       done(true);
     },
+    debugLog() {},
     showToast: (title, text) => toasts.push(text),
     location: hostLocation,
     showModal: (header, content, id, update) =>
@@ -635,6 +636,7 @@ test("checking a channel in the Subscriptions list stores it and keeps the row i
   h.api.modernUI();
   open(h, "settings.sections.browse.title");
   open(h, "settings.submenus.hideElements.title");
+  open(h, "settings.submenus.hideSubscriptions.title");
   const rows = open(h, "settings.browsing.subscriptionChannels.title");
   assert.deepEqual(Array.from(rows.slice(0, 2), (r) => [r.title, r.secondaryIcon]), [["One", "CHECK_BOX"], ["Two", "CHECK_BOX"]]);
   h.api.handleSettingsAction(action(rows[0]).action, action(rows[0]).parameters);

@@ -63,7 +63,10 @@ function browseClient() {
     for (var i = 0; i < keys.length; i++) {
       var entry = registry[keys[i]];
       if (entry && entry.mappings && typeof entry.mappings.get === "function") {
-        return entry.mappings.get("KabukiInnerTubeClient") || null;
+        // Newer YouTube builds wrap the services: { type, value }.
+        var service = entry.mappings.get("KabukiInnerTubeClient");
+        if (service && !service.fetch && service.value) service = service.value;
+        return service && typeof service.fetch === "function" ? service : null;
       }
     }
   } catch (e) {
@@ -139,14 +142,18 @@ function fetchFeed(client, payload) {
       if (cancelTimeout) cancelTimeout();
       resolve(feed);
     }
+    function fail(err) {
+      debugLog("filters", "subscription channel list: the feed failed:", String((err && err.message) || err));
+      finish(null);
+    }
     cancelTimeout = scheduleTimeout(function () { finish(unfiltered); }, BROWSE_TIMEOUT_MS);
     try {
       client.fetch({ path: "/youtubei/v1/browse", payload: payload }).subscribe(
         function (response) { finish(unfiltered || readFeed(response)); },
-        function () { finish(null); }
+        fail
       );
     } catch (e) {
-      finish(null);
+      fail(e);
     }
   });
 }
@@ -173,6 +180,7 @@ function fetchFeedPages(client) {
 
 function loadChannels() {
   var client = browseClient();
+  if (!client) debugLog("filters", "subscription channel list: YouTube's request client was not found");
   var pages = client ? fetchFeedPages(client) : Promise.resolve({ videoIds: [], tabs: [], pages: 0 });
   return pages.then(function (feed) {
     return resolveUploaders(feed.videoIds).then(function () {
