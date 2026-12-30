@@ -12,7 +12,7 @@ import { t } from "../translations/t.js";
 
 var CHANNEL_ID_RE = /^UC[A-Za-z0-9_-]{10,}$/;
 
-// The entries of the last sidebar YouTube sent, in YouTube's own order: [{ key, title }].
+// The entries of the last sidebar YouTube sent, in YouTube's own order: [{ key, title, icon }].
 var seenEntries = [];
 var unhook = null;
 
@@ -110,7 +110,12 @@ export function applySidebarLayout(r) {
     if (!key || known[key]) return;
     known[key] = true;
     var entry = item.guideEntryRenderer;
-    seenEntries.push({ key: key, title: textOf(entry.formattedTitle) || textOf(entry.title) || key });
+    seenEntries.push({
+      key: key,
+      title: textOf(entry.formattedTitle) || textOf(entry.title) || key,
+      // Channels show their picture instead of an icon.
+      icon: (entry.icon && entry.icon.iconType) || "ACCOUNT_CIRCLE",
+    });
   });
 
   if (listSetting("sidebarContentsOrder").length) section.items = sortByOrder(section.items, entryKey);
@@ -120,6 +125,12 @@ export function applySidebarLayout(r) {
 // The entries as the sidebar shows them now, for the "Sort sidebar" screen.
 export function getSidebarEntries() {
   return sortByOrder(seenEntries, function (entry) { return entry.key; });
+}
+
+// The same entries for the phone page, as "<key>|<title>". They keep YouTube's order: the page
+// sorts them itself, also by an order that is not saved yet.
+export function listSidebarEntries() {
+  return seenEntries.map(function (entry) { return entry.key + "|" + entry.title; });
 }
 
 // Moves an entry to the place another one holds. Hidden entries keep their place in the list.

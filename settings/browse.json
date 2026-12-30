@@ -703,9 +703,8 @@
     "group": "Sidebar",
     "order": 61,
     "label": "Sidebar order",
-    "description": "The order of the sidebar items, as internal names. Easier to change on the TV: Settings, Home & Browsing, Sidebar.",
-    "control": "tags",
-    "suggestions": [],
+    "description": "Drag the items into the order you want. Hidden items are not listed.",
+    "control": "order",
     "searchAliases": [
       "sidebar",
       "sort",

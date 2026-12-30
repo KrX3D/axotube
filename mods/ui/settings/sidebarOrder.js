@@ -16,7 +16,7 @@ function fillOrderRows() {
   getSidebarEntries().forEach(function (entry) {
     orderRows.push({
       name: entry.title,
-      icon: "SORT",
+      icon: entry.icon,
       hint: entry.key === pickedKey ? t("settings.home.sidebarOrder.picked") : undefined,
       action: "SETTINGS_SORT_SIDEBAR",
       actionParams: { key: entry.key },
