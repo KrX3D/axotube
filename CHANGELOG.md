@@ -9,6 +9,11 @@ Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section
 ### New Settings
 - **Stop at playlist end (`playlistEndStopper.js`, `settings/playback.json`):** New switch under Playback → Video Behavior, off by default. After the last video of a playlist, playback stops and YouTube's own Replay card is shown, instead of a countdown to an unrelated recommendation. Repeat, shuffle, the video queue, video loop and the sleep timer keep working. In a playlist it takes precedence over **Go Home on video end**, which skips playlists.
 
+### Hide a Channel
+- **Hide This Channel**: a new entry in a video's long-press menu hides all videos of that channel on every page opened afterwards, including search and the rows below a video.
+- **Hidden channels**: the list in Settings → Home & Browsing → Hide Elements (and in Simple mode) shows them; selecting one shows its videos again. The phone page can edit the list too.
+- Channels are matched by name, because tiles carry no channel id. In a shared video ("X and 2 more") the first channel counts. A renamed channel shows up again, channels with the same name are hidden together, and tiles without a channel name (Shorts) stay.
+
 ### Channels Left Out of Subscriptions
 - **Subscription channels** (Settings → Home & Browsing → Hide Elements → Subscriptions): pick channels from a list; their videos disappear from the Subscriptions page and stay visible everywhere else. The phone page offers the same channels as buttons.
 - The list holds all your subscribed channels, read from the channel tabs of the Subscriptions page. Channels that only appear in a shared video ("X and 2 more") are not added. If YouTube sends no such tabs, the list is built from the newest subscription videos.
@@ -17,6 +22,7 @@ Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section
 ### Browsing
 - **Preload Next Rows Fix (`continuationPrefetch.js`):** With **Preload next rows** on, Home and other feeds could stop loading while scrolling down, so the last rows and the refresh button were missing. Preloaded pages now carry their reply headers, which YouTube needs to accept them.
 - **Hide Channel Rows (`channelShelfHider.js`, `settings/browse.json`):** New **Channel rows** switch (off by default) in the **Hide Elements** menu removes rows made of channel tiles, such as "Your top channels", from the feeds. Rows are recognised by their content instead of their title, so it works in every language. Search results and channel grids are left alone.
+- **Hide the Music Row (`musicShelfHider.js`, `settings/browse.json`):** New **Music row** switch (off by default) in the **Hide Elements** menu removes the YouTube Music row ("Listen again" with a "More music" link) from Home. The row is recognised by its link to the music section, so it works in every language. The Music page is left alone.
 - **Hide Watch Later & Liked Videos (`specialPlaylistHider.js`, `settings/browse.json`):** New **Playlist rows** and **Playlist tiles** lists (both empty by default) in the **Hide Elements → Library** menu hide the Watch Later and/or Liked Videos playlists as a row of videos, as a playlist tile, or both. They are recognised by playlist id, so it works in every language.
 - **Hide 4K/8K and Dubbed Badges (`qualityBadgeHider.js`, `videoBadges.js`, `settings/browse.json`):** New **4K & dubbed badges** switch (off by default) in the **Hide Elements** menu takes the resolution (4K, 8K, UHD, HDR) and auto-dubbed badges off video tiles. Other badges stay; with detailed logs for filters on, each one is logged once with its text.
 - **Hide Library Tabs (`libraryTabHider.js`, `settings/browse.json`):** New **Library tabs** list in the **Hide Elements → Library** menu hides Music, Movies & Shows, Podcasts, My Videos, History, Watch Later or Playlists on the Library page. Nothing is hidden by default.
@@ -24,6 +30,7 @@ Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section
 - **Startup Page List (`mods/ui/settings/metadata.js`):** On the TV and the phone page the list leaves out pages hidden in the sidebar. Home and the current page always stay. Watched Videos pages on the TV gained History.
 - **DeArrow Peek Fix (`mods/features/deArrowPeek.js`):** "View Original Title" and "View Original Thumbnail" no longer show up at the bottom of settings menus.
 - **Hide Members-Only Videos (`badgedVideoHider.js`, `videoBadges.js`, `settings/browse.json`):** New **Members-only videos** switch (off by default) in the new **Hide Elements** menu under Home & Browsing removes videos that need a paid channel membership from rows and grids on every page, and rows left with no videos. Badges are read by a shared helper that finds them on tiles and lockups alike.
+- **Hide Paid Videos and Free Films (`badgedVideoHider.js`, `videoBadges.js`, `settings/browse.json`):** Two new switches (both off by default) in the **Hide Elements** menu: **Paid videos** removes videos that must be rented or bought, **Free films with ads** removes free films. Both apply to rows, grids and the list beside the player. They go by the words on the badge, in English, German, Spanish, French, Italian, Dutch and Portuguese.
 
 ### System
 - **Phone Page Message (`webConfig.js`, `settings/system.json`):** New **Phone page message** switch (on by default) in **TV & System → General**, below Welcome message. Turn it off to hide the message with the phone page address and pairing code when AxoTube starts. Both stay available in the settings under Phone sync.
