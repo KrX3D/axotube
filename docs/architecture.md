@@ -227,6 +227,19 @@ for OLED burn-in protection while audio playback continues:
   `173`–`175`) and Play/Pause (`179`, `415`, `19`) keys without waking, and
   consumes any other key to wake cleanly.
 
+## Sidebar (`mods/ui/customGuideAction.js`, `mods/features/sidebarLayout.js`)
+
+- `customGuideAction.js` hides entries and channels in the guide response, and
+  reloads the guide when a sidebar setting changes.
+- `sidebarLayout.js` is a response hook, so it runs after that filter: it adds the
+  pinned channels, sorts the first section, removes the account row from `topbar`,
+  and adds the pin button to channel pages. Pinned channels therefore stay when
+  *Hide sidebar channels* is on. With the default settings it changes nothing.
+- `sidebarContentsOrder` holds page ids (or the icon name for entries without a
+  page). Entries it does not name follow at the end. `sidebarPinnedChannels` holds
+  `<channel id>|<name>`, because list settings can only store strings.
+- `mods/ui/settings/sidebarOrder.js` draws *Sort sidebar* from the last guide seen.
+
 ## Modular Node 4 Service, Proxy & Hardened SDB/CDP Injection (`service/`)
 
 All non-vendor `service/**/*.js` files are strictly **Node 4 ES5** (verified by
@@ -258,7 +271,7 @@ All non-vendor `service/**/*.js` files are strictly **Node 4 ES5** (verified by
 
 ## Settings Manifest, Config Policy & Host Protocol
 
-- `settings/*.json` (assembled into `settings-manifest.json` by `scripts/assemble-settings.cjs`) is the single source of truth for all **218 settings**
+- `settings/*.json` (assembled into `settings-manifest.json` by `scripts/assemble-settings.cjs`) is the single source of truth for all **222 settings**
   (defaults, types, enums, ranges, UI sections/groups, capability gates, and
   migrations). `scripts/build-web-pages.cjs` generates `config-schema.json`
   and `service/web/config-ui.json` from it, and `scripts/build-web-pages.cjs`
@@ -294,7 +307,7 @@ The control server treats config revisions as compare-and-swap tokens:
 
 | Store | Key / File | Purpose |
 | --- | --- | --- |
-| `localStorage` | `axotube:config:v2` | Revisioned user settings envelope (218 settings, migrated by `shared/configPolicy.js`). |
+| `localStorage` | `axotube:config:v2` | Revisioned user settings envelope (222 settings, migrated by `shared/configPolicy.js`). |
 | `localStorage` / `sessionStorage` | `axotube:boot:watchdog` | Consecutive boot-failure counter used by `mods/ui/bootLoader.js` to trigger Crash-Loop Safe Mode. |
 | `localStorage` | `axotube:video-uploaders:v1` | Channel names of up to 800 videos, looked up for the Subscriptions filter (`subscriptionFilter.js`). |
 | `localStorage` | `yt-player-quality` | Pre-stream preferred resolution seed read by YouTube's player at boot (`preferredVideoQuality.js`). |

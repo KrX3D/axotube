@@ -10,6 +10,12 @@ Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section
 - **View counts (`viewCountHider.js`, `settings/browse.json`):** New switch under Home & Browsing > Hide Elements, off by default. Removes the view count and the separator next to it from every tile, in every language. The viewer number on live streams and the count on the video's own page stay.
 - **Hide Player Buttons (`playerButtonHider.js`, `settings/playback.json`):** New list **Hide player buttons** under Playback > Player Buttons hides Join, Subscribe, Like & Dislike, Save, Comments, Description, Previous or Next in the row under the player. Nothing is hidden by default. Like and Dislike are one button on the TV, so they share one entry.
 
+### Sidebar: Sort, Pin Channels, Hide the Account Entry
+- **Sort sidebar** (Settings → Home & Browsing → Sidebar): select an item, then the item whose place it should take. *Default order* undoes it.
+- **Pin channels to sidebar** adds a button to channel pages that pins or removes the channel. Pinned channels stay when *Hide sidebar channels* is on, and can also be removed under *Pinned channels*.
+- **Hide account entry** removes the account row above Home.
+- All off by default; the sidebar is unchanged until one is used.
+
 ### Hide a Channel
 - **Hide This Channel**: a new entry in a video's long-press menu hides all videos of that channel on every page opened afterwards, including search and the rows below a video.
 - **Hidden channels**: the list in Settings → Home & Browsing → Hide Elements (and in Simple mode) shows them; selecting one shows its videos again. The phone page can edit the list too.

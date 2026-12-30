@@ -72,6 +72,7 @@ import { initTheme } from "./ui/theme.js";
 import "./chunks/settingsLazy.js";
 import { initCastReceiver } from "./features/castReceiver.js";
 import { initSubscriptionFilter, destroySubscriptionFilter } from "./features/subscriptionFilter.js";
+import { initSidebarLayout, destroySidebarLayout } from "./features/sidebarLayout.js";
 import {
   initWebConfigLazy as initWebConfig,
   initStandaloneDiagnosticsLazy as initStandaloneDiagnostics,
@@ -248,6 +249,7 @@ registerFeature({ id: "qualityBadgeHider", stage: "boot", init: initQualityBadge
 registerFeature({ id: "channelHider", stage: "boot", init: initChannelHider, destroy: destroyChannelHider });
 registerFeature({ id: "playerButtonHider", stage: "boot", init: initPlayerButtonHider, destroy: destroyPlayerButtonHider });
 registerFeature({ id: "viewCountHider", stage: "boot", init: initViewCountHider, destroy: destroyViewCountHider });
+registerFeature({ id: "sidebarLayout", stage: "boot", init: initSidebarLayout, destroy: destroySidebarLayout });
 registerFeature({ id: "watchedVideosDimmer", stage: "boot", init: initWatchedVideosDimmer, destroy: destroyWatchedVideosDimmer });
 registerFeature({ id: "subscriptionFilter", stage: "boot", init: initSubscriptionFilter, destroy: destroySubscriptionFilter });
 registerFeature({ id: "featureTweaks", stage: "boot", init: initFeatureTweaks });

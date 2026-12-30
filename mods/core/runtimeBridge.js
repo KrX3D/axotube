@@ -76,6 +76,7 @@ import AXOTUBE_VERSION from "../version.js";
 import { deArrowTitleFor, getDeArrowData, getOriginalTile } from "../chunks/browseFeedsLazy.js";
 import { getResolutionClampInfo } from "../features/preferredVideoQuality.js";
 import { cardVideoId, knownUploaders, nameKey, resolveUploaders, uploaderOf } from "../features/subscriptionFilter.js";
+import { getPinnedChannels, getSidebarEntries, moveSidebarEntry } from "../features/sidebarLayout.js";
 import { registerManagedCache } from "../features/sessionStability.js";
 import { detectSsaiAdState } from "../features/ads/player.js";
 import { attemptSsaiAdRecovery, resetSsaiRecoveryStateForTests } from "../features/ads/fallback.js";
@@ -248,6 +249,9 @@ export function installRuntimeBridge(winOverride) {
     nameKey: nameKey,
     resolveUploaders: resolveUploaders,
     uploaderOf: uploaderOf,
+    getPinnedChannels: getPinnedChannels,
+    getSidebarEntries: getSidebarEntries,
+    moveSidebarEntry: moveSidebarEntry,
     registerManagedCache: registerManagedCache,
     detectSsaiAdState: detectSsaiAdState,
     attemptSsaiAdRecovery: attemptSsaiAdRecovery,

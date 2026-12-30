@@ -410,6 +410,8 @@ var SETTING_ICON = {
   hideUpdateReminder: "VISIBILITY_OFF",
   sortSubscriptionsByAlphabet: "SORT",
   disableChannelsOnSidebar: "SUBSCRIPTIONS",
+  hideAccountOnSidebar: "ACCOUNT_CIRCLE",
+  enableSidebarChannelButton: "BOOKMARK",
   // Subtitles & Language
   enableAutoSubtitles: "CAPTIONS",
   autoSubtitleLanguage: "LANGUAGE",
