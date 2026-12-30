@@ -170,19 +170,23 @@ function scheduleStartupCommand(cmd, opts) {
   }
 }
 
+function setFlagIfChanged(flags, key, value) {
+  if (flags[key] !== value) flags[key] = value;
+}
+
 function applyReducedMotionFlags() {
   try {
     if (!window.tectonicConfig || !window.tectonicConfig.featureSwitches) return;
     var flags = window.tectonicConfig.featureSwitches;
     var reduced = isReducedMotion();
-    flags.enableAnimations = !reduced;
-    flags.enableOnScrollLinearAnimation = !reduced;
-    flags.enableListAnimations = !reduced;
-    flags.horizontalListDurationMs = reduced ? 0 : 200;
-    flags.verticalListDurationMs = reduced ? 0 : 300;
-    flags.listAnimationCurve = reduced ? "linear" : "";
-    flags.enableSkipButtonSlideInAnimation = !reduced;
-    flags.enableLikeButtonAnimation = !reduced;
+    setFlagIfChanged(flags, "enableAnimations", !reduced);
+    setFlagIfChanged(flags, "enableOnScrollLinearAnimation", !reduced);
+    setFlagIfChanged(flags, "enableListAnimations", !reduced);
+    setFlagIfChanged(flags, "horizontalListDurationMs", reduced ? 0 : 200);
+    setFlagIfChanged(flags, "verticalListDurationMs", reduced ? 0 : 300);
+    setFlagIfChanged(flags, "listAnimationCurve", reduced ? "linear" : "");
+    setFlagIfChanged(flags, "enableSkipButtonSlideInAnimation", !reduced);
+    setFlagIfChanged(flags, "enableLikeButtonAnimation", !reduced);
   } catch (e) {
     console.warn("[AxoTube:ui] Reduced motion flags apply failed:", e);
   }
@@ -207,13 +211,15 @@ function syncUiClassObserver() {
       unsubUiClasses = subscribeBodyClass(function () {
         var body = typeof document !== "undefined" ? document.body : null;
         if (!body || !body.classList) return;
+        var cl = body.classList;
+        var hasContains = typeof cl.contains === "function";
         var rm = isReducedMotion();
-        if (body.classList.contains("axotube-reduced-motion") !== rm) {
-          body.classList.toggle("axotube-reduced-motion", rm);
+        if (!hasContains || cl.contains("axotube-reduced-motion") !== rm) {
+          cl.toggle("axotube-reduced-motion", rm);
         }
         var dim = !!configRead("enableReducedThumbnailBrightness");
-        if (body.classList.contains("axo-dim-thumbnails") !== dim) {
-          body.classList.toggle("axo-dim-thumbnails", dim);
+        if (!hasContains || cl.contains("axo-dim-thumbnails") !== dim) {
+          cl.toggle("axo-dim-thumbnails", dim);
         }
       });
     }
@@ -225,9 +231,10 @@ function syncUiClassObserver() {
 function applyReducedMotionBody() {
   try {
     if (document.body && document.body.classList) {
+      var cl = document.body.classList;
       var rm = isReducedMotion();
-      if (document.body.classList.contains("axotube-reduced-motion") !== rm) {
-        document.body.classList.toggle("axotube-reduced-motion", rm);
+      if (typeof cl.contains !== "function" || cl.contains("axotube-reduced-motion") !== rm) {
+        cl.toggle("axotube-reduced-motion", rm);
       }
     }
     syncUiClassObserver();
@@ -240,9 +247,10 @@ export function applyReducedThumbnailBrightness(docOverride) {
   try {
     var doc = docOverride !== undefined ? docOverride : typeof document !== "undefined" ? document : null;
     if (!doc || !doc.body || !doc.body.classList) return false;
+    var cl = doc.body.classList;
     var enabled = !!configRead("enableReducedThumbnailBrightness");
-    if (doc.body.classList.contains("axo-dim-thumbnails") !== enabled) {
-      doc.body.classList.toggle("axo-dim-thumbnails", enabled);
+    if (typeof cl.contains !== "function" || cl.contains("axo-dim-thumbnails") !== enabled) {
+      cl.toggle("axo-dim-thumbnails", enabled);
     }
     if (docOverride === undefined) {
       syncUiClassObserver();
@@ -263,8 +271,19 @@ function disconnectFixedUIBodyObserver() {
   }
 }
 
+function isYouTubeDeviceConstrained() {
+  try {
+    if (typeof window === "undefined" || !window) return false;
+    var fs = window.tectonicConfig && window.tectonicConfig.featureSwitches;
+    if (fs && fs.isLimitedMemory === true) return true;
+    var envFs = window.environment && window.environment.feature_switches;
+    if (envFs && envFs.enable_animation === false) return true;
+  } catch (e) {}
+  return false;
+}
+
 function syncFixedUI() {
-  var shouldEnable = !!configRead("enableFixedUI") && !isLowMemory() && !isReducedMotion();
+  var shouldEnable = !isLowMemory() && !isReducedMotion() && !isYouTubeDeviceConstrained();
   if (shouldEnable) {
     try {
       if (typeof window !== "undefined" && window && window.tectonicConfig) {
@@ -303,7 +322,7 @@ function syncFixedUI() {
     }
   } else {
     disconnectFixedUIBodyObserver();
-    if (!isReducedMotion() && !configRead("enableReducedThumbnailBrightness") && !configRead("enableFixedUI")) {
+    if (!isReducedMotion() && !configRead("enableReducedThumbnailBrightness")) {
       disconnectUiClassObserver();
     }
     try {
@@ -583,7 +602,6 @@ function handleConfigChange(e) {
     key === "enableFixedUI" ||
     key === "enableReducedMotion" ||
     key === "performanceMode" ||
-    key === "enablePerformanceMode" ||
     key === "enableLowMemoryMode"
   ) {
     syncFixedUI();

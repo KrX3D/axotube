@@ -1,7 +1,7 @@
 // Declarative manifest metadata, capability gating, dependency filtering, and node helpers.
 // Strictly ES5 / Chromium 38-47 safe.
 import { nativeHost } from "../../shared/nativeHost.js";
-import { getPlatformCapabilities } from "../../platforms/index.js";
+import { getPlatformCapabilities, getActivePlatformId } from "../../platforms/index.js";
 import { isWebOS } from "../../shared/webos.js";
 import { t } from "../../translations/t.js";
 import { MANIFEST_SECTIONS, MANIFEST_SETTINGS, MANIFEST_THEME_COLORS } from "./manifestSettings.generated.js";
@@ -12,18 +12,48 @@ export var DISCORD_URL = "https://discord.gg/UDb8nak5YD";
 export var DIAGNOSTICS_URL = "http://127.0.0.1:8081/axotube/diagnostics";
 var _indexSrc = null;
 var _byKey = null;
+var _bySection = null;
 var _cachedTables = null;
+var _rangeCache = typeof WeakMap === "function" ? new WeakMap() : null;
+var _enumKeysCache = typeof WeakMap === "function" ? new WeakMap() : null;
 function manifestList() {
   return typeof MANIFEST_SETTINGS !== "undefined" && Array.isArray(MANIFEST_SETTINGS) ? MANIFEST_SETTINGS : [];
 }
-function manifestIndex() {
+function ensureManifestIndexes() {
   var list = manifestList();
-  if (_byKey && _indexSrc === list) return _byKey;
+  if (_byKey && _bySection && _indexSrc === list) return;
   var map = {};
-  for (var i = 0; i < list.length; i++) map[list[i].key] = list[i];
+  var sections = {};
+  for (var i = 0; i < list.length; i++) {
+    var entry = list[i];
+    if (!entry) continue;
+    map[entry.key] = entry;
+    var sec = entry.section || "";
+    if (!sections[sec]) sections[sec] = [];
+    sections[sec].push(entry);
+  }
   _indexSrc = list;
   _byKey = map;
-  return map;
+  _bySection = sections;
+}
+function manifestIndex() {
+  ensureManifestIndexes();
+  return _byKey;
+}
+export function manifestSectionList(sectionId) {
+  ensureManifestIndexes();
+  return _bySection[sectionId || ""] || [];
+}
+export function manifestOptionKeys(entry) {
+  if (!entry || !entry.options) return [];
+  if (_enumKeysCache) {
+    var cached = _enumKeysCache.get(entry);
+    if (cached) return cached;
+    var computed = Object.keys(entry.options);
+    _enumKeysCache.set(entry, computed);
+    return computed;
+  }
+  return Object.keys(entry.options);
 }
 export function manifestRef() {
   return typeof configSchema !== "undefined" && configSchema ? configSchema : {
@@ -36,11 +66,9 @@ export function manifestSetting(key) {
   return manifestIndex()[key] || null;
 }
 export function manifestSectionKeys(sectionId) {
-  var list = manifestList();
-  var keys = [];
-  for (var i = 0; i < list.length; i++) {
-    if (list[i] && list[i].section === sectionId) keys.push(list[i].key);
-  }
+  var entries = manifestSectionList(sectionId);
+  var keys = new Array(entries.length);
+  for (var i = 0; i < entries.length; i++) keys[i] = entries[i].key;
   return keys;
 }
 export function manifestEnum(key, fallback) {
@@ -67,7 +95,7 @@ function getSettingsTables() {
   if (_cachedTables) return _cachedTables;
   var nav = [["Search", "SEARCH", null], ["Home", "WHAT_TO_WATCH", "FEtopics"], ["Sports", "TROPHY", "FEtopics_sports"], ["News", "NEWS", "FEtopics_news"], ["Music", "YOUTUBE_MUSIC", "FEtopics_music"], ["Podcasts", "BROADCAST", "FEtopics_podcasts"], ["Movies & TV", "CLAPPERBOARD", "FEtopics_movies"], ["Live", "LIVE", "FEtopics_live"], ["Gaming", "GAMING", "FEtopics_gaming"], ["Subscriptions", "SUBSCRIPTIONS", "FEsubscriptions"], ["Library", "TAB_LIBRARY", "FElibrary"], ["More", "TAB_MORE", "FEtopics_more"]];
   var segs = [["sponsor", "enableSponsorBlockSponsor", "MONEY_HEART"], ["intro", "enableSponsorBlockIntro", "PLAY_CIRCLE"], ["outro", "enableSponsorBlockOutro", "PAUSE"], ["interaction", "enableSponsorBlockInteraction", "SUBSCRIBE"], ["selfpromo", "enableSponsorBlockSelfPromo", "BROADCAST"], ["preview", "enableSponsorBlockPreview", "PLAY_ARROW_CIRCLE"], ["filler", "enableSponsorBlockFiller", "TIMER"], ["music_offtopic", "enableSponsorBlockMusicOfftopic", "MUSIC"]];
-  var pages = [["Home", "WHAT_TO_WATCH", "home"], ["Subscriptions", "SUBSCRIPTIONS", "subscriptions"], ["Channels", "ACCOUNT_CIRCLE", "channels"], ["Search Results", "SEARCH", "search"], ["Music", "YOUTUBE_MUSIC", "music"], ["Gaming", "GAMING", "gaming"], ["Library", "TAB_LIBRARY", "library"], ["More", "TAB_MORE", "more"]];
+  var pages = [["Home", "WHAT_TO_WATCH", "home"], ["Subscriptions", "SUBSCRIPTIONS", "subscriptions"], ["Channels", "ACCOUNT_CIRCLE", "channels"], ["Search Results", "SEARCH", "search"], ["Music", "YOUTUBE_MUSIC", "music"], ["Gaming", "GAMING", "gaming"], ["History", "WATCH_HISTORY", "history"], ["Library", "TAB_LIBRARY", "library"], ["More", "TAB_MORE", "more"]];
   _cachedTables = {
     segmentTypes: segs.map(function (x) {
       return {
@@ -93,23 +121,36 @@ function getSettingsTables() {
       };
     }),
     startupPages: nav.map(function (x) {
+      var command = JSON.stringify(x[2] ? {
+        browseEndpoint: {
+          browseId: x[2]
+        }
+      } : {
+        searchEndpoint: {
+          query: ""
+        }
+      });
+      // Home is the normal start, saved as null. Older versions saved its command.
+      var isHome = x[2] === "FEtopics";
       return {
         name: x[0],
         icon: x[1],
         key: "launchToOnStartup",
-        value: JSON.stringify(x[2] ? {
-          browseEndpoint: {
-            browseId: x[2]
-          }
-        } : {
-          searchEndpoint: {
-            query: ""
-          }
-        })
+        value: isHome ? null : command,
+        also: isHome ? [command] : undefined
       };
     })
   };
   return _cachedTables;
+}
+// Startup pages without the ones hidden in the sidebar. Home and the current
+// choice always stay, so the setting never shows without a selected page.
+export function visibleStartupPages() {
+  var hidden = configRead("disabledSidebarContents") || [];
+  var current = configRead("launchToOnStartup");
+  return getSettingsTables().startupPages.filter(function (page) {
+    return page.value === null || page.value === current || hidden.indexOf(page.icon) === -1;
+  });
 }
 export function getSegmentTypes() {
   return getSettingsTables().segmentTypes;
@@ -192,11 +233,13 @@ function withHint(node, hint) {
   node.hint = hint;
   return node;
 }
-function launchChoice(name, icon, debuggerOn) {
+function launchChoice(name, icon, mode) {
+  var resolvedMode = typeof mode === "string" ? mode : (mode ? "debugger" : "proxy");
   return {
     name: name,
     icon: icon,
-    launchDebugger: debuggerOn
+    launchMode: resolvedMode,
+    launchDebugger: resolvedMode === "debugger"
   };
 }
 export function platformCaps() {
@@ -215,14 +258,22 @@ function frameRateSupported() {
   var host = nativeHost();
   return !!(host && host.SetFrameRate) || !!(platformCaps() && platformCaps().supportsFrameRateSwitch);
 }
-export function isSettingAllowed(entry, caps) {
+export function getActivePlatformCached() {
+  if (typeof getActivePlatformId === "function") return getActivePlatformId();
+  if (typeof isWebOS === "function" && isWebOS()) return "webos";
+  return "";
+}
+export function isSettingAllowed(entry, caps, activePlatformOverride) {
   if (!entry) return false;
   if (entry.requiresCapability) {
     if (entry.requiresCapability === "supportsFrameRateSwitch") {
       if (!frameRateSupported()) return false;
     } else if (caps && caps[entry.requiresCapability] === false) return false;
   }
-  if (Array.isArray(entry.platforms) && entry.platforms.length && typeof isWebOS === "function" && isWebOS() && entry.platforms.indexOf("webos") === -1) return false;
+  if (Array.isArray(entry.platforms) && entry.platforms.length) {
+    var activePlatform = activePlatformOverride !== undefined ? activePlatformOverride : getActivePlatformCached();
+    if (activePlatform && entry.platforms.indexOf(activePlatform) === -1) return false;
+  }
   return true;
 }
 export function isDependencyMet(def) {
@@ -244,17 +295,22 @@ export function areDependenciesMet(entry) {
   return isDependencyMet(entry);
 }
 function rangeValuesFor(entry) {
+  if (_rangeCache && entry && typeof entry === "object") {
+    var cached = _rangeCache.get(entry);
+    if (cached) return cached;
+  }
   var min = typeof entry.min === "number" ? entry.min : 0;
   var max = typeof entry.max === "number" ? entry.max : 10;
   var step = typeof entry.step === "number" && entry.step > 0 ? entry.step : 1;
   while ((max - min) / step > 20) step = Math.round(step * 2 * 1000) / 1000;
   var vals = [];
   for (var v = min; v <= max + step * 0.001; v += step) vals.push(Math.round(v * 1000) / 1000);
+  if (_rangeCache && entry && typeof entry === "object") _rangeCache.set(entry, vals);
   return vals;
 }
 function formatRangeVal(val, entry) {
   var n = typeof entry.scale === "number" ? Math.round(val * entry.scale * 100) / 100 : val;
-  return entry.unit ? "".concat(n).concat(entry.unit) : String(n);
+  return entry.unit ? String(n) + entry.unit : String(n);
 }
 var SECTION_ICON = {
   playback: "VIDEO_QUALITY",
@@ -326,6 +382,9 @@ var SETTING_ICON = {
   enableHideEndScreenCards: "VISIBILITY_OFF",
   // Home & Browsing
   enableShorts: "YOUTUBE_SHORTS_FILL_24",
+  hideMembersOnlyVideos: "VISIBILITY_OFF",
+  hideQualityBadges: "VISIBILITY_OFF",
+  hideViewCounts: "VISIBILITY_OFF",
   watchedVideosMode: "EYE_OFF",
   hideWatchedVideosThreshold: "TIMER",
   separateWatchedShelf: "WATCH_HISTORY",
@@ -344,15 +403,14 @@ var SETTING_ICON = {
   removeLiveVideos: "LIVE",
   removeTopLiveGames: "GAMEPAD",
   removeMostRelevant: "FILTER",
+  hideChannelShelves: "ACCOUNT_CIRCLE",
   hideUpdateReminder: "VISIBILITY_OFF",
-  hideViewCounts: "VISIBILITY_OFF",
   sortSubscriptionsByAlphabet: "SORT",
   disableChannelsOnSidebar: "SUBSCRIPTIONS",
   // Subtitles & Language
   enableAutoSubtitles: "CAPTIONS",
   autoSubtitleLanguage: "LANGUAGE",
   autoSubtitleAllowAuto: "CLOSED_CAPTION",
-  autoSubtitleForceEnglishAuto: "LOCK",
   enableNoTranslationAudio: "AUDIO",
   enableNoTranslationTitles: "TRANSLATE",
   enableShowUserLanguage: "BOOKMARK",
@@ -394,7 +452,6 @@ var SETTING_ICON = {
   enableSigninReminder: "NOTIFICATIONS",
   // TV & System
   performanceMode: "SPARK",
-  enablePerformanceMode: "SPARK",
   enableLowMemoryMode: "CLEAR_COOKIES",
   enableReducedMotion: "SLOW_MOTION_VIDEO",
   enableFixedUI: "AUTO_AWESOME",
@@ -418,6 +475,7 @@ var SETTING_ICON = {
   enableDebugLogs: "BUG_REPORT",
   syslogEnabled: "BUG_REPORT",
   showWelcomeToast: "NOTIFICATIONS",
+  showPairingToast: "NOTIFICATIONS",
   // Batch 3A, 3B, 4A, 4B
   enableMostReplayedHeatmap: "EQUALIZER",
   enableJumpToPeak: "REPLAY",

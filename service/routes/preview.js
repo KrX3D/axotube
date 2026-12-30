@@ -19,7 +19,7 @@ function recordPreviewLog(level, msg) {
   if (level === "error" || level === "warn") console.warn("[Preview] " + msg);
   else console.log("[Preview] " + msg);
   if (diagnostics && typeof diagnostics.record === "function") {
-    diagnostics.record(level, "preview", "[Preview] " + msg);
+    diagnostics.record(level, "[Preview] " + msg);
   }
 }
 
@@ -158,6 +158,13 @@ function launchPreviewService() {
   }
 }
 
+function clearPreviewPublishTimer() {
+  if (_previewPublishTimer) {
+    clearTimeout(_previewPublishTimer);
+    _previewPublishTimer = null;
+  }
+}
+
 function schedulePreviewPublish(storeDir) {
   if (_previewPublishTimer) return;
   var waitMs = Math.max(0, lastPreviewPublishAt(storeDir) + PREVIEW_MIN_GAP_MS - Date.now());
@@ -270,7 +277,7 @@ function mountPreviewRoutes(app, previewStore, requireApiAuth) {
       if (level === "ERROR") console.warn(msg);
       else console.log(msg);
       if (diagnostics && typeof diagnostics.record === "function") {
-        diagnostics.record(level === "ERROR" ? "error" : "info", "preview", msg);
+        diagnostics.record(level === "ERROR" ? "error" : "info", "[Preview] " + msg);
       }
     }
     res.json({ ok: true });
@@ -303,5 +310,6 @@ module.exports = {
   loadPreviewStore: loadPreviewStore,
   savePreviewStore: savePreviewStore,
   createPreviewStore: createPreviewStore,
-  mountPreviewRoutes: mountPreviewRoutes
+  mountPreviewRoutes: mountPreviewRoutes,
+  clearPreviewPublishTimer: clearPreviewPublishTimer
 };

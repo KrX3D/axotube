@@ -26,6 +26,47 @@ export var TURBO_TIER_A_FLAGS = {
   csi_on_gel: false,
   web_session_replay_sample_rate: 0,
   web_tracing_enabled_spans: [],
+  enableListLatencyMeasurements: false,
+  lrLoggingAvoidBlockingDuringNavigation: true,
+  disableLifecycleLogging: true,
+  disableMdxFlowLogging: true,
+  enableIpValidationGelEvents: false,
+  enableMdxShortsReporting: false,
+  enableReportCastMisattribution: false,
+  enableShortsReportingForPlaybackStart: false,
+  enableUserFeedbackLogging: false,
+  enableKabukiReminderForAudioLogging: false,
+  interactionLatencyLogPct: 0,
+  deviceSnapshotLoggingIntervalMs: 0,
+  enablePageServiceCache: true,
+  leftNavDebounceAll: true,
+  enableMemoryTotalKbytesLogging: false,
+  enablePreloadMainCssCleanup: true,
+  enableKeyPressLogging: false,
+  enableSignInStreamzLogging: false,
+  enableCleanExitLogging: false,
+  enableCobaltHangReporting: false,
+  enableVisibilityLoggingForPartiallyVisibleItems: false,
+  enableWatchdogPingMonitoring: false,
+  enablePeriodicDeviceSnapshots: false,
+  enableAdPlayerActionsContainer: false,
+  enableNetworkCollectorForThumbnailLoading: false,
+  enableAttentionLogging: false,
+  enableAttentionLoggingExportToGel: false,
+  enableGelSliLogging: false,
+  logPlayerInSqueezeback: false,
+  preloadWatchPageFromPreviewDelayMs: 4000,
+  html5_log_trigger_events_with_debug_data: false,
+  web_enable_wiz_next_hover_logging: false,
+  embeds_web_enable_fullscreen_conversion_ve_logging: false,
+  att_web_record_metrics: false,
+  web_fix_reused_component_impression_logging: false,
+  log_heartbeat_with_lifecycles: false,
+  log_window_onerror_fraction: 0,
+  prefetch_coordinator_error_logging_sampling_rate: 0,
+  initial_gel_batch_timeout: 30000,
+  web_logging_max_batch: 60,
+  enable_active_view_display_ad_renderer_web_home: false,
 };
 
 export var TURBO_TIER_B_FLAGS = {
@@ -133,7 +174,10 @@ function patchObjectFlags(state, target, respectLowMem) {
       rec.map[key] = { hadOwn: hadOwn, value: hadOwn ? cloneFlagValue(target[key]) : undefined };
     }
     try {
-      target[key] = cloneFlagValue(flags[key]);
+      var nextVal = cloneFlagValue(flags[key]);
+      if (Array.isArray(nextVal) || target[key] !== nextVal) {
+        target[key] = nextVal;
+      }
     } catch (e) {}
   }
 }
@@ -347,6 +391,15 @@ function installWindowPropHook(win, state, propName, onValue) {
   }
 }
 
+function isTurboRelevantYtcfgArgs(args) {
+  if (!args || !args.length) return false;
+  if (args.length >= 2 && typeof args[0] === "string") {
+    var k = args[0];
+    return k === "EXPERIMENT_FLAGS" || Object.prototype.hasOwnProperty.call(TURBO_FLAGS, k);
+  }
+  return true;
+}
+
 function installHooks(win, state) {
   var earlyHook = getEarlyFlagsHook(win);
   if (earlyHook) {
@@ -357,10 +410,14 @@ function installHooks(win, state) {
           if (state.active) patchYtcfg(state, ytcfg, earlyHook);
         },
         onBeforeYtcfgSet: function (ytcfg, args) {
-          recordBeforeYtcfgSet(state, ytcfg, args);
+          if (state.active && isTurboRelevantYtcfgArgs(args)) {
+            recordBeforeYtcfgSet(state, ytcfg, args);
+          }
         },
-        onAfterYtcfgSet: function (ytcfg) {
-          patchYtcfgDataOnly(state, ytcfg);
+        onAfterYtcfgSet: function (ytcfg, args) {
+          if (state.active && isTurboRelevantYtcfgArgs(args)) {
+            patchYtcfgDataOnly(state, ytcfg);
+          }
         },
         onEnvironment: function (env) {
           if (state.active) patchEnvironment(state, env);
@@ -448,18 +505,20 @@ function ensureTurboBodyObserver(doc) {
 export function applyTurboBodyClasses(mode, docOverride) {
   var doc = docOverride !== undefined ? docOverride : typeof document !== "undefined" ? document : null;
   if (!doc || !doc.body || !doc.body.classList) return false;
-  var pairs = [
-    ["axotube-perf-medium", mode === "medium"],
-    ["axotube-perf-balanced", mode === "balanced" || mode === "ultra"],
-    ["axotube-perf-ultra", mode === "ultra"],
-  ];
+  var wantMedium = mode === "medium";
+  var wantBalanced = mode === "balanced" || mode === "ultra";
+  var wantUltra = mode === "ultra";
   try {
     var cl = doc.body.classList;
     var hasContains = typeof cl.contains === "function";
-    for (var i = 0; i < pairs.length; i++) {
-      if (!hasContains || cl.contains(pairs[i][0]) !== pairs[i][1]) {
-        cl.toggle(pairs[i][0], pairs[i][1]);
-      }
+    if (!hasContains || cl.contains("axotube-perf-medium") !== wantMedium) {
+      cl.toggle("axotube-perf-medium", wantMedium);
+    }
+    if (!hasContains || cl.contains("axotube-perf-balanced") !== wantBalanced) {
+      cl.toggle("axotube-perf-balanced", wantBalanced);
+    }
+    if (!hasContains || cl.contains("axotube-perf-ultra") !== wantUltra) {
+      cl.toggle("axotube-perf-ultra", wantUltra);
     }
     return true;
   } catch (e) {
@@ -514,7 +573,6 @@ export function initYoutubeTurbo(winOverride, docOverride) {
   }
   turboInitialized = true;
 
-  if (activeWin) installHooks(activeWin, getSharedState(activeWin));
   applyYoutubeTurbo(activeWin, activeDoc);
 
   if (activeDoc && !activeDoc.body && typeof activeDoc.addEventListener === "function" && !turboDomListener) {
@@ -529,7 +587,7 @@ export function initYoutubeTurbo(winOverride, docOverride) {
   if (!turboConfigListener && configChangeEmitter && typeof configChangeEmitter.addEventListener === "function") {
     turboConfigListener = function (event) {
       var key = event && event.detail ? event.detail.key : null;
-      if (key === "performanceMode" || key === "enablePerformanceMode") {
+      if (key === "performanceMode") {
         applyYoutubeTurbo(activeWin, activeDoc);
       }
     };

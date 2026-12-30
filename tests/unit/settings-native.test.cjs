@@ -14,6 +14,7 @@ const ROOT = path.resolve(__dirname, "..", "..");
 const SOURCE = [
   "mods/ui/settings/manifestSettings.generated.js",
   "mods/ui/settings/metadata.js",
+  "mods/ui/settings/subscriptionChannels.js",
   "mods/ui/settings/sections.js",
   "mods/ui/settings/treeBuilder.js",
   "mods/ui/settings/renderers.js",
@@ -64,11 +65,18 @@ function harness(initial = {}, pairing = null, status = { checked: true, service
     refreshStatus: (done) => {
       if (done) done();
     },
-    setLaunchMode: (debuggerOn, done) => {
-      launchWrites.push(debuggerOn);
-      status.service = Object.assign({}, status.service, { launchDebugger: debuggerOn });
+    setLaunchMode: (modeOrDebugger, done) => {
+      const mode = typeof modeOrDebugger === "string"
+        ? modeOrDebugger
+        : (modeOrDebugger ? "debugger" : "proxy");
+      launchWrites.push(modeOrDebugger);
+      status.service = Object.assign({}, status.service, {
+        launchMode: mode,
+        launchDebugger: mode === "debugger",
+      });
       done(true);
     },
+    debugLog() {},
     showToast: (title, text) => toasts.push(text),
     location: hostLocation,
     showModal: (header, content, id, update) =>
@@ -390,20 +398,22 @@ test("opening a panel with a refresh draws it again once the check answers", () 
 });
 
 test("launch mode shows the stored choice and a click writes it through the service", () => {
-  const h = harness({}, null, { checked: true, service: { version: "2", launchDebugger: false, bundle: null }, proxy: null });
+  const h = harness({}, null, { checked: true, service: { version: "2", launchMode: "proxy", launchDebugger: false, bundle: null }, proxy: null });
   h.api.modernUI();
   open(h, "settings.sections.system.title");
   open(h, "settings.submenus.tvExtras.title");
   const rows = open(h, "settings.advanced.launch.title");
+  const autoRow = rows.find((r) => r.title === "settings.advanced.launch.auto");
   const proxy = rows.find((r) => r.title === "settings.advanced.launch.proxy");
   const debuggerRow = rows.find((r) => r.title === "settings.advanced.launch.debugger");
+  assert.equal(autoRow.secondaryIcon, "RADIO_BUTTON_UNCHECKED");
   assert.equal(proxy.secondaryIcon, "RADIO_BUTTON_CHECKED");
   assert.equal(debuggerRow.secondaryIcon, "RADIO_BUTTON_UNCHECKED");
 
   const cmd = debuggerRow.commands[0].customAction;
   assert.equal(cmd.action, "SETTINGS_LAUNCH");
   h.api.handleSettingsAction(cmd.action, cmd.parameters);
-  assert.deepEqual(h.launchWrites, [true]);
+  assert.deepEqual(h.launchWrites, ["debugger"]);
   assert.deepEqual(h.toasts, ["settings.advanced.launch.saved"]);
   const after = last(h).rows.find((r) => r.title === "settings.advanced.launch.debugger");
   assert.equal(after.secondaryIcon, "RADIO_BUTTON_CHECKED", "the panel redraws with the new choice");
@@ -546,8 +556,8 @@ test("deeper sub-sub menus keep Playback, Home & Browsing, and Look & Comfort co
   const browseRows = open(h, "settings.sections.browse.title");
   assert.deepEqual(Array.from(browseRows, (r) => r.title), [
     "Show Shorts",
-    "Hide view counts",
     "settings.browsing.hideWatched.title",
+    "settings.submenus.hideElements.title",
     "settings.submenus.deArrow.title",
     "settings.submenus.hoverPreviews.title",
     "settings.submenus.thumbnails.title",
@@ -619,4 +629,17 @@ test("Reset all settings opens a 2-option confirmation submenu and SETTINGS_RESE
   assert.ok(h.toasts.includes("settings.reset.allDone"), "reset all toast shown");
   assert.equal(last(h).id, "axo-settings", "refreshed back to root panel");
   assert.equal(last(h).update, true, "root updated in place");
+});
+
+test("checking a channel in the Subscriptions list stores it and keeps the row in place", () => {
+  const h = harness({ subscriptionHiddenChannels: ["One", "Two"] });
+  h.api.modernUI();
+  open(h, "settings.sections.browse.title");
+  open(h, "settings.submenus.hideElements.title");
+  open(h, "settings.submenus.hideSubscriptions.title");
+  const rows = open(h, "settings.browsing.subscriptionChannels.title");
+  assert.deepEqual(Array.from(rows.slice(0, 2), (r) => [r.title, r.secondaryIcon]), [["One", "CHECK_BOX"], ["Two", "CHECK_BOX"]]);
+  h.api.handleSettingsAction(action(rows[0]).action, action(rows[0]).parameters);
+  assert.deepEqual(Array.from(h.config.subscriptionHiddenChannels), ["Two"]);
+  assert.deepEqual(Array.from(last(h).rows.slice(0, 2), (r) => [r.title, r.secondaryIcon]), [["One", "CHECK_BOX_OUTLINE_BLANK"], ["Two", "CHECK_BOX"]]);
 });

@@ -217,7 +217,9 @@ function summary() {
     },
     bundle: bundle,
     launch: {
+      mode: settings.mode,
       debugger: settings.debugger,
+      autoFallback: settings.autoFallback || null,
       state: launchStatus.state,
       reason: launchStatus.reason,
       telemetry: launchStatus.telemetry || null,
@@ -256,7 +258,9 @@ function exportText(lanAddress) {
     (su.error ? ", error " + su.error : ""));
   lines.push("bundle: current " + (data.bundle.current || "?") + ", latest " + (data.bundle.latest || "?") +
     (data.bundle.error ? ", error " + data.bundle.error : ""));
-  lines.push("launch: mode " + (data.launch.debugger ? "debugger" : "proxy") + ", state " + data.launch.state +
+  lines.push("launch: mode " + (data.launch.mode || (data.launch.debugger ? "debugger" : "proxy")) +
+    (data.launch.autoFallback ? " (autoFallback=" + data.launch.autoFallback.reason + ")" : "") +
+    ", state " + data.launch.state +
     (data.launch.reason ? ", reason " + data.launch.reason : ""));
   var clk = data.clock || certGuard.getClockDiagnostics();
   lines.push("clock: " + (clk.valid ? "ok" : "INVALID") + " (" + (clk.iso || "unknown") + ")");
@@ -305,9 +309,19 @@ function exportUrl() {
 function qrGif() {
   var link = exportUrl();
   if (!link) return null;
-  var qr = require("qrcode-npm").qrcode(6, "H");
-  qr.addData(link);
-  qr.make();
+  var qrcodeFn = require("qrcode-npm").qrcode;
+  var candidates = [[6, "H"], [8, "M"], [10, "M"], [10, "L"]];
+  var qr = null;
+  for (var i = 0; i < candidates.length; i++) {
+    try {
+      var attempt = qrcodeFn(candidates[i][0], candidates[i][1]);
+      attempt.addData(link);
+      attempt.make();
+      qr = attempt;
+      break;
+    } catch (e) {}
+  }
+  if (!qr) return null;
   var match = qr.createImgTag(8, 8).match(/src="data:image\/gif;base64,([^"]+)"/);
   return match ? Buffer.from(match[1], "base64") : null;
 }
