@@ -7,7 +7,7 @@ import { isSpeedControlAllowed } from "./speedUI.js";
 import { getLoopButtonLabel, hasChaptersForVideo } from "../chunks/watchLazy.js";
 import { scheduleTimeout } from "../shared/scheduler.js";
 import { onWatchEnter } from "../shared/playerLifecycle.js";
-import { filterPlayerButtons } from "../features/playerButtonHider.js";
+import { filterPlayerButtons, isPlayerButtonHidden } from "../features/playerButtonHider.js";
 import { subscribeRoute } from "../shared/eventBus.js";
 
 const FEATURED_ACTION = "TRANSPORT_CONTROLS_BUTTON_TYPE_FEATURED_ACTION";
@@ -19,8 +19,6 @@ const DYNAMIC_BAR_CONFIG_KEYS = [
   "enableLoopButton",
   "enableChaptersButton",
   "enableCinemaZoomButton",
-  "enablePreviousButton",
-  "enableNextButton",
   "enableMPButton",
   "enableSwapMPWithPIP",
   "enableSuperThanksButton",
@@ -622,7 +620,7 @@ function applyPatches() {
 
           inst[previousButtonName] = function () {
             const patching = configRead("enablePatchingVideoPlayer");
-            if (patching && !configRead("enablePreviousButton")) return undefined;
+            if (patching && isPlayerButtonHidden("previous")) return undefined;
             const nativePrev =
               typeof origPreviousButton === "function"
                 ? origPreviousButton.apply(this, arguments)
@@ -645,7 +643,7 @@ function applyPatches() {
 
           inst[nextButtonName] = function () {
             const patching = configRead("enablePatchingVideoPlayer");
-            if (patching && !configRead("enableNextButton")) return undefined;
+            if (patching && isPlayerButtonHidden("next")) return undefined;
             const nativeNext =
               typeof origNextButton === "function"
                 ? origNextButton.apply(this, arguments)

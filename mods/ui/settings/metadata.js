@@ -349,8 +349,6 @@ var SETTING_ICON = {
   enableLoopButton: "REPLAY",
   enableChaptersButton: "PLAYLISTS",
   enableCinemaZoomButton: "SCREEN_SWITCH",
-  enablePreviousButton: "SKIP_PREVIOUS",
-  enableNextButton: "SKIP_NEXT",
   enableMPButton: "MULTIVIEW",
   enableSwapMPWithPIP: "SWAP_HORIZ",
   enableSuperThanksButton: "SPONSORSHIP_STAR",

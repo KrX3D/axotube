@@ -55,7 +55,7 @@ import { getPairingInfo, setPairingInfo, pairingInfoAge } from "../shared/pairin
 import { formatClock } from "../shared/clockFormat.js";
 import { reportNonFatal, getDiagErrors as getDiagTelemetryErrors } from "../shared/diagTelemetry.js";
 import { debugLog, debugLogsOn } from "../shared/debugLog.js";
-import { filterPlayerButtons } from "../features/playerButtonHider.js";
+import { filterPlayerButtons, isPlayerButtonHidden } from "../features/playerButtonHider.js";
 import { subscribeDom, subscribeBodyClass, subscribeElement, observeDirectChildren, resetDomBus } from "../shared/domBus.js";
 import { setStyle, removeStyle, hasStyle, clearAllStyles } from "../shared/styleManager.js";
 import { scheduleInterval, scheduleTimeout, clearAllTimers, resetScheduler, getActiveTimeoutCount } from "../shared/scheduler.js";
@@ -210,6 +210,7 @@ export function installRuntimeBridge(winOverride) {
     debugLog: debugLog,
     debugLogsOn: debugLogsOn,
     filterPlayerButtons: filterPlayerButtons,
+    isPlayerButtonHidden: isPlayerButtonHidden,
     subscribeDom: subscribeDom,
     subscribeBodyClass: subscribeBodyClass,
     subscribeElement: subscribeElement,

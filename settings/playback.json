@@ -59,50 +59,6 @@
     ],
     "tier": "simple"
   },
-  "enablePreviousButton": {
-    "type": "boolean",
-    "default": true,
-    "section": "playback",
-    "group": "Player Buttons",
-    "order": 22,
-    "label": "Previous button",
-    "description": "Show the Previous button in the video player. Off hides YouTube's own button too.",
-    "control": "switch",
-    "dependencies": [
-      "enablePatchingVideoPlayer"
-    ],
-    "dependsOn": [
-      "enablePatchingVideoPlayer"
-    ],
-    "searchAliases": [
-      "skip track",
-      "previous",
-      "hide"
-    ],
-    "migratesFrom": "enablePreviousNextButtons"
-  },
-  "enableNextButton": {
-    "type": "boolean",
-    "default": true,
-    "section": "playback",
-    "group": "Player Buttons",
-    "order": 22.5,
-    "label": "Next button",
-    "description": "Show the Next button in the video player. Off hides YouTube's own button too.",
-    "control": "switch",
-    "dependencies": [
-      "enablePatchingVideoPlayer"
-    ],
-    "dependsOn": [
-      "enablePatchingVideoPlayer"
-    ],
-    "searchAliases": [
-      "skip track",
-      "next",
-      "hide"
-    ],
-    "migratesFrom": "enablePreviousNextButtons"
-  },
   "enableSuperThanksButton": {
     "type": "boolean",
     "default": false,
@@ -204,7 +160,7 @@
     "group": "Player Buttons",
     "order": 25.5,
     "label": "Hide player buttons",
-    "description": "Choose which of YouTube's buttons under the player to hide. Applies from the next video.",
+    "description": "Choose which buttons under the player to hide. Applies from the next video.",
     "control": "tags",
     "options": {
       "join": "Join",
@@ -212,7 +168,9 @@
       "thumbs": "Like & Dislike",
       "save": "Save",
       "comments": "Comments",
-      "description": "Description"
+      "description": "Description",
+      "previous": "Previous",
+      "next": "Next"
     },
     "searchAliases": [
       "hide buttons",
@@ -223,7 +181,9 @@
       "thumbs",
       "save",
       "comments",
-      "description"
+      "description",
+      "previous",
+      "next"
     ]
   },
   "enableRemainingTime": {
