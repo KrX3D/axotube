@@ -1568,6 +1568,20 @@
         "sponsors"
       ]
     },
+    "hideChannelShelves": {
+      "label": "Channel rows",
+      "description": "Hide rows made of channels, such as Your top channels. Search results keep them.",
+      "section": "browse",
+      "group": "Hide Elements",
+      "order": 15,
+      "control": "switch",
+      "searchAliases": [
+        "hide",
+        "channels",
+        "top channels",
+        "shelves"
+      ]
+    },
     "hideQualityBadges": {
       "label": "4K & dubbed badges",
       "description": "Remove the 4K, 8K, HDR and auto-dubbed badges from video tiles.",
@@ -1584,6 +1598,59 @@
         "resolution badge",
         "quality badge",
         "auto-dubbed"
+      ]
+    },
+    "hiddenSpecialPlaylistShelves": {
+      "label": "Playlist rows",
+      "description": "Choose which playlists are not shown as a row of videos.",
+      "section": "browse",
+      "group": "Hide Elements",
+      "order": 17,
+      "control": "tags",
+      "options": {
+        "WL": "Watch Later",
+        "LL": "Liked Videos"
+      },
+      "searchAliases": [
+        "hide",
+        "watch later",
+        "liked videos",
+        "playlists",
+        "library"
+      ]
+    },
+    "hiddenSpecialPlaylistTiles": {
+      "label": "Playlist tiles",
+      "description": "Choose which playlists are not shown as a tile, for example on the Library and Playlists pages.",
+      "section": "browse",
+      "group": "Hide Elements",
+      "order": 18,
+      "control": "tags",
+      "options": {
+        "WL": "Watch Later",
+        "LL": "Liked Videos"
+      },
+      "searchAliases": [
+        "hide",
+        "watch later",
+        "liked videos",
+        "playlists",
+        "library"
+      ]
+    },
+    "subscriptionHiddenChannels": {
+      "label": "Subscription channels",
+      "description": "Videos of these channels are left out of the Subscriptions page and stay visible everywhere else. On the TV you can pick them from a list.",
+      "section": "browse",
+      "group": "Hide Elements",
+      "order": 19.5,
+      "control": "tags",
+      "placeholder": "Channel name",
+      "searchAliases": [
+        "hide",
+        "subscriptions",
+        "hide channel",
+        "leave out channel"
       ]
     },
     "enablePreviews": {
