@@ -56,6 +56,7 @@ import { initLibraryTabHider, destroyLibraryTabHider } from "./features/libraryT
 import { initBadgedVideoHider, destroyBadgedVideoHider } from "./features/badgedVideoHider.js";
 import { initQualityBadgeHider, destroyQualityBadgeHider } from "./features/qualityBadgeHider.js";
 import { initChannelHider, destroyChannelHider } from "./features/channelHider.js";
+import { initHomeReload, destroyHomeReload } from "./features/homeReload.js";
 import { initPlayerButtonHider, destroyPlayerButtonHider } from "./features/playerButtonHider.js";
 import {
   initCustomUILazy as initCustomUI,
@@ -250,6 +251,7 @@ registerFeature({ id: "libraryTabHider", stage: "boot", init: initLibraryTabHide
 registerFeature({ id: "badgedVideoHider", stage: "boot", init: initBadgedVideoHider, destroy: destroyBadgedVideoHider });
 registerFeature({ id: "qualityBadgeHider", stage: "boot", init: initQualityBadgeHider, destroy: destroyQualityBadgeHider });
 registerFeature({ id: "channelHider", stage: "boot", init: initChannelHider, destroy: destroyChannelHider });
+registerFeature({ id: "homeReload", stage: "boot", init: initHomeReload, destroy: destroyHomeReload });
 registerFeature({ id: "playerButtonHider", stage: "boot", init: initPlayerButtonHider, destroy: destroyPlayerButtonHider });
 registerFeature({ id: "viewCountHider", stage: "boot", init: initViewCountHider, destroy: destroyViewCountHider });
 registerFeature({ id: "sidebarLayout", stage: "boot", init: initSidebarLayout, destroy: destroySidebarLayout });
