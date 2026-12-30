@@ -47,8 +47,11 @@ import { scheduleIdlePrewarm } from "./core/chunkLoader.js";
 
 // Boot-stage modules
 import { initAdblock } from "./features/adblock.js";
+import { initChannelShelfHider, destroyChannelShelfHider } from "./features/channelShelfHider.js";
+import { initSpecialPlaylistHider, destroySpecialPlaylistHider } from "./features/specialPlaylistHider.js";
 import { initLibraryTabHider, destroyLibraryTabHider } from "./features/libraryTabHider.js";
 import { initBadgedVideoHider, destroyBadgedVideoHider } from "./features/badgedVideoHider.js";
+import { initQualityBadgeHider, destroyQualityBadgeHider } from "./features/qualityBadgeHider.js";
 import {
   initCustomUILazy as initCustomUI,
   initHqThumbnailsFocusObserverLazy as initHqThumbnailsFocusObserver,
@@ -65,6 +68,7 @@ import { initSpeedUI } from "./ui/speedUI.js";
 import { initTheme } from "./ui/theme.js";
 import "./chunks/settingsLazy.js";
 import { initCastReceiver } from "./features/castReceiver.js";
+import { initSubscriptionFilter, destroySubscriptionFilter } from "./features/subscriptionFilter.js";
 import {
   initWebConfigLazy as initWebConfig,
   initStandaloneDiagnosticsLazy as initStandaloneDiagnostics,
@@ -231,9 +235,13 @@ registerFeature({
   init: initPerformanceMode
 });
 registerFeature({ id: "adblock", stage: "boot", init: initAdblock });
+registerFeature({ id: "channelShelfHider", stage: "boot", init: initChannelShelfHider, destroy: destroyChannelShelfHider });
+registerFeature({ id: "specialPlaylistHider", stage: "boot", init: initSpecialPlaylistHider, destroy: destroySpecialPlaylistHider });
 registerFeature({ id: "libraryTabHider", stage: "boot", init: initLibraryTabHider, destroy: destroyLibraryTabHider });
 registerFeature({ id: "badgedVideoHider", stage: "boot", init: initBadgedVideoHider, destroy: destroyBadgedVideoHider });
+registerFeature({ id: "qualityBadgeHider", stage: "boot", init: initQualityBadgeHider, destroy: destroyQualityBadgeHider });
 registerFeature({ id: "watchedVideosDimmer", stage: "boot", init: initWatchedVideosDimmer, destroy: destroyWatchedVideosDimmer });
+registerFeature({ id: "subscriptionFilter", stage: "boot", init: initSubscriptionFilter, destroy: destroySubscriptionFilter });
 registerFeature({ id: "featureTweaks", stage: "boot", init: initFeatureTweaks });
 registerFeature({
   id: "hqThumbnailsFocusObserver",

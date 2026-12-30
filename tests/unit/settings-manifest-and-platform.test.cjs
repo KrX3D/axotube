@@ -24,6 +24,7 @@ function loadTreeBuilderWithGenerated(generatedSource, initialConfig = {}, capsO
   const source = [
     generatedSource,
     read("mods/ui/settings/metadata.js"),
+    read("mods/ui/settings/subscriptionChannels.js"),
     read("mods/ui/settings/sections.js"),
     read("mods/ui/settings/treeBuilder.js"),
   ].join("\n");
@@ -245,6 +246,19 @@ test("syslog sits in the Experimental menu, with its server shown while it is on
   assert.deepEqual(experimental({ syslogEnabled: true, syslogHost: "" }).texts, ["settings.syslog.noServer"]);
 });
 
+test("Watch Later and Liked Videos can be hidden as rows and as tiles on the TV", () => {
+  const h = loadTreeBuilderWithGenerated(read("mods/ui/settings/manifestSettings.generated.js"), {}, {});
+  const browse = h.api.buildSettingsTree().find((n) => n && n.name === "settings.sections.browse.title");
+  const menu = browse.options.find((n) => n && n.name === "settings.submenus.hideElements.title");
+  assert.deepEqual(
+    Array.from(menu.options).filter((n) => /^hiddenSpecialPlaylist/.test(n.arrayToEdit)).map((n) => [n.arrayToEdit, Array.from(n.options, (o) => `${o.value}: ${o.name}`).join(", ")]),
+    [
+      ["hiddenSpecialPlaylistShelves", "WL: Watch Later, LL: Liked Videos"],
+      ["hiddenSpecialPlaylistTiles", "WL: Watch Later, LL: Liked Videos"],
+    ],
+  );
+});
+
 test("Hide Elements holds the same settings on the TV and on the phone page", () => {
   const h = loadTreeBuilderWithGenerated(read("mods/ui/settings/manifestSettings.generated.js"), {}, { hasControlServer: true });
   const browse = h.api.buildSettingsTree().find((n) => n && n.name === "settings.sections.browse.title");
@@ -254,7 +268,7 @@ test("Hide Elements holds the same settings on the TV and on the phone page", ()
     .sort((a, b) => a.order - b.order)
     .map((s) => s.label);
   assert.ok(phone.includes("Members-only videos"));
-  assert.deepEqual(Array.from(menu.options, (n) => n.name), phone);
+  assert.deepEqual(Array.from(menu.options, (n) => (n.arrayToEdit ? MANIFEST.settings[n.arrayToEdit].label : n.name)), phone);
   assert.equal(browse.options.some((n) => n && phone.includes(n.name)), false, "not listed a second time outside the menu");
 });
 

@@ -228,6 +228,84 @@
     ],
     "tier": "advanced"
   },
+  "hideChannelShelves": {
+    "type": "boolean",
+    "default": false,
+    "section": "browse",
+    "group": "Hide Elements",
+    "order": 15,
+    "label": "Channel rows",
+    "description": "Hide rows made of channels, such as Your top channels. Search results keep them.",
+    "control": "switch",
+    "searchAliases": [
+      "hide",
+      "channels",
+      "top channels",
+      "shelves"
+    ]
+  },
+  "hideQualityBadges": {
+    "type": "boolean",
+    "default": false,
+    "section": "browse",
+    "group": "Hide Elements",
+    "order": 16,
+    "label": "4K & dubbed badges",
+    "description": "Remove the 4K, 8K, HDR and auto-dubbed badges from video tiles.",
+    "control": "switch",
+    "searchAliases": [
+      "hide",
+      "4k",
+      "8k",
+      "hdr",
+      "resolution badge",
+      "quality badge",
+      "auto-dubbed"
+    ],
+    "tier": "advanced"
+  },
+  "hiddenSpecialPlaylistShelves": {
+    "type": "array",
+    "default": [],
+    "section": "browse",
+    "group": "Hide Elements",
+    "order": 17,
+    "label": "Playlist rows",
+    "description": "Choose which playlists are not shown as a row of videos.",
+    "control": "tags",
+    "options": {
+      "WL": "Watch Later",
+      "LL": "Liked Videos"
+    },
+    "searchAliases": [
+      "hide",
+      "watch later",
+      "liked videos",
+      "playlists",
+      "library"
+    ]
+  },
+  "hiddenSpecialPlaylistTiles": {
+    "type": "array",
+    "default": [],
+    "section": "browse",
+    "group": "Hide Elements",
+    "order": 18,
+    "label": "Playlist tiles",
+    "description": "Choose which playlists are not shown as a tile, for example on the Library and Playlists pages.",
+    "control": "tags",
+    "options": {
+      "WL": "Watch Later",
+      "LL": "Liked Videos"
+    },
+    "searchAliases": [
+      "hide",
+      "watch later",
+      "liked videos",
+      "playlists",
+      "library"
+    ]
+  },
   "hiddenLibraryTabs": {
     "type": "array",
     "default": [],
@@ -252,6 +330,23 @@
       "tabs",
       "history",
       "playlists"
+    ]
+  },
+  "subscriptionHiddenChannels": {
+    "type": "array",
+    "default": [],
+    "section": "browse",
+    "group": "Hide Elements",
+    "order": 19.5,
+    "label": "Subscription channels",
+    "description": "Videos of these channels are left out of the Subscriptions page and stay visible everywhere else. On the TV you can pick them from a list.",
+    "control": "tags",
+    "placeholder": "Channel name",
+    "searchAliases": [
+      "hide",
+      "subscriptions",
+      "hide channel",
+      "leave out channel"
     ]
   },
   "enablePreviews": {
