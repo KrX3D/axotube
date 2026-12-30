@@ -44,10 +44,29 @@ import {
   MIN_POLL_MS,
   MAX_POLL_MS,
   DEFAULT_POLL_MS,
+  MAX_CONSECUTIVE_ERRORS,
+  CONTROLS_CHECK_INTERVAL_MS,
+  NEAR_BOTTOM_PX,
+  KEY_C,
+  KEY_ESC,
+  KEY_ENTER,
+  KEY_LEFT,
+  KEY_UP,
+  KEY_RIGHT,
+  KEY_DOWN,
+  KEY_PAGE_UP,
+  KEY_PAGE_DOWN,
+  KEY_BLUE,
+  KEY_CH_UP,
+  KEY_CH_DOWN,
+  KEY_WEBOS_BACK,
+  KEY_TIZEN_BACK,
   LIVE_CHAT_CSS,
 } from "./liveChat/styles.js";
 import {
   trimText,
+  clearNode,
+  isArray,
   clampPollMs,
   isTrustedChatMediaHost,
   normalizeSafeImageUrl,
@@ -99,6 +118,7 @@ var chatDisabled = false;
 var activeXhr = null;
 var cancelPollTimer = null;
 var stopControlsTimer = null;
+var lastCheckedNonLiveVideoId = null;
 var messageOrder = [];
 var messageNodesById = Object.create(null);
 var syntheticSeq = 1;
@@ -378,7 +398,7 @@ function hasLiveBadgeInDom(doc, d) {
         if (!n || typeof n.textContent !== "string") continue;
         var txt = n.textContent.trim();
         if (!txt) continue;
-        if (/^(?:[•·]\s*)?live$/i.test(txt) || /watching/i.test(txt)) {
+        if (/^(?:[•·]\s*)?live$/i.test(txt) || /\bwatching\b/i.test(txt)) {
           return true;
         }
       }
@@ -1293,11 +1313,37 @@ function syncToggleVisibility(d) {
   }
   var isLive = isKnownLiveVideo(d);
   if (!isLive) {
+    var curVidId = typeof d.getCurrentVideoId === "function" ? d.getCurrentVideoId() : activeVideoId;
     var video = typeof d.getCurrentVideo === "function" ? d.getCurrentVideo() : null;
     if (!video && d.document && typeof d.document.querySelector === "function") {
       try { video = d.document.querySelector("video"); } catch (e) {}
     }
-    isLive = detectLiveStream(video, d.document, d);
+    var isVodSettled = !!(
+      curVidId &&
+      curVidId === lastCheckedNonLiveVideoId &&
+      video &&
+      typeof video.duration === "number" &&
+      isFinite(video.duration) &&
+      video.duration > 0 &&
+      (typeof video.readyState !== "number" || video.readyState >= 3)
+    );
+    if (!isVodSettled) {
+      isLive = detectLiveStream(video, d.document, d);
+      if (
+        !isLive &&
+        curVidId &&
+        video &&
+        typeof video.duration === "number" &&
+        isFinite(video.duration) &&
+        video.duration > 0 &&
+        typeof video.currentTime === "number" &&
+        video.currentTime >= 15
+      ) {
+        lastCheckedNonLiveVideoId = curVidId;
+      } else if (isLive) {
+        lastCheckedNonLiveVideoId = null;
+      }
+    }
   }
   lastKnownLive = isLive;
   syncVideoListeners(d);
@@ -1328,6 +1374,7 @@ function startControlsMonitor(d) {
 }
 
 function resetStreamState(keepOpen) {
+  lastCheckedNonLiveVideoId = null;
   clearPollTimer();
   abortActiveRequest();
   clearChatMessages();
@@ -1639,6 +1686,8 @@ export function destroyDesktopLiveChat() {
   messagesEl = null;
   switchBtnEl = null;
   titleEl = null;
+  closeBtnEl = null;
+  retryBtnEl = null;
 
   panelOpen = false;
   activeVideoId = null;

@@ -5,6 +5,7 @@ import { configRead } from "../../config.js";
 import { writeClientSetting } from "../../shared/clientSettings.js";
 import { setLaunchMode } from "../../shared/serviceStatus.js";
 import { showToast } from "../ytUI.js";
+import { cycleSleepTimer } from "../../chunks/audioModeLazy.js";
 import {
   DIAGNOSTICS_URL,
   SEGMENT_NEXT_MODE,
@@ -115,7 +116,7 @@ export function createSettingsActionHandler(getNodes, showPanel, rebuildTree) {
         location.href = DIAGNOSTICS_URL;
         return;
       case "SETTINGS_LAUNCH":
-        setLaunchMode(p.debugger, (ok) => {
+        setLaunchMode(typeof p.mode === "string" ? p.mode : p.debugger, (ok) => {
           showToast(
             t("app.name"),
             ok ? t("settings.advanced.launch.saved") : t("settings.advanced.launch.failed"),

@@ -14,6 +14,7 @@ import {
 import { subscribeRoute } from "../shared/eventBus.js";
 import { scheduleInterval, scheduleTimeout } from "../shared/scheduler.js";
 import { debugLog } from "../shared/debugLog.js";
+import { getDeviceBudget } from "../core/deviceBudget.js";
 
 var EVENTS = { YT_STATE_CHANGE: "onStateChange", YT_QUALITY_CHANGE: "onPlaybackQualityChange", CONFIG_CHANGE: "configChange" };
 var CONFIG_KEYS = { QUALITY: "preferredVideoQuality", PREVIEW_CAP: "previewMaxQuality" };
@@ -118,7 +119,14 @@ export function isShortsVideo(player) {
 
 function previewCap() {
   var cap = typeof configRead === "function" ? configRead(CONFIG_KEYS.PREVIEW_CAP) : null;
-  return cap === "480p" || cap === "720p" ? cap : null;
+  if (cap !== "240p" && cap !== "360p" && cap !== "480p" && cap !== "720p") return null;
+  try {
+    var budget = typeof getDeviceBudget === "function" ? getDeviceBudget() : null;
+    if (budget && budget.tier === 0 && (cap === "480p" || cap === "720p")) {
+      return "360p";
+    }
+  } catch (e) {}
+  return cap;
 }
 
 function isPlaybackActiveState(state) {
@@ -139,6 +147,14 @@ function getOverrideKey(player) {
   return getVideoId({ player: player }) || "";
 }
 
+var lastSeededHeight = 0;
+var lastSeededRaw = "";
+
+function invalidateSeedCache() {
+  lastSeededHeight = 0;
+  lastSeededRaw = "";
+}
+
 export function seedYtPlayerQuality(preferredOverride, nowOverride, storageOverride) {
   var pref = preferredOverride !== undefined
     ? preferredOverride
@@ -147,6 +163,14 @@ export function seedYtPlayerQuality(preferredOverride, nowOverride, storageOverr
   if (!h) return false;
   var storage = storageOverride || (typeof localStorage !== "undefined" ? localStorage : null);
   if (!storage || typeof storage.setItem !== "function") return false;
+  var isDefaultCall = preferredOverride === undefined && nowOverride === undefined && storageOverride === undefined;
+  if (isDefaultCall && lastSeededHeight === h && lastSeededRaw) {
+    try {
+      if (typeof storage.getItem === "function" && storage.getItem(STORAGE_KEY) === lastSeededRaw) {
+        return true;
+      }
+    } catch (eRead) {}
+  }
   var now = typeof nowOverride === "number" && isFinite(nowOverride)
     ? nowOverride
     : (Date.now ? Date.now() : new Date().getTime());
@@ -155,8 +179,13 @@ export function seedYtPlayerQuality(preferredOverride, nowOverride, storageOverr
     expiration: now + THIRTY_DAYS_MS,
     creation: now,
   };
+  var serialized = JSON.stringify(payload);
   try {
-    storage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    storage.setItem(STORAGE_KEY, serialized);
+    if (isDefaultCall) {
+      lastSeededHeight = h;
+      lastSeededRaw = serialized;
+    }
     return true;
   } catch (e) {
     return false;
@@ -218,14 +247,16 @@ class PreferredQualityHandler {
   var routeIsWatch = onWatchRoute();
   var onRouteTransition = function () {
     var nowWatch = onWatchRoute();
-    seedYtPlayerQuality();
     if (nowWatch === routeIsWatch) return;
     routeIsWatch = nowWatch;
     self._resetApplyState();
     if (isWatchHash()) {
+      seedYtPlayerQuality();
       self._startPreStreamLock();
+      self._onStateChange();
+    } else {
+      invalidateSeedCache();
     }
-    self._onStateChange();
   };
 
   if (typeof onWatchEnter === "function" && typeof onWatchLeave === "function") {
@@ -235,11 +266,11 @@ class PreferredQualityHandler {
     this.#trackUnsub(subscribeRoute(onRouteTransition));
   }
 
-  // Always seed on route/hash transitions as well.
+  // Ensure pre-stream lock restarts on watch-to-watch hash navigation.
   if (typeof subscribeRoute === "function") {
     this.#trackUnsub(subscribeRoute(function () {
-      seedYtPlayerQuality();
       if (isWatchHash() && self._player && !self._hasAppliedQuality && !isShortsVideo(self._player)) {
+        seedYtPlayerQuality();
         self._startPreStreamLock();
       }
     }));
@@ -298,6 +329,7 @@ class PreferredQualityHandler {
   if (!key) return;
   var expected = this._lastAppliedByKey[key];
   if (expected && newQuality && String(newQuality) !== expected) {
+    invalidateSeedCache();
     this.markManualOverride(key, String(newQuality));
   }
   }
@@ -339,6 +371,7 @@ class PreferredQualityHandler {
   this._applyRetryAttempts = 0;
   this._hasAppliedQuality = false;
   this._appliedRange = null;
+  this._fallbackAttempted = false;
   }
 
   _attachPlayer(playerElement) {
@@ -385,6 +418,7 @@ class PreferredQualityHandler {
   this.#configListener = function (ev) {
     var key = ev && ev.detail ? ev.detail.key : null;
     if (key === CONFIG_KEYS.QUALITY || key === CONFIG_KEYS.PREVIEW_CAP) {
+      invalidateSeedCache();
       seedYtPlayerQuality();
       self._resetApplyState();
       self._hasAppliedQuality = self._applyQuality();
