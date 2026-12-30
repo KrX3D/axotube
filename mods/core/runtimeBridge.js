@@ -132,6 +132,7 @@ export function installRuntimeBridge(winOverride) {
     sbJumpHighlightMenuItem: ytUI.sbJumpHighlightMenuItem,
     sbUpvoteMenuItem: ytUI.sbUpvoteMenuItem,
     videoDetailsMenuItem: ytUI.videoDetailsMenuItem,
+    hideChannelMenuItem: ytUI.hideChannelMenuItem,
     registerKeyHandler: registerKeyHandler,
     KEY_PRIORITIES: KEY_PRIORITIES || _eventBusKeyPriorities,
     consumeKeyUp: consumeKeyUp,
