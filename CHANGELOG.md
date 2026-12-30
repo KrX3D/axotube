@@ -8,6 +8,7 @@ Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section
 
 ### New Settings
 - **Stop at playlist end (`playlistEndStopper.js`, `settings/playback.json`):** New switch under Playback → Video Behavior, off by default. After the last video of a playlist, playback stops and YouTube's own Replay card is shown, instead of a countdown to an unrelated recommendation. Repeat, shuffle, the video queue, video loop and the sleep timer keep working. In a playlist it takes precedence over **Go Home on video end**, which skips playlists.
+- **View counts (`viewCountHider.js`, `settings/browse.json`):** New switch under Home & Browsing > Hide Elements, off by default. Removes the view count and the separator next to it from every tile, in every language. The viewer number on live streams and the count on the video's own page stay.
 - **Hide Player Buttons (`playerButtonHider.js`, `settings/playback.json`):** New list **Hide player buttons** under Playback > Player Buttons hides Join, Subscribe, Like & Dislike, Save, Comments, Description, Previous or Next in the row under the player. Nothing is hidden by default. Like and Dislike are one button on the TV, so they share one entry.
 
 ### Hide a Channel
@@ -16,6 +17,7 @@ Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section
 - Channels are matched by name, because tiles carry no channel id. In a shared video ("X and 2 more") the first channel counts. A renamed channel shows up again, channels with the same name are hidden together, and tiles without a channel name (Shorts) stay.
 
 ### Channels Left Out of Subscriptions
+- **Translated channel names**: YouTube can show a channel as "Cloud Kid" in the list but "CloudKid" on its videos. Spaces no longer count when channel names are compared, here and in **Hidden channels**, so such a channel is left out as chosen.
 - **Subscription channels** (Settings → Home & Browsing → Hide Elements → Subscriptions): pick channels from a list; their videos disappear from the Subscriptions page and stay visible everywhere else. The phone page offers the same channels as buttons.
 - The list holds all your subscribed channels, read from the channel tabs of the Subscriptions page. Channels that only appear in a shared video ("X and 2 more") are not added. If YouTube sends no such tabs, the list is built from the newest subscription videos.
 - Channels are matched by name. When a tile shows an artist or several channels instead, the uploader is looked up in the background, so such a video disappears from the next time the page is opened.
