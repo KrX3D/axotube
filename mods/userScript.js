@@ -159,6 +159,7 @@ import {
   initPlaybackTweaksLazy,
   destroyPlaybackTweaksLazy,
 } from "./chunks/watchPlaybackLazy.js";
+import { initViewCountHider, destroyViewCountHider } from "./features/viewCountHider.js";
 import { initNavigationLog, destroyNavigationLog, initPlaybackLog, destroyPlaybackLog } from "./features/youtubeLog.js";
 import { debugLogsOn } from "./shared/debugLog.js";
 import { initPreferredVideoQuality, seedYtPlayerQuality } from "./features/preferredVideoQuality.js";
@@ -246,6 +247,7 @@ registerFeature({ id: "badgedVideoHider", stage: "boot", init: initBadgedVideoHi
 registerFeature({ id: "qualityBadgeHider", stage: "boot", init: initQualityBadgeHider, destroy: destroyQualityBadgeHider });
 registerFeature({ id: "channelHider", stage: "boot", init: initChannelHider, destroy: destroyChannelHider });
 registerFeature({ id: "playerButtonHider", stage: "boot", init: initPlayerButtonHider, destroy: destroyPlayerButtonHider });
+registerFeature({ id: "viewCountHider", stage: "boot", init: initViewCountHider, destroy: destroyViewCountHider });
 registerFeature({ id: "watchedVideosDimmer", stage: "boot", init: initWatchedVideosDimmer, destroy: destroyWatchedVideosDimmer });
 registerFeature({ id: "subscriptionFilter", stage: "boot", init: initSubscriptionFilter, destroy: destroySubscriptionFilter });
 registerFeature({ id: "featureTweaks", stage: "boot", init: initFeatureTweaks });
