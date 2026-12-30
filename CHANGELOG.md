@@ -8,6 +8,7 @@ Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section
 
 ### New Settings
 - **Stop at playlist end (`playlistEndStopper.js`, `settings/playback.json`):** New switch under Playback → Video Behavior, off by default. After the last video of a playlist, playback stops and YouTube's own Replay card is shown, instead of a countdown to an unrelated recommendation. Repeat, shuffle, the video queue, video loop and the sleep timer keep working. In a playlist it takes precedence over **Go Home on video end**, which skips playlists.
+- **Hide Player Buttons (`playerButtonHider.js`, `settings/playback.json`):** New list **Hide player buttons** under Playback > Player Buttons hides Join, Subscribe, Like & Dislike, Save, Comments, Description, Previous or Next in the row under the player. Nothing is hidden by default. Like and Dislike are one button on the TV, so they share one entry.
 
 ### Hide a Channel
 - **Hide This Channel**: a new entry in a video's long-press menu hides all videos of that channel on every page opened afterwards, including search and the rows below a video.
