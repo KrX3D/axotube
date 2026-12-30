@@ -6,6 +6,11 @@ Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section
 
 ## Unreleased
 
+### Channels Left Out of Subscriptions
+- **Subscription channels** (Settings → Home & Browsing → Hide Elements): pick channels from a list; their videos disappear from the Subscriptions page and stay visible everywhere else. The phone page can edit the list too.
+- The list holds the channels of your newest subscription videos, the channel tabs of the page, and channels seen earlier, because YouTube TV offers no plain list of subscriptions.
+- Channels are matched by name. When a tile shows an artist or several channels instead, the uploader is looked up in the background, so such a video disappears from the next time the page is opened.
+
 ### Browsing
 - **Hide Channel Rows (`channelShelfHider.js`, `settings/browse.json`):** New **Channel rows** switch (off by default) in the **Hide Elements** menu removes rows made of channel tiles, such as "Your top channels", from the feeds. Rows are recognised by their content instead of their title, so it works in every language. Search results and channel grids are left alone.
 - **Phone Page Pickers (`service/web/config.js`, `settings/browse.json`, `settings/ads.json`):** Hidden sidebar items, Watched Videos pages and SponsorBlock mute-only categories are now one labelled button per value; click to select or unselect. Startup page (under Advanced) is a drop-down instead of a JSON box.

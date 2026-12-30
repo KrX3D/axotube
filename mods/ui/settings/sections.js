@@ -11,6 +11,7 @@ import { getServiceStatus, refreshStatus } from "../../shared/serviceStatus.js";
 import { getSleepTimerLabel } from "../../chunks/audioModeLazy.js";
 import { getResolutionClampInfo } from "../../features/preferredVideoQuality.js";
 import { GITHUB_URL, DISCORD_URL, DIAGNOSTICS_URL, manifestList, manifestSectionList, manifestOptionKeys, manifestSetting, manifestEnum, manifestThemeColors, getSettingsTables, visibleStartupPages, getSegmentTypes, segmentMode, toggle, radio, submenu, heading, livePanel, withHint, launchChoice, platformCaps, getActivePlatformCached, isSettingAllowed, isDependencyMet, rangeValuesFor, formatRangeVal, SECTION_ICON, SETTING_ICON, CUSTOM_CONTROLS, SPECIAL_RENDER, SIMPLE_MODE_ITEMS } from "./metadata.js";
+import { subscriptionChannelsNode } from "./subscriptionChannels.js";
 function resolveManifestText(key, fallback) {
   if (!key) return fallback;
   var translated = t(key);
@@ -230,6 +231,7 @@ export function buildSettingsTree() {
     launchToOnStartup: 1,
     disabledSidebarContents: 1,
     hideWatchedVideosPages: 1,
+    subscriptionHiddenChannels: 1,
     sponsorBlockManualSkips: 1,
     sponsorBlockCategoryModes: 1,
     sponsorBlockMuteCategories: 1
@@ -305,6 +307,7 @@ export function buildSettingsTree() {
   var hideElementsSub = sec("settings.submenus.hideElements", "VISIBILITY_OFF", [
     pick("hideMembersOnlyVideos"),
     pick("hideChannelShelves"),
+    subscriptionChannelsNode(),
   ]);
   var deArrowSub = sec("settings.submenus.deArrow", "SPARKLE", picks(["enableDeArrowTitles", "enableDeArrowThumbnails", "enableDeArrowPeek"]));
   var hoverPreviewsSub = sec("settings.submenus.hoverPreviews", "MULTIVIEW", picks(["enablePreviews", "previewLengthSeconds", "previewMaxQuality", "previewSound"]));

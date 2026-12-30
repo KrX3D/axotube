@@ -1582,6 +1582,21 @@
         "shelves"
       ]
     },
+    "subscriptionHiddenChannels": {
+      "label": "Subscription channels",
+      "description": "Videos of these channels are left out of the Subscriptions page and stay visible everywhere else. On the TV you can pick them from a list.",
+      "section": "browse",
+      "group": "Hide Elements",
+      "order": 19.5,
+      "control": "tags",
+      "placeholder": "Channel name",
+      "searchAliases": [
+        "hide",
+        "subscriptions",
+        "hide channel",
+        "leave out channel"
+      ]
+    },
     "enablePreviews": {
       "label": "Hover previews",
       "description": "Play a short video preview when a tile is highlighted.",
