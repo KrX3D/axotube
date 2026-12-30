@@ -18,6 +18,9 @@ Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section
 - **Hide account entry** removes the account row above Home.
 - All off by default; the sidebar is unchanged until one is used.
 
+### Long-Press Menu on Home
+- AxoTube's entries (Add to Queue, Video Details, Hide This Channel and others) were missing from the long-press menu on Home. YouTube now loads that menu only when OK is held, so the entries are added to it at that moment.
+
 ### Hide a Channel
 - **Hide This Channel**: a new entry in a video's long-press menu hides all videos of that channel on every page opened afterwards, including search and the rows below a video.
 - **Hidden channels**: the list in Settings → Home & Browsing → Hide Elements (and in Simple mode) shows them; selecting one shows its videos again. The phone page can edit the list too.

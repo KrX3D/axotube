@@ -140,6 +140,11 @@ service keeps it in memory only.
 - `mods/features/viewCountHider.js` (`hideViewCounts`, off by default) removes the
   view count from tiles. It finds the count by the play icon, the spoken label or
   the field name, never by a translated word. Live viewer numbers stay.
+- `mods/features/longPressMenu.js` adds AxoTube's long-press entries in two ways.
+  Tiles that carry their menu get them while the page is parsed (`addLongPress`).
+  Home tiles only point to the `PAcontext_menu` panel, which YouTube loads through
+  `get_panel` on long press; a visitor on `engagementPanelSectionListRenderer`
+  adds the entries to that answer.
 
 `mods/features/playlistEndStopper.js` (`enableStopAtPlaylistEnd`) edits the
 `/next` response of a playlist's last video. An autoplay set whose endpoint does
