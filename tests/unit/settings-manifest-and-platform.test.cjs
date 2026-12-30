@@ -294,6 +294,18 @@ test("the log categories can be picked on the TV while detailed logs are on", ()
   assert.deepEqual(Array.from(node.options, (o) => o.value), Object.keys(MANIFEST.settings.logCategories.options));
   assert.equal(node.options[0].name, "Navigation");
 });
+
+test("the Library tabs to hide can be picked in Hide Elements > Library, once", () => {
+  const genSrc = read("mods/ui/settings/manifestSettings.generated.js");
+  const h = loadTreeBuilderWithGenerated(genSrc, {}, { hasControlServer: true });
+  const browse = h.api.buildSettingsTree().find((n) => n && n.name === "settings.sections.browse.title");
+  const menu = browse.options.find((n) => n && n.name === "settings.submenus.hideElements.title");
+  const library = Array.from(menu.options).find((n) => n && n.name === "settings.submenus.hideLibrary.title");
+  const nodes = Array.from(library.options).filter((n) => n && n.arrayToEdit === "hiddenLibraryTabs");
+  assert.equal(nodes.length, 1);
+  assert.deepEqual(Array.from(nodes[0].options, (o) => o.name), Object.values(MANIFEST.settings.hiddenLibraryTabs.options));
+  assert.equal(browse.options.some((n) => n && n.arrayToEdit === "hiddenLibraryTabs"), false);
+});
 }
 
 // --- Merged from settings-platform-and-dedup.test.cjs ---

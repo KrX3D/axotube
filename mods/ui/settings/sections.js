@@ -329,6 +329,7 @@ export function buildSettingsTree() {
     sec("settings.submenus.hideLibrary", "TAB_LIBRARY", [
       tagsNode("hiddenSpecialPlaylistShelves", "TAB_LIBRARY"),
       tagsNode("hiddenSpecialPlaylistTiles", "PLAY_CIRCLE"),
+      tagsNode("hiddenLibraryTabs", "TAB_LIBRARY"),
     ]),
     sec("settings.submenus.hideSubscriptions", "SUBSCRIPTIONS", [
       subscriptionChannelsNode(),

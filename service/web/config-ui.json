@@ -1638,6 +1638,30 @@
         "library"
       ]
     },
+    "hiddenLibraryTabs": {
+      "label": "Library tabs",
+      "description": "Choose which tabs to hide on the Library page.",
+      "section": "browse",
+      "group": "Hide Elements: Library",
+      "order": 19,
+      "control": "tags",
+      "options": {
+        "FEmusic_last_played": "Music",
+        "FEstorefront": "Movies & Shows",
+        "FEcollection_podcasts": "Podcasts",
+        "FEmy_videos": "My Videos",
+        "FEhistory": "History",
+        "FEmy_youtube": "Watch Later",
+        "FEplaylist_aggregation": "Playlists"
+      },
+      "searchAliases": [
+        "hide",
+        "library",
+        "tabs",
+        "history",
+        "playlists"
+      ]
+    },
     "subscriptionHiddenChannels": {
       "label": "Subscription channels",
       "description": "Videos of these channels are left out of the Subscriptions page and stay visible everywhere else. On the TV you can pick them from a list.",
