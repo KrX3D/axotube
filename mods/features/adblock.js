@@ -371,12 +371,15 @@ function filterYoutubeResponse(r, text) {
     applyInlineNoAdFlag(r);
   }
 
-  // Record SSAI/USDAI cuepoints before top-level ad fields are cleared so
+  // Always record SSAI/USDAI cuepoints before top-level ad fields are cleared so
   // playbackRecovery can safely skip server-stitched ad pods if they still play.
   if (scanAds && typeof extractSsaiAdCuepoints === "function") {
     runGuarded("ssaiCuepoints", function () { extractSsaiAdCuepoints(r); });
   }
 
+  // Always run top-level ad and player tracking guards: __axotubeTrimmed only
+  // guarantees proxy trackingParams trimming, not that every ad/SSAI/reel field
+  // (or >4MB / depth>28 payloads) was completely stripped.
   if (adsOn) runGuarded("topLevelAds", function () { applyTopLevelAdFields(r); });
   if (flags.adBlock && !flags.signin) {
     runGuarded("playbackCap", function () {

@@ -141,23 +141,32 @@ function migrateConfigData(raw) {
 
   applyMigratesFrom(source, data);
   migrateV2ColorKeyCollisions(sourceVersion, data);
-  // Settings that were merged or renamed: an old value sets the new key, unless that is stored too.
-  var replace = function (oldKey, oldValue, key, value) {
-    if (source[oldKey] === oldValue && !hasOwn(source, key)) data[key] = value;
-  };
-  replace("enableHideWatchedVideos", true, "watchedVideosMode", "hide");
-  replace("enablePerformanceMode", true, "performanceMode", "balanced");
-  replace("enableAndroidWatchNext", false, "enableAndroidHomeChannel", false);
-  replace("enableFixedUI", true, "enableReducedMotion", false);
-  replace("enableFixedUI", false, "enableReducedMotion", true);
-  replace("enableKeylessOriginalTitles", true, "enableNoTranslationTitles", true);
-  replace("enableWebosExperimentalSpeed", true, "enableWebosNoReloadSpeed", true);
-  replace("enableWebosExperimentalSpeed", false, "enableWebosNoReloadSpeed", false);
+  // Migrate legacy enableHideWatchedVideos=true to watchedVideosMode="hide" when unset.
+  if (
+    source.enableHideWatchedVideos === true &&
+    !hasOwn(source, "watchedVideosMode")
+  ) {
+    data.watchedVideosMode = "hide";
+  }
+  // Migrate legacy enablePerformanceMode=true to performanceMode="balanced" when unset.
+  if (
+    source.enablePerformanceMode === true &&
+    !hasOwn(source, "performanceMode")
+  ) {
+    data.performanceMode = "balanced";
+  }
   // Consolidate autoSubtitleForceEnglishAuto -> enableAutoSubtitles + autoSubtitleLanguage="en" + autoSubtitleAllowAuto=true
   if (source.autoSubtitleForceEnglishAuto === true) {
     data.enableAutoSubtitles = true;
     data.autoSubtitleLanguage = "en";
     data.autoSubtitleAllowAuto = true;
+  }
+  // Consolidate enableAndroidWatchNext -> enableAndroidHomeChannel
+  if (
+    source.enableAndroidWatchNext === false &&
+    !hasOwn(source, "enableAndroidHomeChannel")
+  ) {
+    data.enableAndroidHomeChannel = false;
   }
   // Consolidate clockOnlyWhenPaused -> clockMode: "notPlaying"
   if (
@@ -165,6 +174,29 @@ function migrateConfigData(raw) {
     (!hasOwn(source, "clockMode") || source.clockMode === "always")
   ) {
     data.clockMode = "notPlaying";
+  }
+  // Consolidate enableFixedUI (inverse) -> enableReducedMotion
+  if (
+    hasOwn(source, "enableFixedUI") &&
+    typeof source.enableFixedUI === "boolean" &&
+    !hasOwn(source, "enableReducedMotion")
+  ) {
+    data.enableReducedMotion = !source.enableFixedUI;
+  }
+  // Consolidate enableKeylessOriginalTitles -> enableNoTranslationTitles
+  if (
+    source.enableKeylessOriginalTitles === true &&
+    !hasOwn(source, "enableNoTranslationTitles")
+  ) {
+    data.enableNoTranslationTitles = true;
+  }
+  // Consolidate enableWebosExperimentalSpeed -> enableWebosNoReloadSpeed
+  if (
+    hasOwn(source, "enableWebosExperimentalSpeed") &&
+    typeof source.enableWebosExperimentalSpeed === "boolean" &&
+    !hasOwn(source, "enableWebosNoReloadSpeed")
+  ) {
+    data.enableWebosNoReloadSpeed = source.enableWebosExperimentalSpeed;
   }
 
   return {

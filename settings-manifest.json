@@ -2046,6 +2046,24 @@
       ],
       "tier": "advanced"
     },
+    "hideViewCounts": {
+      "type": "boolean",
+      "default": false,
+      "section": "browse",
+      "group": "Hide Elements",
+      "order": 17,
+      "label": "View counts",
+      "description": "Hide how often a video was watched on every tile. Live viewer numbers stay.",
+      "control": "switch",
+      "searchAliases": [
+        "hide",
+        "views",
+        "view count",
+        "clicks",
+        "watched times"
+      ],
+      "tier": "advanced"
+    },
     "hiddenSpecialPlaylistShelves": {
       "type": "array",
       "default": [],
@@ -2131,24 +2149,6 @@
         "hide channel",
         "leave out channel"
       ]
-    },
-    "hideViewCounts": {
-      "type": "boolean",
-      "default": false,
-      "section": "browse",
-      "group": "Hide Elements",
-      "order": 17,
-      "label": "View counts",
-      "description": "Hide how often a video was watched on every tile. Live viewer numbers stay.",
-      "control": "switch",
-      "searchAliases": [
-        "hide",
-        "views",
-        "view count",
-        "clicks",
-        "watched times"
-      ],
-      "tier": "advanced"
     },
     "enablePreviews": {
       "type": "boolean",
@@ -2661,7 +2661,7 @@
     },
     "enableAutoSubtitles": {
       "type": "boolean",
-      "default": true,
+      "default": false,
       "section": "subtitles",
       "group": "Auto Subtitles",
       "order": 1,
@@ -4933,6 +4933,26 @@
         "navigation",
         "requests",
         "speed"
+      ]
+    },
+    "enableLoungeRemoteControl": {
+      "type": "boolean",
+      "default": true,
+      "section": "system",
+      "group": "Network",
+      "order": 43,
+      "tier": "advanced",
+      "label": "Phone remote & Cast",
+      "description": "Allow phone-to-TV remote control and casting via YouTube Lounge. Turn off to stop background lounge polling. Applies after reload.",
+      "control": "switch",
+      "searchAliases": [
+        "lounge",
+        "cast",
+        "remote",
+        "phone",
+        "pairing",
+        "mdx",
+        "bind"
       ]
     }
   },

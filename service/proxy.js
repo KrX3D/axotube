@@ -18,6 +18,8 @@ var getAttestationEndpointLabel = attestation.getAttestationEndpointLabel;
 var formatGenerateItDiagnostic = attestation.formatGenerateItDiagnostic;
 var rewriteCacheMod = require("./proxy/rewriteCache.js");
 var createRewriteCache = rewriteCacheMod.createRewriteCache;
+var bundleCacheMod = require("./proxy/bundleCache.js");
+var createBundleDiskCache = bundleCacheMod.createBundleDiskCache;
 var timedtextGuardMod = require("./proxy/timedtextGuard.js");
 var isTimedtextTarget = timedtextGuardMod.isTimedtextTarget;
 var createTimedtextGuard = timedtextGuardMod.createTimedtextGuard;
@@ -208,6 +210,9 @@ function isLoopbackClient(req) {
 function isImmutableBundleUrl(urlStr) {
   var raw = String(urlStr || "");
   var pathname = stripQueryString(raw).toLowerCase();
+  if (/\/s\/_\/kabuki\/_\/(?:js|ss)\//i.test(pathname)) {
+    return true;
+  }
   if (!/\/s\/(?:tv|player)\/(?:html5\/)?[0-9a-f]{6,}\//i.test(pathname)) {
     return false;
   }
@@ -330,35 +335,12 @@ function sendBufferResponse(res, buf, isGzipped) {
   res.end(buf);
 }
 
-var DATA_DIR = global.axotubeDataDir || __dirname;
-var SHIPPED_DIR = global.axotubeShippedDir || __dirname;
-var BUNDLED_DIR = (function () {
-  var candidates = [
-    path.join(SHIPPED_DIR, "..", "..", "userscript"),
-    path.join(SHIPPED_DIR, "..", "standalone", "userscript"),
-    path.join(DATA_DIR, "..", "..", "userscript"),
-    path.join(DATA_DIR, "..", "standalone", "userscript"),
-    path.join(__dirname, "..", "..", "userscript"),
-    path.join(__dirname, "..", "standalone", "userscript")
-  ];
-  for (var i = 0; i < candidates.length; i++) {
-    if (fs.existsSync(path.join(candidates[i], "userScript.js"))) return candidates[i];
-  }
-  return candidates[0];
-})();
-
-var mkdirp = require("./shared/fsUtils.cjs").mkdirp;
-
-var BUNDLE_CACHE_DIR = (function () {
-  var preferred = path.join(DATA_DIR, "bundle-cache");
-  try {
-    mkdirp(preferred);
-    fs.accessSync(preferred, ((fs["constants"] && typeof fs["constants"].W_OK === "number") ? fs["constants"].W_OK : fs.W_OK)); // fs.constants is missing on Node 4
-    return preferred;
-  } catch (e) {
-    return path.join(os.tmpdir(), "axotube-bundle-cache");
-  }
-})();
+var proxyPathsMod = require("./proxy/paths.js");
+var proxyPaths = proxyPathsMod.resolveProxyPaths({ dirname: __dirname });
+var DATA_DIR = proxyPaths.DATA_DIR;
+var SHIPPED_DIR = proxyPaths.SHIPPED_DIR;
+var BUNDLED_DIR = proxyPaths.BUNDLED_DIR;
+var BUNDLE_CACHE_DIR = proxyPaths.BUNDLE_CACHE_DIR;
 
 var BUNDLE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 var FIRST_CHECK_WAIT_MS = 4000;
@@ -374,6 +356,13 @@ var bundleUpdater = bundleUpdates.createBundleUpdater({
     });
   },
   log: function (msg) { console.log("[AxoTube:bundles] " + msg); }
+});
+
+var ytBundleDiskCache = createBundleDiskCache({
+  cacheDir: path.join(DATA_DIR, "yt-bundle-cache"),
+  maxEntries: 24,
+  maxBytes: 16 * 1024 * 1024,
+  maxEntryBytes: 6 * 1024 * 1024
 });
 
 var authTracker = authHeaders.createAuthHeaderTracker();
@@ -671,25 +660,11 @@ app.use(function dnsFallbackHeaderMiddleware(_req, res, next) {
 });
 app.use(httpRouter.createSessionAuthMiddleware({ getToken: getSessionToken }));
 
-var SERVICE_VERSION = (function () {
-  if (typeof global.axotubeServiceVersion === "string" && global.axotubeServiceVersion) {
-    return global.axotubeServiceVersion;
-  }
-  var files = [
-    path.join(SHIPPED_DIR, "version.json"),
-    path.join(DATA_DIR, "version.json"),
-    path.join(__dirname, "version.json")
-  ];
-  for (var i = 0; i < files.length; i++) {
-    try {
-      var v = JSON.parse(fs.readFileSync(files[i], "utf8")).version;
-      if (v) return v;
-    } catch (e) {
-      // Try the next location.
-    }
-  }
-  return "unknown";
-})();
+var SERVICE_VERSION = proxyPathsMod.resolveServiceVersion({
+  dirname: __dirname,
+  shippedDir: SHIPPED_DIR,
+  dataDir: DATA_DIR
+});
 diagnostics.setServiceVersion(SERVICE_VERSION);
 diagnostics.setBundle(bundleUpdater.status());
 
@@ -988,34 +963,46 @@ app.all("*", function (req, res) {
 
   var targetUrl = URL.format(parsedTarget);
   var isImmutableReq = req.method === "GET" && isImmutableBundleUrl(targetUrl);
-  var immutableCacheKey = isImmutableReq ? (reqOrigin + "|" + targetUrl) : "";
-  if (isImmutableReq) {
-    var immCached = rewriteCache.get(immutableCacheKey);
-    if (immCached) {
-      var ifNoneMatch = req.headers && req.headers["if-none-match"];
-      if (immCached.etag) {
-        res.setHeader("ETag", immCached.etag);
-      }
-      res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
-      res.setHeader("X-AxoTube-Rewrite-Cache", "HIT");
-      authHeaders.applyCors(req, res);
-      if (ifNoneMatch && immCached.etag && String(ifNoneMatch).indexOf(immCached.etag) !== -1) {
-        res.status(304).end();
-        return;
-      }
-      res.status(200);
-      if (immCached.contentType) {
-        res.setHeader("Content-Type", immCached.contentType);
-      }
-      var immWantsGzip = bundleServe.acceptsGzip(req);
-      if (immWantsGzip && immCached.gzip) {
-        sendBufferResponse(res, immCached.gzip, true);
-        return;
-      }
+  var immutableCacheKey = isImmutableReq ? (SERVICE_VERSION + "|" + reqOrigin + "|" + targetUrl) : "";
+  function sendImmutableCachedEntry(immCached, cacheStatus) {
+    var ifNoneMatch = req.headers && req.headers["if-none-match"];
+    if (immCached.etag) {
+      res.setHeader("ETag", immCached.etag);
+    }
+    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    res.setHeader("X-AxoTube-Rewrite-Cache", cacheStatus);
+    authHeaders.applyCors(req, res);
+    if (ifNoneMatch && immCached.etag && String(ifNoneMatch).indexOf(immCached.etag) !== -1) {
+      res.status(304).end();
+      return;
+    }
+    res.status(200);
+    if (immCached.contentType) {
+      res.setHeader("Content-Type", immCached.contentType);
+    }
+    var immWantsGzip = bundleServe.acceptsGzip(req);
+    if (immWantsGzip && immCached.gzip) {
+      sendBufferResponse(res, immCached.gzip, true);
+      return;
+    }
+    if (!immWantsGzip && immCached.raw) {
       sendBufferResponse(res, immCached.raw, false);
       return;
     }
+    if (immCached.gzip && !immWantsGzip) {
+      zlib.gunzip(immCached.gzip, function (err, rawOut) {
+        if (res.finished) return;
+        if (err) {
+          sendBufferResponse(res, immCached.gzip, true);
+          return;
+        }
+        sendBufferResponse(res, rawOut, false);
+      });
+      return;
+    }
+    sendBufferResponse(res, immCached.raw, false);
   }
+  function continueProxyRequest() {
   var isTimedtextReq = req.method === "GET" && isTimedtextTarget(parsedTarget);
   var timedtextKey = isTimedtextReq ? timedtextGuard.buildCacheKey(targetUrl) : null;
   if (isTimedtextReq) {
@@ -1379,7 +1366,7 @@ app.all("*", function (req, res) {
             sendBufferResponse(res, cached.gzip, true);
             return;
           }
-          if (clientWantsGzip && cached.raw.length >= GZIP_MIN_BYTES) {
+          if (clientWantsGzip && cached.raw && cached.raw.length >= GZIP_MIN_BYTES) {
             zlib.gzip(cached.raw, function (gzErr, gzBuf) {
               if (clientAborted || res.finished) return;
               if (gzErr) {
@@ -1391,7 +1378,18 @@ app.all("*", function (req, res) {
             });
             return;
           }
-          sendBufferResponse(res, cached.raw, false);
+          if (!clientWantsGzip && !cached.raw && cached.gzip) {
+            zlib.gunzip(cached.gzip, function (gunzipErr, rawOut) {
+              if (clientAborted || res.finished) return;
+              if (gunzipErr) {
+                sendBufferResponse(res, cached.gzip, true);
+                return;
+              }
+              sendBufferResponse(res, rawOut, false);
+            });
+            return;
+          }
+          sendBufferResponse(res, cached.raw || cached.gzip, !cached.raw && !!cached.gzip);
           return;
         }
       }
@@ -1445,6 +1443,7 @@ app.all("*", function (req, res) {
             var stripResult = adStrip.stripInnertubeAds(text, req.url);
             if (stripResult && !stripResult.skipped && stripResult.strippedCount > 0) {
               text = stripResult.text;
+              if (!res.headersSent) res.setHeader("X-AxoTube-Trimmed", "1");
               if (isProxyDebugEnabled("ads")) {
                 console.log("[AxoTube:proxy] adStrip stripped=" + stripResult.strippedCount + " path=" + stripQueryString(req.url));
               }
@@ -1452,6 +1451,9 @@ app.all("*", function (req, res) {
           }
         }
         if (isTvHtml && response.status === 200) {
+          if (typeof rewrite.rewriteHtmlInlineStyles === "function") {
+            text = rewrite.rewriteHtmlInlineStyles(text);
+          }
           var selectedBundle = bundleServe.selectUserScriptBundle(req.headers["user-agent"], bundleUpdater);
           text = rewrite.injectPageBundles(text, {
             port: PORT,
@@ -1471,7 +1473,7 @@ app.all("*", function (req, res) {
           diagnostics.record(response.status >= 400 ? "warn" : "info", attJsonMsg);
           if (isProxyDebugEnabled("service")) console.log("[AxoTube:proxy] " + attJsonMsg);
         }
-        text = rewrite.rewriteTrustedText(text, { port: PORT, origin: reqOrigin, contentType: contentType });
+        text = rewrite.rewriteTrustedText(text, { port: PORT, origin: reqOrigin, contentType: contentType, url: targetUrl });
         var rawBuf = toBuffer(text);
         var effectiveEtag = assetEtag;
         if (isImmutableReq && !effectiveEtag) {
@@ -1495,11 +1497,17 @@ app.all("*", function (req, res) {
               if (canCacheAsset) {
                 rewriteCache.set(cacheKey, { raw: rawBuf, gzip: null, contentType: contentType, etag: effectiveEtag });
               }
+              if (canCacheAsset && isImmutableReq) {
+                ytBundleDiskCache.set(immutableCacheKey, { raw: rawBuf, gzip: null, contentType: contentType, etag: effectiveEtag });
+              }
               sendBufferResponse(res, rawBuf, false);
               return;
             }
             if (canCacheAsset) {
               rewriteCache.set(cacheKey, { raw: rawBuf, gzip: gzBuf, contentType: contentType, etag: effectiveEtag });
+            }
+            if (canCacheAsset && isImmutableReq) {
+              ytBundleDiskCache.set(immutableCacheKey, { raw: rawBuf, gzip: gzBuf, contentType: contentType, etag: effectiveEtag });
             }
             sendBufferResponse(res, gzBuf, true);
           });
@@ -1510,8 +1518,15 @@ app.all("*", function (req, res) {
           rewriteCache.set(cacheKey, { raw: rawBuf, gzip: null, contentType: contentType, etag: effectiveEtag });
           if (rawBuf.length >= GZIP_MIN_BYTES) {
             zlib.gzip(rawBuf, function (bgErr, bgGz) {
-              if (!bgErr && bgGz) rewriteCache.attachGzip(cacheKey, bgGz);
+              if (!bgErr && bgGz) {
+                rewriteCache.attachGzip(cacheKey, bgGz);
+                if (isImmutableReq) {
+                  ytBundleDiskCache.set(immutableCacheKey, { raw: rawBuf, gzip: bgGz, contentType: contentType, etag: effectiveEtag });
+                }
+              }
             });
+          } else if (isImmutableReq) {
+            ytBundleDiskCache.set(immutableCacheKey, { raw: rawBuf, gzip: null, contentType: contentType, etag: effectiveEtag });
           }
         }
         sendBufferResponse(res, rawBuf, false);
@@ -1531,6 +1546,33 @@ app.all("*", function (req, res) {
       console.error("Proxy Error for [" + targetUrl + "]: " + error);
       if (!res.headersSent) res.status(502).send("Proxy Connection Broken");
     });
+  }
+  if (isImmutableReq) {
+    var immCached = rewriteCache.get(immutableCacheKey);
+    if (immCached) {
+      sendImmutableCachedEntry(immCached, "HIT");
+      return;
+    }
+    ytBundleDiskCache.get(immutableCacheKey, function (_diskErr, diskEntry) {
+      if (res.finished) return;
+      if (diskEntry && diskEntry.buf) {
+        var promoted = {
+          raw: diskEntry.isGzipped ? null : diskEntry.buf,
+          gzip: diskEntry.isGzipped ? diskEntry.buf : null,
+          contentType: diskEntry.contentType,
+          etag: diskEntry.etag
+        };
+        if (promoted.raw || promoted.gzip) {
+          rewriteCache.set(immutableCacheKey, promoted);
+        }
+        sendImmutableCachedEntry(promoted, "DISK-HIT");
+        return;
+      }
+      continueProxyRequest();
+    });
+    return;
+  }
+  continueProxyRequest();
 });
 
 global.axotubeListenStarted = true;

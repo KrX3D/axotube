@@ -759,3 +759,277 @@ test("Round 2: hideWatchedVideos skips non-tile leaf addedNodes and continueWatc
   assert.equal(l2.length, 1);
   assert.equal(parseCalls, 0, "repeated reads with unchanged raw string must reuse cached list");
 });
+
+test("Round 3: customUI skips _yttv scan on Home DOMContentLoaded and patches immediately on watch entry", () => {
+  let yttvReads = 0;
+  let enterCb = null;
+  let leaveCb = null;
+  const timers = [];
+  const winListeners = {};
+  const win = {
+    location: { hash: "#/" },
+    get _yttv() { yttvReads++; return {}; },
+    addEventListener: (t, fn) => { winListeners[t] = fn; },
+    removeEventListener: (t) => { delete winListeners[t]; },
+  };
+  const doc = {
+    readyState: "loading",
+    getElementsByTagName: () => [],
+  };
+  const ctx = chrome47.createContext({
+    window: win,
+    document: doc,
+    location: win.location,
+    configRead: (k) => k === "enablePatchingVideoPlayer",
+    configChangeEmitter: { addEventListener() {}, removeEventListener() {} },
+    extractAssignedFunctions: () => [],
+    ButtonRenderer: () => ({}),
+    isSpeedControlAllowed: () => true,
+    getLoopButtonLabel: () => "Loop",
+    hasChaptersForVideo: () => false,
+    t: (k) => k,
+    onWatchEnter: (cb) => { enterCb = cb; return () => {}; },
+    onWatchLeave: (cb) => { leaveCb = cb; return () => {}; },
+    subscribeRoute: () => () => {},
+    scheduleTimeout: (fn, ms) => {
+      const rec = { fn, ms, canceled: false };
+      timers.push(rec);
+      return () => { rec.canceled = true; };
+    },
+    console,
+  });
+  vm.runInContext(stripModuleSyntax(read("mods/ui/customUI.js")), ctx);
+  ctx.initCustomUI();
+
+  // DOMContentLoaded on Home MUST NOT read/scan window._yttv
+  if (winListeners.DOMContentLoaded) winListeners.DOMContentLoaded();
+  assert.equal(yttvReads, 0, "Home DOMContentLoaded must do 0 _yttv scans");
+
+  // Entering /watch patches immediately behind YouTube's watch loader (zero pop-in)
+  win.location.hash = "#/watch?v=abc123";
+  enterCb();
+  assert.ok(yttvReads > 0, "onWatchEnter must scan window._yttv behind the watch loader");
+
+  // Leaving /watch cleans up cleanly without throwing
+  leaveCb();
+  ctx.destroyCustomUI();
+});
+
+test("Round 3: ytSelectors getFocusedLeaf uses O(1) getElementsByClassName + depth sort and TTL gCS cache", () => {
+  let qsaCalls = 0;
+  let gcsCalls = 0;
+  const win = {
+    location: { hash: "#/watch?v=abc123" },
+    __AXOTUBE_INVALIDATE_GCS_CACHE__: () => {},
+    getComputedStyle: () => {
+      gcsCalls++;
+      return { display: "block", visibility: "visible", opacity: "1" };
+    },
+  };
+  const doc = {
+    activeElement: { tagName: "BODY" },
+    body: { tagName: "BODY", className: "", parentNode: null },
+    getElementById: () => null,
+    getElementsByTagName: () => [],
+    querySelectorAll: () => { qsaCalls++; return []; },
+    querySelector: () => null,
+  };
+  const parentFocus = {
+    nodeType: 1, tagName: "YTLR-WATCH-DEFAULT", className: "zylon-focus", style: {}, parentNode: doc.body,
+    getAttribute: () => null,
+  };
+  const deepFocus = {
+    nodeType: 1, tagName: "YTLR-BUTTON-RENDERER", className: "zylon-focus", style: {}, parentNode: parentFocus,
+    getAttribute: () => null,
+  };
+  doc.getElementsByClassName = (c) => (c === "zylon-focus" ? [parentFocus, deepFocus] : []);
+
+  const ctx = chrome47.createContext({ window: win, document: doc, console });
+  vm.runInContext(stripModuleSyntax(read("mods/shared/ytSelectors.js")), ctx);
+
+  // First lookup picks deepest visible .zylon-focus without any querySelectorAll
+  assert.equal(ctx.getFocusedLeaf(doc, win), deepFocus);
+  assert.equal(qsaCalls, 0, "getFocusedLeaf must not call querySelectorAll");
+  const firstGcs = gcsCalls;
+  // Second lookup inside 150ms TTL reuses ttlHiddenCache
+  assert.equal(ctx.getFocusedLeaf(doc, win), deepFocus);
+  assert.equal(gcsCalls, firstGcs, "repeated getFocusedLeaf inside 150ms TTL must hit cached gCS results");
+  // Invalidate clears TTL cache cleanly
+  ctx.invalidateOverlayCache();
+  assert.equal(ctx.getFocusedLeaf(doc, win), deepFocus);
+  assert.ok(gcsCalls > firstGcs, "invalidateOverlayCache must clear TTL gCS cache");
+});
+
+test("Round 3: domBus coalesces pure non-overlay style batches to 48ms on Browse during navBusy", () => {
+  let obsCb = null;
+  const timeouts = [];
+  class FakeMO {
+    constructor(cb) { obsCb = cb; }
+    observe() {}
+    disconnect() {}
+  }
+  const doc = { hidden: false, body: { className: "" } };
+  const win = { location: { hash: "#/" }, document: doc };
+  doc.defaultView = win;
+  const ctx = chrome47.createContext({
+    window: win,
+    document: doc,
+    location: win.location,
+    MutationObserver: FakeMO,
+    getDomBusCoalesceMs: () => 0,
+    isNavBusy: () => true,
+    beginOverlayCacheFlush: () => {},
+    invalidateOverlayCache: () => {},
+    endOverlayCacheFlush: () => {},
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame: () => {},
+    setTimeout: (fn, ms) => { timeouts.push({ fn, ms }); return timeouts.length; },
+    clearTimeout: () => {},
+    console,
+  });
+  vm.runInContext(stripModuleSyntax(read("mods/shared/domBus.js")), ctx);
+  ctx.subscribeDom(() => {}, { doc });
+  obsCb([{ type: "attributes", attributeName: "style", target: { tagName: "DIV" } }]);
+  assert.equal(timeouts.length, 1);
+  assert.equal(timeouts[0].ms, 48, "pure non-overlay style batch must coalesce to 48ms during navBusy on Browse");
+});
+
+test("R3 ytSelectors: ttlHiddenCache invalidates on __AXOTUBE_GCS_GEN__ bump and checks all 6 restored HIDDEN_CHECK_ROOT_TAGS", () => {
+  let gcsCalls = 0;
+  let hidden = false;
+  const win = {
+    location: { hash: "#/watch?v=abc123" },
+    __AXOTUBE_GCS_GEN__: 0,
+    __AXOTUBE_INVALIDATE_GCS_CACHE__: () => { win.__AXOTUBE_GCS_GEN__ += 1; },
+    getComputedStyle: () => {
+      gcsCalls += 1;
+      return hidden
+        ? { display: "none", visibility: "hidden", opacity: "0" }
+        : { display: "block", visibility: "visible", opacity: "1" };
+    },
+  };
+  const doc = {
+    activeElement: null,
+    body: { tagName: "BODY", className: "", parentNode: null },
+    getElementById: () => null,
+    getElementsByTagName: () => [],
+    querySelectorAll: () => [],
+    querySelector: () => null,
+  };
+  const focusEl = {
+    nodeType: 1,
+    tagName: "YTLR-BUTTON-RENDERER",
+    className: "zylon-focus",
+    style: {},
+    parentNode: doc.body,
+    getAttribute: () => null,
+  };
+  doc.getElementsByClassName = (c) => (c === "zylon-focus" ? [focusEl] : []);
+
+  const ctx = chrome47.createContext({ window: win, document: doc, console });
+  vm.runInContext(stripModuleSyntax(read("mods/shared/ytSelectors.js")), ctx);
+
+  // Within 150ms TTL, same generation hits ttlHiddenCache; bumping __AXOTUBE_GCS_GEN__ invalidates immediately
+  assert.equal(ctx.getFocusedLeaf(doc, win), focusEl);
+  assert.equal(gcsCalls, 1);
+  assert.equal(ctx.getFocusedLeaf(doc, win), focusEl);
+  assert.equal(gcsCalls, 1);
+
+  hidden = true;
+  win.__AXOTUBE_INVALIDATE_GCS_CACHE__();
+  assert.equal(ctx.getFocusedLeaf(doc, win), null, "generation bump must invalidate ttlHiddenCache");
+  assert.equal(gcsCalls, 2);
+
+  // All 6 restored container tags in HIDDEN_CHECK_ROOT_TAGS trigger getComputedStyle even without inline hiding hints
+  hidden = true;
+  const restoredTags = [
+    "YTLR-PLAYER",
+    "YTLR-SCREEN",
+    "YTLR-SECTION-LIST-RENDERER",
+    "YTLR-PIVOT",
+    "YTLR-WATCH-NEXT-SHELF",
+    "YTLR-VIDEO-WITH-CONTEXT-RENDERER",
+  ];
+  for (const tag of restoredTags) {
+    const before = gcsCalls;
+    const container = {
+      nodeType: 1,
+      tagName: tag,
+      className: "",
+      style: {},
+      parentNode: doc.body,
+      getAttribute: () => null,
+      getElementsByTagName: () => [],
+    };
+    const child = {
+      nodeType: 1,
+      tagName: "DIV",
+      className: "",
+      style: {},
+      parentNode: container,
+      getAttribute: () => null,
+      getElementsByTagName: () => [],
+      getClientRects: () => [{ width: 100, height: 40 }],
+      getBoundingClientRect: () => ({ width: 100, height: 40 }),
+    };
+    assert.equal(ctx.isElementClosingOrHidden(child, win), true, tag + " hidden via computed style must hide child");
+    assert.ok(gcsCalls > before, tag + " must be checked via getComputedStyle");
+  }
+});
+
+test("R3 customUI: synchronous ensureWatchPatch patches on watch without deferral timers or loadeddata listeners", () => {
+  const timers = [];
+  let videoListeners = 0;
+  let yttvReads = 0;
+  let patchedFn = null;
+  const origFn = function () { return "orig"; };
+  const ref = { fn: origFn };
+  const win = {
+    location: { hash: "#/watch?v=abc123" },
+    get _yttv() {
+      yttvReads += 1;
+      return { a: ref };
+    },
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  const doc = {
+    readyState: "complete",
+    getElementsByTagName: (tag) => (tag === "video" ? [{
+      addEventListener() { videoListeners += 1; },
+      removeEventListener() {},
+    }] : []),
+  };
+  const ctx = chrome47.createContext({
+    window: win,
+    document: doc,
+    location: win.location,
+    configRead: (k) => k === "enablePatchingVideoPlayer",
+    configChangeEmitter: { addEventListener() {}, removeEventListener() {} },
+    extractAssignedFunctions: () => [{ ref: { fn: () => {} }, fn: () => {} }],
+    ButtonRenderer: () => ({}),
+    isSpeedControlAllowed: () => true,
+    getLoopButtonLabel: () => "Loop",
+    hasChaptersForVideo: () => false,
+    t: (k) => k,
+    onWatchEnter: () => () => {},
+    onWatchLeave: () => () => {},
+    subscribeRoute: () => () => {},
+    scheduleTimeout: (fn, ms) => {
+      const rec = { fn, ms };
+      timers.push(rec);
+      return () => {};
+    },
+    console,
+  });
+  const src = read("mods/ui/customUI.js");
+  assert.ok(!src.includes("scheduleDeferredWatchPatch"), "dead scheduleDeferredWatchPatch helper removed");
+  assert.ok(!src.includes("WATCH_DEFER_MS"), "dead WATCH_DEFER_MS removed");
+  vm.runInContext(stripModuleSyntax(src), ctx);
+  // Ensure applyPatches runs cleanly synchronously without scheduling deferral timers
+  ctx.initCustomUI();
+  assert.ok(yttvReads > 0, "patches immediately on watch route");
+  assert.equal(videoListeners, 0, "must not attach dead loadeddata deferral listener to <video>");
+  assert.equal(timers.filter((t) => t.ms === 1800).length, 0, "must not schedule dead 1800ms watch-deferral timer");
+  ctx.destroyCustomUI();
+});

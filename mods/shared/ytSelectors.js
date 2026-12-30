@@ -377,6 +377,10 @@ var watchActiveFlushDoc = null;
 var watchActiveFlushHash = "";
 var watchActiveFlushValue = false;
 var computedHiddenCache = null;
+var ttlHiddenCache = null;
+var ttlHiddenCacheAt = 0;
+var ttlHiddenCacheGen = -1;
+var ttlHiddenCacheWin = null;
 
 function getOverlayCacheNow() {
   if (typeof performance !== "undefined" && performance && typeof performance.now === "function") {
@@ -394,6 +398,10 @@ function invalidateOverlayCache() {
   watchActiveFlushDoc = null;
   watchActiveFlushHash = "";
   computedHiddenCache = null;
+  ttlHiddenCache = null;
+  ttlHiddenCacheAt = 0;
+  ttlHiddenCacheGen = -1;
+  ttlHiddenCacheWin = null;
 }
 
 function beginOverlayCacheFlush() {
@@ -440,6 +448,30 @@ function hasComputedHiddenStyle(el, win) {
   if (computedHiddenCache && computedHiddenCache.has(el)) {
     return computedHiddenCache.get(el);
   }
+  var useTtl = typeof win.__AXOTUBE_INVALIDATE_GCS_CACHE__ === "function" && typeof WeakMap === "function";
+  var now = 0;
+  if (useTtl) {
+    now = getOverlayCacheNow();
+    var curGen = typeof win.__AXOTUBE_GCS_GEN__ === "number" ? win.__AXOTUBE_GCS_GEN__ : -1;
+    if (
+      ttlHiddenCache &&
+      ttlHiddenCacheWin === win &&
+      ttlHiddenCacheGen === curGen &&
+      now - ttlHiddenCacheAt >= 0 &&
+      now - ttlHiddenCacheAt < OVERLAY_CACHE_TTL_MS
+    ) {
+      if (ttlHiddenCache.has(el)) {
+        var cachedVal = ttlHiddenCache.get(el);
+        if (computedHiddenCache) computedHiddenCache.set(el, cachedVal);
+        return cachedVal;
+      }
+    } else {
+      ttlHiddenCache = new WeakMap();
+      ttlHiddenCacheAt = now;
+      ttlHiddenCacheGen = curGen;
+      ttlHiddenCacheWin = win;
+    }
+  }
   var hidden = false;
   try {
     var st = win.getComputedStyle(el);
@@ -450,6 +482,9 @@ function hasComputedHiddenStyle(el, win) {
   if (computedHiddenCache) {
     computedHiddenCache.set(el, hidden);
   }
+  if (useTtl && ttlHiddenCache) {
+    ttlHiddenCache.set(el, hidden);
+  }
   return hidden;
 }
 
@@ -458,14 +493,7 @@ var HIDDEN_CHECK_ROOT_TAGS = {
   "ytlr-watch-default": 1,
   "ytlr-watch-page": 1,
   "ytlr-player-page": 1,
-  "ytlr-player": 1,
   "ytlr-browse-page": 1,
-  "ytlr-tv-browse-renderer": 1,
-  "ytlr-screen": 1,
-  "ytlr-section-list-renderer": 1,
-  "ytlr-pivot": 1,
-  "ytlr-watch-next-shelf": 1,
-  "ytlr-video-with-context-renderer": 1,
   "ytlr-search-page": 1,
   "ytlr-classic-search-page": 1,
   "ytlr-shorts-page": 1,
@@ -479,6 +507,12 @@ var HIDDEN_CHECK_ROOT_TAGS = {
   "ytlr-dialog-renderer": 1,
   "yt-unified-overlay-stage": 1,
   "ytlr-popup-container": 1,
+  "ytlr-player": 1,
+  "ytlr-screen": 1,
+  "ytlr-section-list-renderer": 1,
+  "ytlr-pivot": 1,
+  "ytlr-watch-next-shelf": 1,
+  "ytlr-video-with-context-renderer": 1,
 };
 
 function hasAncestorHidingHint(el) {
@@ -684,18 +718,28 @@ function getFocusedLeaf(doc, win) {
       return active;
     }
   }
-  if (typeof d.querySelectorAll === "function") {
-    try {
-      var list = d.querySelectorAll(".zylon-focus"), best = null, bestD = -1;
-      for (var i = 0; list && i < list.length; i++) {
-        var el = list[i];
-        if (!el || isNodeHiddenInTree(w, d, el) || hasFocusChild(el, w, d)) continue;
-        var depth = 0, cur = el;
-        while (cur && cur.parentNode && depth < 64) { cur = cur.parentNode; depth += 1; }
-        if (depth >= bestD) { bestD = depth; best = el; }
+  var list = null;
+  if (typeof d.getElementsByClassName === "function") {
+    try { list = d.getElementsByClassName("zylon-focus"); } catch (e) {}
+  } else if (typeof d.querySelectorAll === "function") {
+    try { list = d.querySelectorAll(".zylon-focus"); } catch (e) {}
+  }
+  if (list && list.length) {
+    // O(n) single pass picking the last-deepest visible .zylon-focus element (stable on Chromium 38-56).
+    var bestEl = null;
+    var bestDepth = -1;
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (!el || isCheaplyClosingOrHidden(el)) continue;
+      var depth = 0;
+      var cur = el;
+      while (cur && cur.parentNode && depth < 64) { cur = cur.parentNode; depth += 1; }
+      if (depth >= bestDepth && !isNodeHiddenInTree(w, d, el)) {
+        bestEl = el;
+        bestDepth = depth;
       }
-      if (best) return best;
-    } catch (e) {}
+    }
+    if (bestEl) return bestEl;
   }
   return active;
 }
