@@ -161,6 +161,7 @@ import {
   destroyPlaybackTweaksLazy,
 } from "./chunks/watchPlaybackLazy.js";
 import { initViewCountHider, destroyViewCountHider } from "./features/viewCountHider.js";
+import { initPlaylistEndStopper, destroyPlaylistEndStopper } from "./features/playlistEndStopper.js";
 import { initNavigationLog, destroyNavigationLog, initPlaybackLog, destroyPlaybackLog } from "./features/youtubeLog.js";
 import { debugLogsOn } from "./shared/debugLog.js";
 import { initPreferredVideoQuality, seedYtPlayerQuality } from "./features/preferredVideoQuality.js";
@@ -250,6 +251,13 @@ registerFeature({ id: "channelHider", stage: "boot", init: initChannelHider, des
 registerFeature({ id: "playerButtonHider", stage: "boot", init: initPlayerButtonHider, destroy: destroyPlayerButtonHider });
 registerFeature({ id: "viewCountHider", stage: "boot", init: initViewCountHider, destroy: destroyViewCountHider });
 registerFeature({ id: "sidebarLayout", stage: "boot", init: initSidebarLayout, destroy: destroySidebarLayout });
+registerFeature({
+  id: "playlistEndStopper",
+  stage: "boot",
+  enabledWhen: "enableStopAtPlaylistEnd",
+  init: initPlaylistEndStopper,
+  destroy: destroyPlaylistEndStopper,
+});
 registerFeature({ id: "watchedVideosDimmer", stage: "boot", init: initWatchedVideosDimmer, destroy: destroyWatchedVideosDimmer });
 registerFeature({ id: "subscriptionFilter", stage: "boot", init: initSubscriptionFilter, destroy: destroySubscriptionFilter });
 registerFeature({ id: "featureTweaks", stage: "boot", init: initFeatureTweaks });
