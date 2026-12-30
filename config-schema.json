@@ -108,6 +108,7 @@
     "hiddenSpecialPlaylistTiles": [],
     "hiddenLibraryTabs": [],
     "subscriptionHiddenChannels": [],
+    "hideViewCounts": false,
     "enablePreviews": true,
     "previewLengthSeconds": 40,
     "hideWatchedVideosThreshold": 80,

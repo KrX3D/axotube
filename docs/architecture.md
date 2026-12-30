@@ -119,7 +119,9 @@ payloads repeatedly:
 the videos of the channels in `subscriptionHiddenChannels` from Subscriptions
 responses. A response is one when its `browse_id` tracking parameter says so, or
 when it names no page and Subscriptions is open. Tiles are matched by the shown
-name and by the uploader, which is looked up through oEmbed. While the list is
+name and by the uploader, which is looked up through oEmbed. Names are compared
+without case and spaces, because YouTube translates channel names in some places
+only ("Cloud Kid" on the tab, "CloudKid" on the tile). While the list is
 empty its `shouldRun` returns false. The channel list in the settings is built by
 `mods/ui/settings/subscriptionChannels.js` when that screen is opened, from the
 channel tabs of the Subscriptions page. The phone page shows the same list: its
@@ -135,6 +137,9 @@ service keeps it in memory only.
   entry "Hide This Channel" fills the list. It matches names with
   `isCardOfChannels` from `subscriptionFilter.js`, but looks up no uploaders
   itself. While the list is empty its `shouldRun` returns false.
+- `mods/features/viewCountHider.js` (`hideViewCounts`, off by default) removes the
+  view count from tiles. It finds the count by the play icon, the spoken label or
+  the field name, never by a translated word. Live viewer numbers stay.
 
 The original parser retains its native argument forwarding, reviver, receiver,
 thrown syntax errors, and primitive results. Filters only operate on parsed
@@ -266,7 +271,7 @@ All non-vendor `service/**/*.js` files are strictly **Node 4 ES5** (verified by
 
 ## Settings Manifest, Config Policy & Host Protocol
 
-- `settings/*.json` (assembled into `settings-manifest.json` by `scripts/assemble-settings.cjs`) is the single source of truth for all **221 settings**
+- `settings/*.json` (assembled into `settings-manifest.json` by `scripts/assemble-settings.cjs`) is the single source of truth for all **222 settings**
   (defaults, types, enums, ranges, UI sections/groups, capability gates, and
   migrations). `scripts/build-web-pages.cjs` generates `config-schema.json`
   and `service/web/config-ui.json` from it, and `scripts/build-web-pages.cjs`
@@ -302,7 +307,7 @@ The control server treats config revisions as compare-and-swap tokens:
 
 | Store | Key / File | Purpose |
 | --- | --- | --- |
-| `localStorage` | `axotube:config:v2` | Revisioned user settings envelope (221 settings, migrated by `shared/configPolicy.js`). |
+| `localStorage` | `axotube:config:v2` | Revisioned user settings envelope (222 settings, migrated by `shared/configPolicy.js`). |
 | `localStorage` / `sessionStorage` | `axotube:boot:watchdog` | Consecutive boot-failure counter used by `mods/ui/bootLoader.js` to trigger Crash-Loop Safe Mode. |
 | `localStorage` | `axotube:video-uploaders:v1` | Channel names of up to 800 videos, looked up for the Subscriptions filter (`subscriptionFilter.js`). |
 | `localStorage` | `yt-player-quality` | Pre-stream preferred resolution seed read by YouTube's player at boot (`preferredVideoQuality.js`). |
