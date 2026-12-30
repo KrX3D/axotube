@@ -79,6 +79,8 @@ var MAX_EMPTY_HEATMAP_CACHE = 100;
 var mountedAnchor = null;
 var mountedHeatmapEl = null;
 var mountedGapsEl = null;
+var hasRenderedAnyHeatmap = false;
+var gapsMaybeMounted = false;
 var anchorObserver = null;
 var intentionalClear = false;
 var heatmapPosCache = null;
@@ -613,6 +615,7 @@ function renderChapterBarGaps(chapterStarts, duration, anchor, doc) {
   }
   if (!chapterStarts || chapterStarts.length === 0 || !(duration > 0) || hasNativeChapters) {
     mountedGapsEl = null;
+    gapsMaybeMounted = false;
     if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
     return;
   }
@@ -629,6 +632,8 @@ function renderChapterBarGaps(chapterStarts, duration, anchor, doc) {
     existing.getAttribute("data-axo-cg-sig") === gapSig
   ) {
     mountedGapsEl = existing;
+    hasRenderedAnyHeatmap = true;
+    gapsMaybeMounted = true;
     observeHeatmapAnchor(anchor, doc);
     syncChapterGapsPosition(existing, anchor);
     return;
@@ -643,6 +648,9 @@ function renderChapterBarGaps(chapterStarts, duration, anchor, doc) {
     existing.style.zIndex = "3";
     existing.style.overflow = "hidden";
     anchor.appendChild(existing);
+    mountedGapsEl = existing;
+    hasRenderedAnyHeatmap = true;
+    gapsMaybeMounted = true;
   }
   syncChapterGapsPosition(existing, anchor);
   if (typeof existing.setAttribute === "function") {
@@ -667,6 +675,8 @@ function renderChapterBarGaps(chapterStarts, duration, anchor, doc) {
     existing.appendChild(tick);
   }
   mountedGapsEl = existing;
+  hasRenderedAnyHeatmap = true;
+  gapsMaybeMounted = true;
   observeHeatmapAnchor(anchor, doc);
 }
 
@@ -674,14 +684,39 @@ export function clearHeatmapOverlay(docOverride) {
   intentionalClear = true;
   disconnectAnchorObserver();
   clearPosCaches();
+  var prevHm = mountedHeatmapEl;
+  var prevGaps = mountedGapsEl;
+  var maybeGaps = gapsMaybeMounted;
   mountedHeatmapEl = null;
   mountedGapsEl = null;
-  var doc = getDoc(docOverride);
-  if (!doc || typeof doc.getElementById !== "function") {
+  if (!hasRenderedAnyHeatmap && !prevHm && !prevGaps && !maybeGaps && !docOverride) {
     intentionalClear = false;
     return false;
   }
-  var removed = false;
+  hasRenderedAnyHeatmap = false;
+  gapsMaybeMounted = false;
+  var hmRemoved = false;
+  var gapsRemoved = false;
+  if (!docOverride) {
+    if (prevHm && prevHm.parentNode && typeof prevHm.parentNode.removeChild === "function") {
+      prevHm.parentNode.removeChild(prevHm);
+      hmRemoved = true;
+    }
+    if (prevGaps && prevGaps.parentNode && typeof prevGaps.parentNode.removeChild === "function") {
+      prevGaps.parentNode.removeChild(prevGaps);
+      gapsRemoved = true;
+    }
+    if (hmRemoved && (!maybeGaps || gapsRemoved)) {
+      intentionalClear = false;
+      return true;
+    }
+  }
+  var doc = getDoc(docOverride);
+  if (!doc || typeof doc.getElementById !== "function") {
+    intentionalClear = false;
+    return hmRemoved;
+  }
+  var removed = hmRemoved;
   var existing = doc.getElementById(HEATMAP_OVERLAY_ID);
   if (existing && existing.parentNode && typeof existing.parentNode.removeChild === "function") {
     existing.parentNode.removeChild(existing);
@@ -756,6 +791,7 @@ export function renderHeatmapOverlay(markers, duration, docOverride, opts) {
     overlay.getAttribute("data-axo-hm-sig") === sig
   ) {
     mountedHeatmapEl = overlay;
+    hasRenderedAnyHeatmap = true;
     observeHeatmapAnchor(anchor, doc);
     syncHeatmapPosition(overlay, anchor);
     renderChapterBarGaps(chapterStarts, effDur, anchor, doc);
@@ -776,6 +812,8 @@ export function renderHeatmapOverlay(markers, duration, docOverride, opts) {
       anchor.style.position = "relative";
     }
     anchor.appendChild(overlay);
+    mountedHeatmapEl = overlay;
+    hasRenderedAnyHeatmap = true;
   }
   syncHeatmapPosition(overlay, anchor);
 

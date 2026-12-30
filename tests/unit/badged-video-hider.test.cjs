@@ -164,6 +164,19 @@ test("paid videos and free films each follow their own setting only", () => {
   assert.deepEqual(load({}).parse(all), all);
 });
 
+test("the paid badge YouTube really sends is recognised", () => {
+  // From a TV log: next to an age rating, once with the YPC style and once without any.
+  const badge = (style, label) => ({ metadataBadgeRenderer: { style, label } });
+  const film = {
+    tileRenderer: {
+      badges: [badge("BADGE_STYLE_TYPE_MEDIA", "FSK 12"), badge("BADGE_STYLE_TYPE_YPC", "Kostenpflichtig")],
+    },
+  };
+  const bare = { tileRenderer: { badges: [badge("BADGE_STYLE_TYPE_MEDIA", "FSK 16"), { textBadge: { label: "Kostenpflichtig" } }] } };
+  assert.deepEqual(load({ hidePaidVideos: true }).parse(grid([film, bare])), grid([]));
+  assert.deepEqual(load({ hideFreeWithAdsVideos: true }).parse(grid([film, bare])), grid([film, bare]));
+});
+
 test("similar words do not make a video paid or free", () => {
   const h = load({ hidePaidVideos: true, hideFreeWithAdsVideos: true });
   const labels = ["Includes paid promotion", "Enthält bezahlte Werbung", "Purchased", "Gekauft", "Free trial", "Royalty free"];

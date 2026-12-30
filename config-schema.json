@@ -104,11 +104,11 @@
     "hideChannelShelves": false,
     "hideMusicShelf": false,
     "hideQualityBadges": false,
+    "hideViewCounts": false,
     "hiddenSpecialPlaylistShelves": [],
     "hiddenSpecialPlaylistTiles": [],
     "hiddenLibraryTabs": [],
     "subscriptionHiddenChannels": [],
-    "hideViewCounts": false,
     "enablePreviews": true,
     "previewLengthSeconds": 40,
     "hideWatchedVideosThreshold": 80,
@@ -133,7 +133,7 @@
     "enableShrinkingThumbnails": false,
     "enableShowUserLanguage": true,
     "enableShowOtherLanguages": false,
-    "enableAutoSubtitles": true,
+    "enableAutoSubtitles": false,
     "autoSubtitleLanguage": "en",
     "autoSubtitleAllowAuto": true,
     "enableNoTranslationAudio": false,
@@ -229,7 +229,8 @@
     "enableDeviceBudget": true,
     "enableGridWatchNext": true,
     "enablePremiumHbrSupport": true,
-    "abortPendingPageRequests": true
+    "abortPendingPageRequests": true,
+    "enableLoungeRemoteControl": true
   },
   "ranges": {
     "videoSpeed": [
