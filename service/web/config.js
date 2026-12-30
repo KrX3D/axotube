@@ -29,11 +29,12 @@
   var section = "overview";
   var query = "";
   var rows = [];          // rendered setting rows, updated in place on each change
-  var launch = { saved: null, draft: false, note: "", error: "" };
+  var launch = { saved: null, draft: "auto", autoFallback: null, note: "", error: "" };
   var devAccess = { state: "", remainingMs: 0, note: "", code: "" }; // state stays "" when the TV has no developer access
   var devAccessTimer = null;
   var diag = { summary: "", log: "" };
   var nowPlayingState = null;
+  var tvChannels = null; // Promise for the subscribed channels, null until asked for
   var sbSubmit = { videoId: "", startTime: "", endTime: "", category: "sponsor", note: "", error: "", busy: false };
   var toastTimer = null;
 
@@ -312,6 +313,7 @@
     conflicts = null;
     fieldErrors = {};
     launch = { saved: null, draft: false, note: "", error: "" };
+    tvChannels = null;
     showDevAccess({ state: "" });
     main.textContent = "";
     showPairing();
@@ -424,10 +426,18 @@
 
   // ---- launch mode and diagnostics (their own endpoints and save state) -----
 
+  function normalizeLaunchMode(data) {
+    if (data && (data.mode === "auto" || data.mode === "proxy" || data.mode === "debugger")) {
+      return data.mode;
+    }
+    return data && data.debugger === true ? "debugger" : "proxy";
+  }
+
   function loadLaunch() {
     request("/api/launch").then(function (data) {
-      launch.saved = data.debugger === true;
+      launch.saved = normalizeLaunchMode(data);
       launch.draft = launch.saved;
+      launch.autoFallback = (data && data.autoFallback) || null;
       launch.note = "";
       launch.error = "";
       renderLaunchUi();
@@ -440,12 +450,17 @@
 
   function saveLaunch() {
     var wanted = launch.draft;
-    request("/api/launch", "POST", { debugger: wanted }).then(function () {
+    request("/api/launch", "POST", { mode: wanted, debugger: wanted === "debugger" }).then(function (data) {
       launch.saved = wanted;
+      launch.autoFallback = (data && data.autoFallback) || null;
       launch.error = "";
-      launch.note = wanted
-        ? "Saved. The next time YouTube opens, the TV app restarts under the debugger."
-        : "Saved. YouTube opens through the proxy, with no restart.";
+      if (wanted === "auto") {
+        launch.note = "Saved. Auto uses SDB/CDP when Developer Mode (127.0.0.1) is ready and falls back to Proxy otherwise.";
+      } else if (wanted === "debugger") {
+        launch.note = "Saved. The next time YouTube opens, the TV app restarts under the debugger.";
+      } else {
+        launch.note = "Saved. YouTube opens through the proxy, with no restart.";
+      }
       flash("Launch mode saved");
       renderLaunchUi();
     }).catch(function (err) {
@@ -456,11 +471,19 @@
   }
 
   function renderLaunchUi() {
-    var box = $("launchDebugger");
-    if (!box) return;
-    box.checked = !!launch.draft;
+    var sel = $("launchMode");
+    if (!sel) return;
+    sel.value = launch.draft || "auto";
     var note = $("launchNote");
-    note.textContent = launch.error || launch.note;
+    if (launch.error) {
+      note.textContent = launch.error;
+    } else if (launch.note) {
+      note.textContent = launch.note;
+    } else if (launch.saved === "auto" && launch.autoFallback && launch.autoFallback.reason) {
+      note.textContent = "Auto is currently using Proxy fallback (" + launch.autoFallback.reason + ").";
+    } else {
+      note.textContent = "";
+    }
     $("launchSave").disabled = launch.saved === null || launch.draft === launch.saved;
   }
 
@@ -562,6 +585,29 @@
       restartBar.hidden = true;
       flash("Restart request sent to YouTube");
     }).catch(function (err) { failure(err, "Restart failed"); });
+  }
+
+  // The subscribed channels, or null when the TV sends none. YouTube looks for the question
+  // every 5 to 15 seconds, so the answer is polled for a while.
+  var CHANNELS_POLL_MS = 1500;
+  var CHANNELS_WAIT_MS = 45000;
+
+  function loadTvChannels() {
+    if (tvChannels) return tvChannels;
+    var started = Date.now();
+    function ask() {
+      return request("/api/subscription-channels").then(function (data) {
+        if (Array.isArray(data.channels)) return data.channels;
+        if (Date.now() - started >= CHANNELS_WAIT_MS) return null;
+        return new Promise(function (resolve) { setTimeout(resolve, CHANNELS_POLL_MS); }).then(ask);
+      });
+    }
+    tvChannels = ask().catch(function () { return null; }).then(function (names) {
+      // Asked again the next time the section is opened.
+      if (!names) tvChannels = null;
+      return names;
+    });
+    return tvChannels;
   }
 
   function loadNowPlaying(silent) {
@@ -789,6 +835,7 @@
 
   function formatValue(key, v) {
     var s = settingOf(key);
+    if (s && s.control === "choice") return optionLabel(key, choiceOf(s, v));
     if (v === null || v === undefined || v === "") return "empty";
     if (typeof v === "boolean") return v ? "on" : "off";
     if (Array.isArray(v)) return v.length ? v.map(function (x) { return optionLabel(key, x); }).join(", ") : "none";
@@ -1100,36 +1147,21 @@
     showPreview(input.value.trim());
   }
 
+  // A list picked from a fixed set: one button per value, pressed when it is in the list.
   function buildTags(reg, ctrl) {
     var key = reg.key;
-    var s = reg.s;
-    var wrap = el("div", "tags");
-    var list = el("div", "tag-list");
-    var entry = el("div", "tag-entry");
-    var input = el("input");
-    input.type = "text";
-    input.placeholder = "Add a value";
-    input.setAttribute("aria-label", "Add to " + s.label);
-    input.maxLength = 60;
-    var add = button("Add", "btn");
-    entry.appendChild(input);
-    entry.appendChild(add);
-    if (s.suggestions && s.suggestions.length) {
-      var dl = el("datalist");
-      dl.id = "dl-" + key;
-      s.suggestions.forEach(function (value) {
-        var o = el("option");
-        o.value = value;
-        dl.appendChild(o);
-      });
-      input.setAttribute("list", dl.id);
-      wrap.appendChild(dl);
-    }
-    var suggestions = [];
-    var suggestRow = el("div", "suggest-row");
-    // With options the values are a fixed set: only the buttons, with their labels.
-    (s.options ? Object.keys(s.options) : s.suggestions || []).forEach(function (value) {
-      var t = button(value, "suggest", function () {
+    var row = el("div", "suggest-row");
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-labelledby", "lbl-" + key);
+    // A saved value this page does not know still gets a button, so it can be removed.
+    // A list without options (channel names) starts with such values.
+    var values = Object.keys(reg.s.options || {});
+    (draft[key] || []).forEach(function (value) {
+      if (values.indexOf(value) === -1) values.push(value);
+    });
+    var buttons = [];
+    function addButton(value) {
+      var b = button("", "suggest", function () {
         var current = draft[key] || [];
         draft[key] = current.indexOf(value) === -1
           ? current.concat([value])
@@ -1137,49 +1169,97 @@
         render();
         afterChange();
       });
-      suggestions.push({ value: value, btn: t });
-      suggestRow.appendChild(t);
-    });
+      row.insertBefore(b, row.querySelector(".tag-entry"));
+      buttons.push({ value: value, btn: b });
+    }
+    values.forEach(addButton);
     function render() {
-      list.textContent = "";
-      var values = draft[key] || [];
-      suggestions.forEach(function (sg) {
-        var on = values.indexOf(sg.value) !== -1;
-        sg.btn.setAttribute("aria-pressed", String(on));
-        sg.btn.textContent = (on ? "\u2713 " : "") + optionLabel(key, sg.value);
-      });
-      if (!values.length) list.appendChild(el("span", "muted", "None"));
-      values.forEach(function (value) {
-        var chip = el("span", "tag-chip", value);
-        var remove = button("\u00d7", null, function () {
-          draft[key] = (draft[key] || []).filter(function (x) { return x !== value; });
-          render();
-          afterChange();
-        });
-        remove.setAttribute("aria-label", "Remove " + value);
-        chip.appendChild(remove);
-        list.appendChild(chip);
+      var current = draft[key] || [];
+      buttons.forEach(function (item) {
+        var on = current.indexOf(item.value) !== -1;
+        item.btn.setAttribute("aria-pressed", String(on));
+        item.btn.textContent = (on ? "\u2713 " : "") + optionLabel(key, item.value);
       });
     }
+    render();
+    ctrl.appendChild(row);
+    if (reg.s.options) return;
+    var entry = el("div", "tag-entry");
+    var input = el("input");
+    input.type = "text";
+    input.placeholder = reg.s.placeholder || "Add a value";
+    input.setAttribute("aria-label", "Add to " + reg.s.label);
+    input.maxLength = 60;
     function addValue() {
       var value = input.value.trim();
       input.value = "";
       if (!value) return;
-      var values = draft[key] || [];
-      if (values.indexOf(value) !== -1) return;
-      draft[key] = values.concat([value]);
+      if (!buttons.some(function (item) { return item.value === value; })) addButton(value);
+      var current = draft[key] || [];
+      if (current.indexOf(value) === -1) draft[key] = current.concat([value]);
       render();
       afterChange();
     }
-    add.addEventListener("click", addValue);
     input.addEventListener("keydown", function (e) {
       if (e.key === "Enter") { e.preventDefault(); addValue(); }
     });
-    render();
-    if (!s.options) wrap.appendChild(list);
-    if (suggestions.length) wrap.appendChild(suggestRow);
-    if (!s.options) wrap.appendChild(entry);
-    ctrl.appendChild(wrap);
+    entry.appendChild(input);
+    entry.appendChild(button("Add", "btn", addValue));
+    row.appendChild(entry);
+    if (!reg.s.optionsFromTv) return;
+    var status = el("p", "setting-desc", "Getting your channels from the TV\u2026");
+    status.setAttribute("role", "status");
+    ctrl.appendChild(status);
+    loadTvChannels().then(function (names) {
+      status.hidden = !!names;
+      status.textContent = names ? "" : "No channels received. Open YouTube on the TV and then this section again, or type a name.";
+      // The filter ignores upper and lower case, so a typed name is not offered twice.
+      var known = {};
+      buttons.forEach(function (item) { known["$" + item.value.toLowerCase()] = true; });
+      (names || []).forEach(function (name) {
+        if (!known["$" + name.toLowerCase()]) addButton(name);
+      });
+      render();
+    });
+  }
+
+  // The option a saved command stands for: "" when nothing is saved, and the same
+  // command written with other spacing or as an older alias is still recognised.
+  function choiceOf(s, value) {
+    if (value === null || value === undefined || value === "") return "";
+    var text = String(value);
+    try { text = JSON.stringify(JSON.parse(text)); } catch (e) {}
+    var aliases = s.optionAliases || {};
+    if (Object.prototype.hasOwnProperty.call(aliases, text)) return aliases[text];
+    return Object.prototype.hasOwnProperty.call(s.options, text) ? text : String(value);
+  }
+
+  // A drop-down for a nullable text setting. Options another setting hides are left
+  // out, except the current one.
+  function buildChoice(reg, ctrl) {
+    var key = reg.key;
+    var s = reg.s;
+    var select = el("select");
+    select.setAttribute("aria-labelledby", "lbl-" + key);
+    reg.syncChoice = function () {
+      var current = choiceOf(s, draft[key]);
+      var rule = s.optionsHiddenBy;
+      var hidden = (rule && draft[rule.key]) || [];
+      var values = Object.keys(s.options).filter(function (value) {
+        return value === current || !rule || hidden.indexOf(rule.values[value]) === -1;
+      });
+      if (values.indexOf(current) === -1) values.push(current);
+      select.textContent = "";
+      values.forEach(function (value) {
+        var known = Object.prototype.hasOwnProperty.call(s.options, value);
+        var option = el("option", null, known ? s.options[value] : "Custom: " + value);
+        option.value = value;
+        select.appendChild(option);
+      });
+      select.value = current;
+    };
+    select.addEventListener("change", function () { setValue(key, select.value || null); });
+    ctrl.appendChild(select);
   }
 
   function buildJson(reg, ctrl) {
@@ -1271,6 +1351,7 @@
       case "url": buildUrl(reg, ctrl); break;
       case "text": buildText(reg, ctrl); break;
       case "tags": buildTags(reg, ctrl); break;
+      case "choice": buildChoice(reg, ctrl); break;
       case "json": buildJson(reg, ctrl); break;
       default: ctrl.appendChild(el("span", "muted", "Edit this in the TV settings"));
     }
@@ -1360,6 +1441,7 @@
         b.setAttribute("aria-pressed", String(b.getAttribute("data-preset") === matched));
       });
     }
+    if (reg.syncChoice) reg.syncChoice();
     if (reg.modes) {
       reg.modes.forEach(function (b) {
         b.setAttribute("aria-pressed", String(segmentOf(key, s.segmentType) === b.getAttribute("data-mode")));
@@ -1564,15 +1646,22 @@
     if (activePlatform !== "webos") {
       var launchCard = el("section", "card");
       launchCard.appendChild(el("h2", null, "Launch mode"));
-      launchCard.appendChild(el("p", null, "Start YouTube under the debugger. The TV app exits and restarts, which takes a few seconds. Needs developer mode with developer IP 127.0.0.1. Off: YouTube opens at once through the proxy."));
-      var line = el("label", "checkline");
-      var box = el("input");
-      box.type = "checkbox";
-      box.id = "launchDebugger";
-      box.addEventListener("change", function () { launch.draft = box.checked; renderLaunchUi(); });
-      line.appendChild(box);
-      line.appendChild(el("span", null, "Start under the debugger"));
-      launchCard.appendChild(line);
+      launchCard.appendChild(el("p", null, "Choose how YouTube starts. Auto (Recommended) tries SDB/CDP when Developer Mode with IP 127.0.0.1 is available and falls back instantly to Proxy otherwise."));
+      var sel = el("select");
+      sel.id = "launchMode";
+      sel.setAttribute("aria-label", "Launch mode");
+      var opts = [
+        { value: "auto", label: "Auto (Recommended)" },
+        { value: "proxy", label: "Proxy" },
+        { value: "debugger", label: "Debugger (SDB / CDP)" }
+      ];
+      for (var li = 0; li < opts.length; li++) {
+        var opt = el("option", null, opts[li].label);
+        opt.value = opts[li].value;
+        sel.appendChild(opt);
+      }
+      sel.addEventListener("change", function () { launch.draft = sel.value; renderLaunchUi(); });
+      launchCard.appendChild(sel);
       var launchNote = el("p", "muted");
       launchNote.id = "launchNote";
       launchCard.appendChild(launchNote);

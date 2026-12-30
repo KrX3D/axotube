@@ -40,32 +40,19 @@ export function isPlayerBarPatched() {
   return !!(customUIInitialized && configRead("enablePatchingVideoPlayer"));
 }
 
-function findPropertyDescriptor(node, key) {
-  var cur = node;
-  var depth = 0;
-  while (cur && depth < 16) {
-    var desc = null;
-    try {
-      desc = Object.getOwnPropertyDescriptor(cur, key);
-    } catch (e) {
-      return null;
-    }
-    if (desc) return desc;
-    try {
-      cur = Object.getPrototypeOf(cur);
-    } catch (e2) {
-      return null;
-    }
-    depth += 1;
-  }
-  return null;
-}
-
-function safeRead(node, key) {
+function safeReadOwn(node, key) {
   if (!node || (typeof node !== "object" && typeof node !== "function")) {
     return { ok: false, value: undefined };
   }
-  var desc = findPropertyDescriptor(node, key);
+  if (!Object.prototype.hasOwnProperty.call(node, key)) {
+    return { ok: false, value: undefined };
+  }
+  var desc = null;
+  try {
+    desc = Object.getOwnPropertyDescriptor(node, key);
+  } catch (e) {
+    return { ok: false, value: undefined };
+  }
   if (desc && (typeof desc.get === "function" || typeof desc.set === "function")) {
     return { ok: false, value: undefined };
   }
@@ -125,22 +112,26 @@ function deepFindContainer(maxNodes) {
       flags = 0;
       try {
         var src = fn.toString();
-        if (src.indexOf(FEATURED_ACTION) !== -1) flags |= 1;
-        if (src.indexOf(PLAYBACK_SETTINGS) !== -1) flags |= 2;
-        if (src.indexOf(marker) !== -1) flags |= 4;
-        if (
-          src.indexOf("skipNextButton") !== -1 ||
-          src.indexOf("skipPreviousButton") !== -1 ||
-          src.indexOf("engagementActions") !== -1 ||
-          src.indexOf("leftActions") !== -1 ||
-          src.indexOf("centerActions") !== -1 ||
-          src.indexOf("rightActions") !== -1 ||
-          src.indexOf("leadingActions") !== -1 ||
-          src.indexOf("trailingActions") !== -1 ||
-          src.indexOf("secondaryActions") !== -1 ||
-          src.indexOf("transportControls") !== -1
-        ) {
-          flags |= 8;
+        if (src.length >= 80) {
+          if (src.indexOf(PLAYBACK_SETTINGS) !== -1) flags |= 2;
+          if (src.indexOf(FEATURED_ACTION) !== -1) flags |= 1;
+          if ((flags & 3) !== 0 && src.indexOf(marker) !== -1) flags |= 4;
+          if (
+            (flags & 2) !== 0 &&
+            (flags & 5) === 0 &&
+            (src.indexOf("skipNextButton") !== -1 ||
+              src.indexOf("skipPreviousButton") !== -1 ||
+              src.indexOf("engagementActions") !== -1 ||
+              src.indexOf("leftActions") !== -1 ||
+              src.indexOf("centerActions") !== -1 ||
+              src.indexOf("rightActions") !== -1 ||
+              src.indexOf("leadingActions") !== -1 ||
+              src.indexOf("trailingActions") !== -1 ||
+              src.indexOf("secondaryActions") !== -1 ||
+              src.indexOf("transportControls") !== -1)
+          ) {
+            flags |= 8;
+          }
         }
       } catch (e) {}
       fnFlagCache.set(fn, flags);
@@ -150,6 +141,11 @@ function deepFindContainer(maxNodes) {
 
   var queue = [{ node: window._yttv, depth: 0, owner: null, ownerKey: undefined, ownerIsMap: false }];
   var head = 0;
+  var winRef = typeof window !== "undefined" ? window : null;
+  var docRef = typeof document !== "undefined" ? document : null;
+  var objProto = Object.prototype;
+  var fnProto = Function.prototype;
+  var arrProto = Array.prototype;
   while (head < queue.length && visited <= maxNodes) {
     var frame = queue[head++];
     var node = frame.node;
@@ -157,6 +153,8 @@ function deepFindContainer(maxNodes) {
     if (!node || depth > 8) continue;
     var tNode = typeof node;
     if (tNode !== "object" && tNode !== "function") continue;
+    if (node === winRef || node === docRef || node === objProto || node === fnProto || node === arrProto) continue;
+    if (tNode === "object" && (node.nodeType || node instanceof Date || node instanceof RegExp || node instanceof Error)) continue;
     if (seen) {
       if (seen.has(node)) continue;
       seen.add(node);
@@ -175,7 +173,7 @@ function deepFindContainer(maxNodes) {
           if (!fallbackRef) fallbackRef = ref;
         }
       }
-      var protoRead = safeRead(node, "prototype");
+      var protoRead = safeReadOwn(node, "prototype");
       var proto = protoRead.ok ? protoRead.value : null;
       if (proto && typeof proto === "object") {
         queue.push({ node: proto, depth: depth + 1, owner: null, ownerKey: undefined, ownerIsMap: false });
@@ -207,7 +205,7 @@ function deepFindContainer(maxNodes) {
       continue;
     }
 
-    var markerRead = safeRead(node, marker);
+    var markerRead = safeReadOwn(node, marker);
     if (markerRead.ok && markerRead.value !== undefined) {
       queue.push({ node: markerRead.value, depth: depth + 1, owner: node, ownerKey: marker, ownerIsMap: false });
     }
@@ -215,7 +213,7 @@ function deepFindContainer(maxNodes) {
     for (var i = 0; i < keys.length; i++) {
       var k = keys[i];
       if (k === marker) continue;
-      var read = safeRead(node, k);
+      var read = safeReadOwn(node, k);
       if (!read.ok || !read.value) continue;
       queue.push({ node: read.value, depth: depth + 1, owner: node, ownerKey: k, ownerIsMap: false });
     }
@@ -694,17 +692,23 @@ function applyPatches() {
   }
 }
 
+function isOnWatchRoute() {
+  var hash = typeof location !== "undefined" && location ? String(location.hash || "") : "";
+  return /#\/watch/i.test(hash);
+}
+
 function schedulePatchRetry(reset) {
   if (customUIInitialized || !configRead("enablePatchingVideoPlayer")) return;
   if (reset) attempts = 0;
   if (retryTimer) return;
   var runRetry = function () {
     retryTimer = null;
+    if (!isOnWatchRoute()) return;
     attempts += 1;
     if (applyPatches()) return;
     if (attempts < MAX_ATTEMPTS) schedulePatchRetry(false);
   };
-  var delayMs = attempts < 5 ? 150 : 500;
+  var delayMs = Math.min(250 * Math.pow(2, Math.min(attempts, 3)), 2000);
   retryTimer = typeof scheduleTimeout === "function" ? scheduleTimeout(runRetry, delayMs) : setTimeout(runRetry, delayMs);
 }
 
@@ -729,7 +733,9 @@ function retryOnWatchRoute() {
 export function initCustomUI() {
   if (customUIBooted) return;
   customUIBooted = true;
-  startPatching();
+  if (isOnWatchRoute()) {
+    startPatching();
+  }
   if (
     !customUIInitialized &&
     typeof document !== "undefined" &&

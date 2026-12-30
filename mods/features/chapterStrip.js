@@ -199,18 +199,8 @@ function attachVideoListener(video) {
   detachVideoListener();
   if (!video || typeof video.addEventListener !== "function") return;
   attachedVideo = video;
-  videoTimeUpdateListener = function () {
-    if (!initialized) return;
-    evaluateChapterPill(attachedVideo);
-    syncChapterChannelHint();
-  };
-  videoStateSyncListener = function () {
-    if (!initialized) return;
-    syncChapterChannelHint();
-  };
-  video.addEventListener("timeupdate", videoTimeUpdateListener);
-  video.addEventListener("pause", videoStateSyncListener);
-  video.addEventListener("play", videoStateSyncListener);
+  // Floating chapter pill and channel-key hint are intentionally disabled;
+  // skip attaching raw timeupdate/play/pause listeners that only run no-ops.
 }
 
 function ensureResponseHook() {
@@ -258,8 +248,8 @@ export function initChapterStrip() {
         if (!initialized || !event || event.isTrusted === false) return false;
         var code = typeof event.keyCode === "number" ? event.keyCode : 0;
         var key = event.key;
-        var isChUp = code === 427 || key === "ChannelUp";
-        var isChDown = code === 428 || key === "ChannelDown";
+        var isChUp = code === 427 || code === 33 || key === "ChannelUp" || key === "PageUp";
+        var isChDown = code === 428 || code === 34 || key === "ChannelDown" || key === "PageDown";
         if (!isChUp && !isChDown) return false;
         var doc = typeof document !== "undefined" ? document : null;
         if (typeof isTextInputActive === "function" && isTextInputActive(event, doc)) return false;
@@ -316,13 +306,6 @@ export function initChapterStrip() {
     configChangeEmitter.addEventListener("configChange", configListener);
   }
 
-  if (!hintKeyUpListener && typeof window !== "undefined" && window && typeof window.addEventListener === "function") {
-    hintKeyUpListener = function () {
-      if (!initialized || !isOnWatch()) return;
-      syncChapterChannelHint();
-    };
-    window.addEventListener("keyup", hintKeyUpListener, false);
-  }
   attachVideoListener(getCurrentVideo());
 }
 
