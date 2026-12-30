@@ -7,7 +7,7 @@ import { isSpeedControlAllowed } from "./speedUI.js";
 import { getLoopButtonLabel, hasChaptersForVideo } from "../chunks/watchLazy.js";
 import { scheduleTimeout } from "../shared/scheduler.js";
 import { onWatchEnter } from "../shared/playerLifecycle.js";
-import { filterPlayerButtons, isPlayerButtonHidden } from "../features/playerButtonHider.js";
+import { filterPlayerButtons } from "../features/playerButtonHider.js";
 import { subscribeRoute } from "../shared/eventBus.js";
 
 const FEATURED_ACTION = "TRANSPORT_CONTROLS_BUTTON_TYPE_FEATURED_ACTION";
@@ -19,7 +19,8 @@ const DYNAMIC_BAR_CONFIG_KEYS = [
   "enableLoopButton",
   "enableChaptersButton",
   "enableCinemaZoomButton",
-  "enablePreviousNextButtons",
+  "enablePreviousButton",
+  "enableNextButton",
   "enableMPButton",
   "enableSwapMPWithPIP",
   "enableSuperThanksButton",
@@ -620,12 +621,13 @@ function applyPatches() {
           let cachedNextLabel = null;
 
           inst[previousButtonName] = function () {
-            if (isPlayerButtonHidden("previous")) return undefined;
+            const patching = configRead("enablePatchingVideoPlayer");
+            if (patching && !configRead("enablePreviousButton")) return undefined;
             const nativePrev =
               typeof origPreviousButton === "function"
                 ? origPreviousButton.apply(this, arguments)
                 : undefined;
-            if (configRead("enablePatchingVideoPlayer") && configRead("enablePreviousNextButtons")) {
+            if (patching) {
               if (isValidNativeButtonRenderer(nativePrev)) {
                 return nativePrev;
               }
@@ -642,12 +644,13 @@ function applyPatches() {
           };
 
           inst[nextButtonName] = function () {
-            if (isPlayerButtonHidden("next")) return undefined;
+            const patching = configRead("enablePatchingVideoPlayer");
+            if (patching && !configRead("enableNextButton")) return undefined;
             const nativeNext =
               typeof origNextButton === "function"
                 ? origNextButton.apply(this, arguments)
                 : undefined;
-            if (configRead("enablePatchingVideoPlayer") && configRead("enablePreviousNextButtons")) {
+            if (patching) {
               if (isValidNativeButtonRenderer(nativeNext)) {
                 return nativeNext;
               }

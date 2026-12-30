@@ -6,7 +6,8 @@ Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section
 
 ## Unreleased
 
-- **Hide Player Buttons (`playerButtonHider.js`, `settings/playback.json`):** New list **Hide player buttons** under Playback > Player Buttons hides Join, Subscribe, Like & Dislike, Save, Comments, Description, Previous or Next in the row under the player. Nothing is hidden by default. Like and Dislike are one button on the TV, so they share one entry.
+- **Hide Player Buttons (`playerButtonHider.js`, `settings/playback.json`):** New list **Hide player buttons** under Playback > Player Buttons hides Join, Subscribe, Like & Dislike, Save, Comments or Description in the row under the player. Nothing is hidden by default. Like and Dislike are one button on the TV, so they share one entry.
+- **Previous button and Next button (`customUI.js`, `settings/playback.json`):** Two switches replace **Prev & Next buttons** and keep its value. Off now really hides the button; before, YouTube's own buttons stayed. Needs **Custom buttons** to be on.
 
 ### Hide a Channel
 - **Hide This Channel**: a new entry in a video's long-press menu hides all videos of that channel on every page opened afterwards, including search and the rows below a video.

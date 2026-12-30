@@ -2,7 +2,8 @@
   "defaults": {
     "videoSpeed": 1,
     "preferredVideoQuality": "auto",
-    "enablePreviousNextButtons": true,
+    "enablePreviousButton": true,
+    "enableNextButton": true,
     "enableSuperThanksButton": false,
     "enableSpeedControlsButton": true,
     "enablePatchingVideoPlayer": true,
