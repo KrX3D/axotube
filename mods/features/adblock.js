@@ -87,7 +87,7 @@ import {
 import { initCommentsPanelFix } from "./commentsPanelFix.js";
 import { applySponsorBlockActions } from "./sponsorBlockActions.js";
 import { injectQueuedVideosShelf } from "./queuedVideosShelf.js";
-import { hideWatchPageRows } from "./watchPageRowsHider.js";
+import { hideWatchPageRows, fitWatchControls } from "./watchPageRowsHider.js";
 import { installPlaybackStringifyFix } from "./playbackContextStringify.js";
 import { installTelemetryHooks } from "./telemetry/hooks.js";
 
@@ -555,6 +555,7 @@ function filterYoutubeResponse(r, text) {
       if (adsOn) watchNext.contents = removeBrowseAdSlots(watchNext.contents);
       processShelves(watchNext.contents, shelfOptions(flags, adsOn, false, skipBadgeWalk));
       injectQueuedVideosShelf(watchNext.contents);
+      fitWatchControls(watchNext);
     });
   }
 

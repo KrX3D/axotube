@@ -70,7 +70,7 @@ test("on: browse pages are not touched", () => {
   );
 });
 
-test("the placeholder style follows the setting and destroy cleans up", () => {
+test("placeholder and controls styles follow the setting and the rows; destroy cleans up", () => {
   const cfg = { hideWatchPageRows: false };
   const styles = {};
   const listeners = [];
@@ -80,7 +80,7 @@ test("the placeholder style follows the setting and destroy cleans up", () => {
     .replace(BLANK_EXPORT, blank);
   const api = new Function(
     "configRead", "configChangeEmitter", "setStyle", "removeStyle",
-    src + "\n;return { init: initWatchPageRowsHider, destroy: destroyWatchPageRowsHider };",
+    src + "\n;return { init: initWatchPageRowsHider, destroy: destroyWatchPageRowsHider, fit: fitWatchControls };",
   )(
     (k) => cfg[k],
     {
@@ -104,6 +104,19 @@ test("the placeholder style follows the setting and destroy cleans up", () => {
   set(false);
   assert.deepEqual(Object.keys(styles), []);
   set(true);
+
+  const moved = () => /yt-focus-container \{ margin-top/.test(Object.values(styles).join());
+  assert.equal(moved(), false);
+  api.fit({ contents: [] });
+  assert.equal(moved(), true);
+  set(false);
+  assert.equal(moved(), false);
+  set(true);
+  assert.equal(moved(), true);
+  api.fit({ contents: [{ queueRow: true }] });
+  assert.equal(moved(), false, "a queue row needs the space");
+  api.fit({ contents: [] });
+
   api.destroy();
   assert.deepEqual(Object.keys(styles), []);
   assert.equal(listeners.length, 0);
