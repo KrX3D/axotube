@@ -13,9 +13,9 @@ var STYLE_ID = "axo-hide-watch-page-rows-style";
 // has no rows. With a queue the panel is not empty and no placeholder is drawn.
 var CSS = "ytlr-pivot ytlr-ghost-surface { display: none !important; }";
 // Timeline and buttons sit in one box that starts at a fixed height, with room
-// for the rows below. 6.5rem (156 of 1080 px) leaves the same space at the bottom
-// as above the title. A margin, because YouTube moves this box with a transform.
-var CONTROLS_CSS = "ytlr-watch-default > div > yt-focus-container { margin-top: 6.5rem !important; }";
+// for the rows below. 8.5rem (204 of 1080 px) leaves about half the space at the bottom
+// that there is above the title. A margin, because YouTube moves this box with a transform.
+var CONTROLS_CSS = "ytlr-watch-default > div > yt-focus-container { margin-top: 8.5rem !important; }";
 
 var configListener = null;
 var panelEmpty = false;
