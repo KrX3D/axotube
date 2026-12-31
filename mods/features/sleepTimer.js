@@ -351,18 +351,9 @@ export function setSleepTimer(mode, deps) {
   var d = resolveDeps(deps);
 
   cancelSleepTimer(d);
-  var text;
-  if (normalized === "off") {
-    text = d.t("sleepTimer.off", "Off");
-  } else if (normalized === "endOfVideo") {
-    arm(d, normalized, null);
-    text = d.t("sleepTimer.endOfVideo", "End of current video");
-  } else {
-    arm(d, normalized, d.now() + normalized * 60000);
-    text = formatSleepDuration(normalized, d.t);
-  }
+  if (normalized === "endOfVideo") arm(d, normalized, null);
+  else if (normalized !== "off") arm(d, normalized, d.now() + normalized * 60000);
   debugLog("playback", "sleep timer set:", normalized);
-  d.showToast(d.t("sleepTimer.title", "Sleep Timer"), text);
   return true;
 }
 
@@ -376,9 +367,16 @@ function nextCycleMode() {
   return "endOfVideo";
 }
 
+// The remote button. Nothing on screen shows the new time, so this one tells it in a toast.
 export function cycleSleepTimer(deps) {
   var nextMode = nextCycleMode();
   setSleepTimer(nextMode, deps);
+  var d = resolveDeps(deps);
+  var text;
+  if (nextMode === "off") text = d.t("sleepTimer.off", "Off");
+  else if (nextMode === "endOfVideo") text = d.t("sleepTimer.endOfVideo", "End of current video");
+  else text = formatSleepDuration(nextMode, d.t);
+  d.showToast(d.t("sleepTimer.title", "Sleep Timer"), text);
   return nextMode;
 }
 

@@ -111,6 +111,7 @@ test("the remote button cycles the presets and goes on from a picked time", () =
   const seen = [];
   for (let i = 0; i < 6; i++) seen.push(h.api.cycleSleepTimer());
   assert.deepEqual(seen, [15, 30, 60, 90, "endOfVideo", "off"]);
+  assert.deepEqual(h.toasts, ["15 min", "30 min", "1 h", "1 h 30 min", "End of current video", "Off"]);
   h.api.setSleepTimer(40);
   assert.equal(h.api.cycleSleepTimer(), 60);
   h.api.setSleepTimer(300);
@@ -132,7 +133,7 @@ test("the picker starts at the saved time, stops at both limits and saves the ch
   assert.equal(h.dialog(), null);
   assert.equal(h.api.getSleepTimerState().mode, 1440);
   assert.equal(h.writes.sleepTimerMinutes, 1440);
-  assert.deepEqual(h.toasts, ["24 h"]);
+  assert.deepEqual(h.toasts, [], "a picked time shows in the menu, not in a toast");
   assert.equal(changes, 1);
 });
 
@@ -227,4 +228,37 @@ test("a running timer survives a page reload and is forgotten once off", () => {
   assert.ok(second.texts().includes("Keep watching"));
   assert.deepEqual(storage, {});
   assert.equal(harness({ storage: { "axotube:sleepTimer": "{broken" } }).api.getSleepTimerState().active, false);
+});
+
+test("the service passes the phone's choice on and never answers with an outdated timer", (t) => {
+  const { createCommandStore, normalizeCommand } = require("../../service/routes/commands.js");
+  t.mock.timers.enable({ apis: ["Date"], now: 1e12 });
+  for (const mode of [9, 1441, 10.5, "30", null, undefined]) assert.equal(normalizeCommand({ action: "sleepTimer", mode }), null);
+  const s = createCommandStore();
+  const answer = () => s.requestSleepTimer().sleepTimer;
+
+  assert.equal(s.sleepTimerWanted(), false, "no cost until a phone asks");
+  assert.equal(answer(), null);
+  assert.equal(s.sleepTimerWanted(), true);
+  assert.equal(s.setSleepTimer({ mode: "off", expiresAt: null }), true);
+  assert.deepEqual(answer(), { mode: "off", remainingMs: null });
+  assert.equal(s.sleepTimerWanted(), false);
+
+  const item = s.enqueue(normalizeCommand({ action: "sleepTimer", mode: 90 }));
+  assert.equal(answer(), null, "the old state is gone");
+  assert.equal(s.sleepTimerWanted(), false, "not asked before the command ran");
+  s.setSleepTimer({ mode: "off", expiresAt: null });
+  assert.equal(answer(), null, "an answer from before the command is dropped");
+  assert.equal(s.ack(item.id).ok, true);
+  s.setSleepTimer({ mode: 90, expiresAt: Date.now() + 90 * MIN });
+  t.mock.timers.setTime(Date.now() + 5000);
+  assert.deepEqual(answer(), { mode: 90, remainingMs: 90 * MIN - 5000 });
+  t.mock.timers.setTime(Date.now() + 15000);
+  assert.equal(answer(), null, "an older answer is asked for again");
+
+  for (const bad of [null, {}, { mode: 5, expiresAt: 1 }, { mode: 30, expiresAt: null }]) assert.equal(s.setSleepTimer(bad), false);
+  s.enqueue({ action: "sleepTimer", mode: 30 });
+  s.enqueue({ action: "search", query: "x" });
+  t.mock.timers.setTime(Date.now() + 40000);
+  assert.equal(s.peek().command.action, "search", "a timer YouTube did not take in time is dropped");
 });

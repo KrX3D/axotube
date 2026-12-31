@@ -522,7 +522,8 @@ var CUSTOM_CONTROLS = {
   json: 1,
   themeColor: 1,
   url: 1,
-  text: 1
+  text: 1,
+  sleepTimer: 1
 };
 var SPECIAL_RENDER = {
   previewLengthSeconds: [null, "TIMER", null, null, 5],
