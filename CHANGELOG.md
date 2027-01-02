@@ -4,7 +4,24 @@ All notable changes to AxoTube are documented in this file.
 
 Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section from this file into the GitHub Release body (below `TBI_METADATA` and above GitHub's auto-generated changelog).
 
-## Unreleased
+## v1.96.2
+
+### Updater
+- **Service restart confirmation modal (`mods/features/updater.js`, `mods/resolveCommand.js`, `mods/chunks/idleServices*.js`, `mods/translations/resources/en.json`):** Replaced the passive service-update-ready toast with a **Restart Required** modal offering **Close & Apply** (posts `POST /axotube/service/restart` with a 400 ms fallback timer and exits gracefully via `EXIT_APP`, `tizen.application.getCurrentApplication().exit()`, or `window.close()`) and **Later**.
+
+## v1.96.1
+
+### Performance & Code Cleanup
+- **Slimmed `dist/early.js` by 58.4% (`96.0 KB` → `39.9 KB`):** Added zero-dependency [mods/shared/earlyConfig.js](mods/shared/earlyConfig.js) and split early boot modules (`youtubeTurboEarly.js`, `codecPreferenceEarly.js`, `experimentalResolutionEarly.js`) so `early.js` no longer bundles `polyfills.js`, `config.js`, `configPolicy.js`, `settings-manifest.json`, `domBus.js`, `ytSelectors.js`, `responsePipeline.js`, `scheduler.js`, or `nativeHost.js`. Preserves the `codecPriority: "resolution"` response hook in `userScript.js` via a separate `__axotubeCodecProbeOwner` guard.
+- **Shared YouTube response helpers (`mods/shared/ytResponseHelpers.js`):** Consolidated duplicated `responseBrowseId`, `textOf`, `SHELF_TYPES` (consistently including `richSectionRenderer`), `SHELF_LIST_KEYS`, and `getShelfItems` across `libraryTabHider.js`, `musicShelfHider.js`, `channelHider.js`, `badgedVideoHider.js`, `sidebarLayout.js`, `viewCountHider.js`, `videoBadges.js`, and `subscriptionChannels.js`.
+
+## v1.96.0
+
+### Fixes & Hardening
+- **Config migration (`shared/configPolicy.js`):** Migrates legacy `enablePreviousNextButtons: false` to `hiddenPlayerButtons: ["previous", "next"]` when unset so users who turned off Prev & Next keep them hidden.
+- **Backward clock-jump safety (`service/routes/commands.js`):** Treats negative elapsed timestamps (`Date.now() - ts < 0`) as expired/invalid across `createTvList`, `createSleepTimerState`, and `dropOldSleepCommands` so NTP clock rollbacks cannot pin TV↔Phone list requests or stale sleep commands.
+- **Watch rows hider & long-press panel (`mods/features/watchPageRowsHider.js`, `mods/features/longPressMenu.js`):** Resets `panelEmpty = false` in `destroyWatchPageRowsHider()`, adds the `meta.text` `"engagementPanelSectionListRenderer"` pre-filter to `longPressPanel`'s `shouldRun`, and relaxes the Home long-press channel subtitle regex so extra text after `@handle` strips cleanly.
+- **Lexical scanner & edge cases (`service/proxy/rewrite.js`, `service/web/config.js`, `mods/features/sleepTimer.js`, `mods/features/sleepTimer/picker.js`, `mods/features/playlistEndStopper.js`, `mods/features/musicShelfHider.js`):** Fixes `advanceLexState()` off-by-one `state.pos` rewind on escaped characters at chunk boundaries (`state.pos = i`), guards missing `|` in phone sidebar entry parsing, omits `0m` on exact hours in `formatRemaining()` (`1h` instead of `1h 0m`), guards `stopClock` in `picker.js` `onClose`, adds `hasOwnProperty` check in `playlistEndStopper.js`, and adds a `sawHomeOnHash` continuation guard to `musicShelfHider.js`.
 
 ### Playback
 - **Stop at playlist end (`playlistEndStopper.js`, `settings/playback.json`):** New switch under Playback → Video Behavior, off by default. After the last video of a playlist, playback stops and YouTube's own Replay card is shown, instead of a countdown to an unrelated recommendation. Repeat, shuffle, the video queue, video loop and the sleep timer keep working. In a playlist it takes precedence over **Go Home on video end**, which skips playlists.
@@ -21,6 +38,7 @@ Each release tag (`vX.Y.Z`) automatically pulls its matching `## vX.Y.Z` section
 - **Hide Elements on Home**: hidden things stayed on Home until the next start, because YouTube shows the loaded Home again without a request. Home now reloads when it opens after such a setting has changed.
 - **Translated channel names**: YouTube can show a channel as "Cloud Kid" in the list but "CloudKid" on its videos. Spaces no longer count when channel names are compared, in **Subscription channels** and **Hidden channels**, so such a channel is left out as chosen.
 - **Channel list on the phone page:** the TV could only send its channel list after the settings had been opened on the TV once. A chunk that needed another chunk looked for it in `chunks/chunks/`.
+- **Grey rows with hidden watched videos (`ads/shelves.js`):** a row where every video was watched and hidden stayed behind as a row of grey boxes without text. Such a row is now removed.
 
 ### Long-Press Menu on Home
 - AxoTube's entries (Add to Queue, Video Details, Hide This Channel and others) were missing from the long-press menu on Home. YouTube now loads that menu only when OK is held, so the entries are added to it at that moment.
